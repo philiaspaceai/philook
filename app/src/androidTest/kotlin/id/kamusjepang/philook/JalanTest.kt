@@ -74,6 +74,6 @@ class JalanTest {
     }
 
     @Test fun suaraHpTidakMembuatMacet() {
-        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s -> tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();tanya('kata',{k:'猫'}).then(e=>bukaKata(e))"); tunggu(s, "!halKata.hidden"); js(s, "document.querySelector('.tuas .bunyi').click()"); tunggu(s, "tungguSuara.size===0", 25); Thread.sleep(2500); println("PHILOOK suara ${js(s, "window.suaraTerakhir||'suara HP'")}") }
+        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s -> tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();tanya('kata',{k:'猫'}).then(e=>bukaKata(e))"); tunggu(s, "!halKata.hidden"); js(s, "document.querySelector('.tuas .bunyi').click()"); tunggu(s, "tungguSuara.size===0", 25); for (n in 1..20) { if (js(s, "!!window.suaraTerakhir") == "true") break; Thread.sleep(500) }; println("PHILOOK suara ${js(s, "window.suaraTerakhir||'suara HP'")}") }
     }
 }

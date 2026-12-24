@@ -49,7 +49,7 @@ const dorong = (b, px, py, nx, ny, dalam, bagi) => {
 };
 function jatuh(t) {
   if (layar !== 'koleksi' || $('#tumpuk').hidden) { fisik = 0; return; }
-  const dt = Math.min(.03, (t - t0) / 1000) / 3; t0 = t; const dasar = H - 84 - TB; let ribut = !!pegang;
+  const dt = Math.max(0, Math.min(.03, (t - t0) / 1000)) / 3; t0 = t; const dasar = H - 84 - TB; let ribut = !!pegang;
   for (let s = 0; s < 3; s++) {
     for (const b of benda) { if (pegang?.b === b) { b.vx = (pegang.x - b.x) * 18; b.vy = (pegang.y - b.y) * 18; b.va *= .9; } else b.vy += 1900 * dt; b.vx *= .999; b.va *= .992; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; }
     for (const b of benda) for (const [x, y, r] of bulatan(b)) { if (y + r > dasar) dorong(b, x, y + r, 0, -1, y + r - dasar, 1); if (x - r < 4) dorong(b, x - r, y, 1, 0, 4 - (x - r), 1); if (x + r > W - 4) dorong(b, x + r, y, -1, 0, x + r - W + 4, 1); }

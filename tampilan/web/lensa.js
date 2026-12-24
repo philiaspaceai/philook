@@ -50,7 +50,8 @@ function kena() {
 let akhir = 0;
 function gerak() { if (!L.jalan) { L.jalan = true; akhir = performance.now(); requestAnimationFrame(tik); } }
 function tik(t) {
-  const dt = Math.min(.032, (t - akhir) / 1000 || .016); akhir = t;
+  // Waktu dari requestAnimationFrame bisa lebih awal daripada performance.now() kalau HP-nya tersendat; jangan sampai minus.
+  const dt = Math.max(.004, Math.min(.032, (t - akhir) / 1000)); akhir = t;
   if (tenang) { L.x = L.tx; L.y = L.ty; L.s = L.ts; L.vx = L.vy = L.vs = 0; } else for (let i = 0; i < 2; i++) {
     const d = dt / 2, k = L.tarik ? 900 : 210, c = L.tarik ? 52 : 20;
     L.vx += ((L.tx - L.x) * k - L.vx * c) * d; L.x += L.vx * d; L.vy += ((L.ty - L.y) * k - L.vy * c) * d; L.y += L.vy * d;
