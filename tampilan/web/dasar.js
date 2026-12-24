@@ -57,7 +57,7 @@ const singkat = (e) => {
   return a.find((x) => rata(x) !== rata(e.r) && x.length < 27) || a[0] || e.a;
 };
 // Hasil konjugasi, misalnya: 食べました = bentuk sopan lampau dari 食べる
-const asalBentuk = (x) => x.n?.length ? `${aman(x.s)} = bentuk ${aman([...x.n].reverse().join(', '))} dari ${aman(x.e.k)}` : x.dari ? `${aman(x.dari)} = ejaan lain dari ${aman(x.e.k)}` : '';
+const asalBentuk = (x) => x.n?.length ? `${aman(x.s)} = bentuk ${aman([...x.n].reverse().join(', ').replace(/^bentuk /, ''))} dari ${aman(x.e.k)}` : x.dari ? `${aman(x.dari)} = ejaan lain dari ${aman(x.e.k)}` : '';
 
 /* ---------- baris cerdas ----------
    Sampai 8 huruf selalu satu baris. Lebih dari itu dipatah jadi 2-3 baris, hanya di batas makna yang sudah dihitung waktu bahan

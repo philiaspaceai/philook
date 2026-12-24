@@ -90,10 +90,10 @@ saat('foto-kata', ({ i, kata, maju, selesai, bagian }) => {
 });
 // Garis tanda sedikit di luar hurufnya.
 const lebarkan = (q, d) => { const [cx, cy] = tengah(q); return [0, 1, 2, 3].map((i) => { const x = q[i * 2], y = q[i * 2 + 1], r = Math.hypot(x - cx, y - cy) || 1; return `${(x + (x - cx) / r * d).toFixed(1)} ${(y + (y - cy) / r * d).toFixed(1)}`; }); };
-// Kata pertama yang disorot: tulisannya besar dan dekat tengah foto.
+// Kata pertama yang disorot: tulisannya besar, dekat tengah foto, dan sebisa mungkin berkanji.
 const paling = () => {
   let best = 0, nilai = -1;
-  P.kata.forEach((x, j) => { if (x.kc) return; const q = x.q[0], [a, b] = tengah(q), t = Math.min(Math.hypot(q[0] - q[6], q[1] - q[7]), Math.hypot(q[0] - q[2], q[1] - q[3])) / P.h, v = t * (1.3 - Math.hypot(a / P.w - .5, b / P.h - .45)) * (x.y > .85 ? 1 : .6); if (v > nilai) { nilai = v; best = j; } });
+  P.kata.forEach((x, j) => { if (x.kc) return; const q = x.q[0], [a, b] = tengah(q), t = Math.min(Math.hypot(q[0] - q[6], q[1] - q[7]), Math.hypot(q[0] - q[2], q[1] - q[3])) / P.h, v = t * (1.3 - Math.hypot(a / P.w - .5, b / P.h - .45)) * (x.y > .85 ? 1 : .6) * (/[\u3400-\u9fff]/.test(x.s) ? 1 : [...x.s].length > 2 ? .8 : .35); if (v > nilai) { nilai = v; best = j; } });
   return best;
 };
 // Kata yang sedang di luar layar (fotonya diperbesar) digeser masuk dulu.
@@ -160,11 +160,22 @@ for (const n of ['pointerup', 'pointercancel']) adegan.addEventListener(n, (e) =
 /* ---------- baki hasil ---------- */
 // Potongan foto aslinya ditampilkan di samping hasil, jadi pembaca bisa mencocokkan sendiri.
 function cuplik(x) {
+  if (x.q.length > 1) {
+    const k = x.q.map((q) => { const a = [q[0], q[2], q[4], q[6]], b = [q[1], q[3], q[5], q[7]], l = Math.min(...a), t = Math.min(...b); return [l, t, Math.max(...a) - l, Math.max(...b) - t]; }), kiri = Math.min(...k.map((v) => v[0])), atas = Math.min(...k.map((v) => v[1]));
+    const luas = (Math.max(...k.map((v) => v[0] + v[2])) - kiri) * (Math.max(...k.map((v) => v[1] + v[3])) - atas);
+    if (luas > 2.2 * k.reduce((n, v) => n + v[2] * v[3], 0)) return jejerkan(k);
+  }
   const t = x.q.flatMap((q) => [0, 1, 2, 3].map((i) => [q[i * 2], q[i * 2 + 1]])), xs = t.map((p) => p[0]), ys = t.map((p) => p[1]);
   let a = Math.min(...xs), b = Math.min(...ys), w = Math.max(...xs) - a, h = Math.max(...ys) - b; const d = Math.min(w, h) * .18; a = Math.max(0, a - d); b = Math.max(0, b - d); w = Math.min(P.w - a, w + 2 * d); h = Math.min(P.h - b, h + 2 * d);
   const s = Math.min(116 / w, 84 / h), c = document.createElement('canvas'), r = Math.min(3, devicePixelRatio || 1); c.className = 'cuplik'; c.width = Math.max(1, w * s * r); c.height = Math.max(1, h * s * r); c.style.width = w * s + 'px'; c.style.height = h * s + 'px';
   try { c.getContext('2d').drawImage(P.img, a, b, w, h, 0, 0, c.width, c.height); } catch { /* fotonya belum selesai dimuat */ }
   return c;
+}
+// Kata yang terpotong ganti baris: potongannya dijejerkan supaya tetap terbaca utuh.
+function jejerkan(k) {
+  const tegak = k[0][3] > k[0][2] * 1.2 && k.length > 1, tebal = Math.max(...k.map((v) => v[tegak ? 2 : 3])), skala = k.map((v) => tebal / v[tegak ? 2 : 3]), panjang = k.reduce((n, v, i) => n + v[tegak ? 3 : 2] * skala[i], 0);
+  const [w, h] = tegak ? [tebal, panjang] : [panjang, tebal], s = Math.min(116 / w, 84 / h), r = Math.min(3, devicePixelRatio || 1), c = document.createElement('canvas'), g = c.getContext('2d'); c.className = 'cuplik'; c.width = Math.max(1, w * s * r); c.height = Math.max(1, h * s * r); c.style.width = w * s + 'px'; c.style.height = h * s + 'px';
+  let n = 0; k.forEach((v, i) => { const a = v[2] * skala[i] * s * r, b = v[3] * skala[i] * s * r; try { g.drawImage(P.img, ...v, tegak ? 0 : n, tegak ? n : 0, a, b); } catch { /* fotonya belum selesai dimuat */ } n += tegak ? b : a; }); return c;
 }
 function baki(keadaan) {
   const b = bakiEl, x = P.kata[P.aktif], baruMuncul = b.hidden, e = x?.e; b.hidden = false; b.style.setProperty('--pw', e ? warna(e) : '#fff'); if (!baruMuncul) b.style.animation = 'none';

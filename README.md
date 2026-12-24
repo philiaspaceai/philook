@@ -8,7 +8,7 @@ Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://phi
 - Kata yang disimpan jadi stiker di Koleksi.
 - Kamus dan pembaca foto jalan tanpa internet. Foto tidak pernah keluar dari HP.
 
-APK ada di halaman [Releases](https://github.com/philiaspaceai/philook/releases). Versi web kamusnya: [kamusjepang.id](https://kamusjepang.id).
+Butuh Android 8 ke atas. Versi web kamusnya: [kamusjepang.id](https://kamusjepang.id).
 
 ## Isi repo
 

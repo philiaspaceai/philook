@@ -15,6 +15,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -24,6 +25,12 @@ class JalanTest {
     private val alat = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val paket = ApplicationProvider.getApplicationContext<Aplikasi>()
     private val folder = File(paket.getExternalFilesDir(null), "layar").apply { mkdirs() }
+
+    /** Tiap uji mulai seperti baru dipasang. */
+    @Before fun kosongkan() {
+        for (k in listOf("kenal", "pertama", "riwayat")) paket.inti.jawab("setel", mapOf("k" to k))
+        for (k in listOf("食べる" to "たべる", "猫" to "ねこ")) paket.inti.jawab("koleksi", mapOf("aksi" to "lepas", "k" to k.first, "b" to k.second))
+    }
 
     private fun potret(nama: String) { InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { b -> File(folder, "$nama.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
     private fun js(s: ActivityScenario<MainActivity>, kode: String): String {
@@ -66,6 +73,6 @@ class JalanTest {
     }
 
     @Test fun suaraHpTidakMembuatMacet() {
-        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s -> tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();tanya('kata',{k:'猫'}).then(e=>bukaKata(e))"); tunggu(s, "!halKata.hidden"); js(s, "document.querySelector('.tuas .bunyi').click()"); tunggu(s, "tungguSuara.size===0", 25); println("PHILOOK suara ${js(s, "window.suaraTerakhir||'suara HP'")}") }
+        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s -> tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();tanya('kata',{k:'猫'}).then(e=>bukaKata(e))"); tunggu(s, "!halKata.hidden"); js(s, "document.querySelector('.tuas .bunyi').click()"); tunggu(s, "tungguSuara.size===0", 25); Thread.sleep(2500); println("PHILOOK suara ${js(s, "window.suaraTerakhir||'suara HP'")}") }
     }
 }

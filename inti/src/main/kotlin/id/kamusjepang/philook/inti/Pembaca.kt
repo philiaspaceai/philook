@@ -129,6 +129,7 @@ class KataFoto(val q: List<FloatArray>, val teks: String, val sisa: String, val 
 
 /** Dari kotak tulisan menjadi kata kamus yang bisa disentuh. */
 class PembacaKata(private val pembaca: Pembaca, private val pembetul: Pembetul, private val pemecah: Pemecah) {
+    private companion object { const val AKHIR = "。．.！？!?」』）)…" }
     private class Letak(val k: Kotak, val a: Double, val b: Double, val yakin: Double)
 
     fun benahi(b: List<Kotak>) = pembetul.benahi(b.flatMap { it.u }).joinToString("")
@@ -137,8 +138,9 @@ class PembacaKata(private val pembaca: Pembaca, private val pembetul: Pembetul, 
 
     fun kata(s: List<Kotak>): List<KataFoto> {
         val o = ArrayList<KataFoto>()
-        for (b in pembaca.baris(s)) {
-            val u = b.flatMap { it.u }; val t = pembetul.benahi(u).joinToString(""); if (t.length != u.size || t.none { Kana.jepang(it) }) continue
+        val baris = pembaca.baris(s).mapNotNull { b -> val u = b.flatMap { it.u }; val t = pembetul.benahi(u).joinToString(""); if (t.length != u.size || t.none { Kana.jepang(it) }) null else Baris(b, t) }
+        for (g in sambungan(baris).flatMap(::layak)) {
+            val b = g.flatMap { it.k }; val u = b.flatMap { it.u }; val t = g.joinToString("") { it.t }
             val l = ArrayList<Letak>(u.size)
             for (k in b) {
                 val x = k.u.map { it.x }; val n = x.size; val d = if (n > 1) (x.last() - x[0]) / (n - 1) else 1.0
@@ -153,6 +155,43 @@ class PembacaKata(private val pembaca: Pembaca, private val pembetul: Pembetul, 
                 if (p.akhir - p.mulai == 1 && t.length == 1 && y < .6) continue // satu huruf ragu biasanya bukan tulisan
                 o.add(KataFoto(kotak(r), p.teks, t.substring(p.mulai), temu, y, Pemecah.kecil(p.teks)))
             }
+        }
+        return o
+    }
+
+    private class Baris(val k: List<Kotak>, val t: String)
+
+    /**
+     * Baris yang bersambung ke baris berikutnya digabung, supaya kata yang terpotong ganti baris (手伝ってく|れない) tetap utuh.
+     * Hanya kalau baris berikutnya rapat, sejajar, sebesar baris ini, dan tidak lebih panjang. Baris pendek (daftar menu) tidak disambung.
+     */
+    private fun sambungan(s: List<Baris>): List<List<Baris>> {
+        val lanjut = HashMap<Int, Int>(); val pakai = HashSet<Int>()
+        for ((i, a) in s.withIndex()) {
+            val arah = a.k[0].arah; if (a.t.length < 5 || arah == 2 || a.t.last() in AKHIR) continue
+            // Sumbu baca dan sumbu ganti baris diambil dari kemiringan barisnya sendiri. Tulisan tegak berganti baris ke kiri.
+            val q = a.k[0].q; val r = a.k.last().q; val o = if (arah == 1) 6 else 2; val px = (r[o] - q[0]).toDouble(); val py = (r[o + 1] - q[1]).toDouble(); val n = hypot(px, py); if (n < 1) continue
+            val ux = px / n; val uy = py / n; val vx = -uy; val vy = ux
+            fun ukur(b: Baris): DoubleArray { val x = b.k.flatMap { k -> (0..3).map { k.q[it * 2] * ux + k.q[it * 2 + 1] * uy } }; val y = b.k.flatMap { k -> (0..3).map { k.q[it * 2] * vx + k.q[it * 2 + 1] * vy } }; return doubleArrayOf(x.min(), x.max(), y.min(), y.max()) }
+            // Kotak untuk potongan pendek biasanya lebih longgar, jadi batas besarnya dilonggarkan.
+            val m = ukur(a); val t = m[3] - m[2]; var best = -1; var jr = 0.0
+            for ((j, b) in s.withIndex()) {
+                if (j == i || j in pakai || b.k[0].arah != arah) continue; val c = ukur(b); val h = c[3] - c[2]; val d = (c[2] + c[3] - m[2] - m[3]) / 2; val batas = if (h > t && b.t.length <= 3) 1.65 else 1.4
+                if (maxOf(h, t) / minOf(h, t) < batas && d > .8 * t && d < 2.3 * t && c[0] - m[0] in -1.3 * t..1.0 * t && c[1] < m[1] + 1.2 * t && (best < 0 || d < jr)) { best = j; jr = d }
+            }
+            if (best >= 0 && generateSequence(best) { lanjut[it] }.none { it == i }) { lanjut[i] = best; pakai.add(best) }
+        }
+        return s.indices.filter { it !in pakai }.map { i -> generateSequence(i) { lanjut[it] }.map { s[it] }.toList() }
+    }
+
+    /** Sambungan yang hanya menghasilkan kata janggal (kata langka tanpa kanji, atau hiragana bertemu katakana) dibatalkan. */
+    private fun layak(g: List<Baris>): List<List<Baris>> {
+        if (g.size < 2) return listOf(g)
+        val t = g.joinToString("") { it.t }; val p = pemecah.pecah(t); val o = arrayListOf(arrayListOf(g[0])); var n = g[0].t.length
+        for (b in g.drop(1)) {
+            val x = p.firstOrNull { it.mulai < n && it.akhir > n }; val h = x?.temuan?.firstOrNull()?.h
+            val bagus = x == null || h != null && !(Kana.hiragana(t[n - 1]) && Kana.katakana(t[n])) && !(Kana.katakana(t[n - 1]) && Kana.hiragana(t[n])) && (x.teks.any { Kana.kanji(it) } || x.teks.length >= 3 && (h.umum || (h.jpdb ?: 999999) < 20000))
+            if (bagus) o.last().add(b) else o.add(arrayListOf(b)); n += b.t.length
         }
         return o
     }

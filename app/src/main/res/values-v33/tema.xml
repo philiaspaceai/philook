@@ -1,0 +1,10 @@
+<resources>
+    <!-- Ikon pembuka tetap tampil walau aplikasinya dibuka dari menu bagikan, bukan dari layar utama. -->
+    <style name="Tema.Buka.Melirik" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/jingga</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/buka_melirik</item>
+        <item name="windowSplashScreenAnimationDuration">850</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+        <item name="postSplashScreenTheme">@style/Tema.PhiLook</item>
+    </style>
+</resources>
