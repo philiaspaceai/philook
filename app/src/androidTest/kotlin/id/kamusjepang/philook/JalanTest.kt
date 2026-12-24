@@ -68,7 +68,9 @@ class JalanTest {
 
             // Kamera: dialog izin sungguhan, lalu kamera tiruan emulator.
             js(s, "document.querySelector('#b-foto').click()"); tunggu(s, "!document.querySelector('#izin').hidden || !document.querySelector('#bidik').hidden"); Thread.sleep(900); potret("06-izin")
-            js(s, "document.querySelector('[data-x=boleh]').click()"); val izin = alat.wait(Until.findObject(By.res(java.util.regex.Pattern.compile(".*permission_allow_foreground_only_button|.*permission_allow_button"))), 10000); potret("07-dialog"); assertTrue("dialog izin tidak muncul", izin != null); izin.click()
+            // Test Lab memberi semua izin sebelum uji dimulai, jadi di sana dialognya tidak muncul. Di emulator harus selalu muncul.
+            if (Build.HARDWARE != "ranchu" && paket.checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) println("PHILOOK izin kamera sudah diberikan sebelum uji")
+            else { js(s, "document.querySelector('[data-x=boleh]').click()"); val izin = alat.wait(Until.findObject(By.res(java.util.regex.Pattern.compile(".*permission_allow_foreground_only_button|.*permission_allow_button"))), 10000); potret("07-dialog"); assertTrue("dialog izin tidak muncul", izin != null); izin.click() }
             tunggu(s, "!document.querySelector('#bidik').hidden"); js(s, "document.querySelector('#rana').click()"); tunggu(s, "P.id", 60); println("PHILOOK jepretan antre lolos") // ditekan sebelum kameranya siap
             js(s, "hidup()"); tunggu(s, "!P.id && !document.querySelector('#bidik').hidden"); Thread.sleep(4000); potret("08-kamera")
             js(s, "document.querySelector('#rana').click()"); tunggu(s, "P.id && P.selesai", 240); println("PHILOOK foto kamera ${js(s, "setelan['dtk-foto']+' '+P.w+'x'+P.h")}"); Thread.sleep(600); potret("09-hasil-kamera")
