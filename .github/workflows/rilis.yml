@@ -1,0 +1,60 @@
+name: Rilis
+
+# Hanya jalan kalau ditekan sendiri: tab Actions > Rilis > Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: rilis
+  cancel-in-progress: false
+
+jobs:
+  rilis:
+    name: Bangun dan terbitkan APK
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive, persist-credentials: false }
+      - name: Pastikan versi ini belum terbit dan kuncinya ada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADA_KUNCI: ${{ secrets.KUNCI_RILIS != '' }}
+        run: |
+          v=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts); echo "VERSI=$v" >> "$GITHUB_ENV"
+          if [ "$ADA_KUNCI" != true ]; then echo "::error::Kunci belum dipasang. Buka Settings > Secrets and variables > Actions, lalu tambahkan KUNCI_RILIS."; exit 1; fi
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::error::PhiLook $v sudah pernah terbit. Naikkan versinya dulu."; exit 1; fi
+      - name: Tunggu semua uji lulus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 100); do
+            h=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/uji.yml/runs?head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0] | .status + " " + (.conclusion // "")' || true)
+            case "$h" in
+              "completed success") echo "Uji lulus."; exit 0 ;;
+              completed*) echo "::error::Uji untuk kode ini belum lulus ($h), jadi APK-nya tidak diterbitkan."; exit 1 ;;
+            esac
+            echo "Uji masih jalan..."; sleep 30
+          done
+          echo "::error::Uji belum selesai setelah 50 menit. Coba tekan lagi nanti."; exit 1
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - name: Alat Android
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "cmake;3.31.6" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Bangun dan tanda tangani
+        env:
+          KUNCI_RILIS: ${{ secrets.KUNCI_RILIS }}
+        run: bash alat/bangun-rilis.sh
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSI" "rilis/PhiLook-$VERSI.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PhiLook $VERSI" --notes-file CATATAN-RILIS.md
+          echo "PhiLook $VERSI terbit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSI" >> "$GITHUB_STEP_SUMMARY"
