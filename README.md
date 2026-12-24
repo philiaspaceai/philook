@@ -4,6 +4,7 @@ Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://phi
 
 - 296 ribu kata, dicari dengan kanji, kana, romaji, bentuk konjugasi, atau satu kalimat utuh.
 - Foto menu, papan, atau buku, lalu sentuh katanya. Bagian yang terlewat dibaca ulang begitu lensa diam di atasnya.
+- Papan, struk, tulisan tangan, dan manga dibaca oleh beberapa model yang saling memeriksa. Huruf yang masih meragukan ditandai.
 - Suara dari JapanesePod101, LanguagePod101, Jisho, lalu Edge. Tanpa internet memakai suara buatan HP.
 - Kata yang disimpan jadi stiker di Koleksi.
 - Kamus dan pembaca foto jalan tanpa internet. Foto tidak pernah keluar dari HP.
@@ -20,7 +21,18 @@ Butuh Android 8 ke atas. Versi web kamusnya: [kamusjepang.id](https://kamusjepan
 | `mesin/` | Mesin kamus [hoshidicts](https://github.com/Manhhao/hoshidicts) dan jembatannya ke Kotlin |
 | `meja/` | Server kecil untuk mencoba tampilan di komputer |
 | `bahan/aset/` | Data kamus yang sudah diolah, gambar kamus, dan model pembaca foto |
+| `unduhan/` | Cadangan model tambahan yang diunduh dari dalam aplikasi |
 | `alat/` | Skrip pembuat isi `bahan/aset` |
+
+## Cara membaca foto
+
+1. Dua pencari menandai letak tulisan: PP-OCRv6 untuk tulisan umum, dan versinya yang dilatih dengan halaman manga (`Mesin.kt`).
+2. Tiap baris dibaca dua kali oleh dua pembaca. Yang masih ragu dibaca ulang oleh pembaca yang lebih teliti (`Pembaca.kt`).
+3. Huruf yang bacaannya berbeda diputuskan dengan menimbang kedua pembaca, lalu diperiksa dengan kamus (`Cerdas.kt`, `Pembetul.kt`).
+4. Tiap pasang baris diputuskan bersambung atau tidak, supaya kata yang terpotong ganti baris tetap utuh.
+5. Di halaman manga, balon yang masih diperdebatkan dibaca utuh oleh CharSpot (`Balon.kt`).
+
+Angka penimbangnya ada di `bahan/aset/model/otak.txt`. Untuk menilai hasilnya di folder foto sendiri, jalankan `Nilai` di `meja/`.
 
 ## Membangun
 

@@ -26,7 +26,7 @@ YANG BISA KAMU LAKUKAN
 • Cari langsung dari aplikasi lain: pilih teksnya atau bagikan gambarnya ke PhiLook
 
 FOTOMU TETAP DI HP
-Foto dibaca di HP dan tidak dikirim ke mana pun. Tidak perlu akun, dan tidak ada iklan. Internet hanya dipakai saat kamu menekan tombol suara.
+Foto dibaca di HP dan tidak dikirim ke mana pun. Tidak perlu akun, dan tidak ada iklan. Internet hanya dipakai saat kamu menekan tombol suara, atau mengunduh pembaca foto tambahan.
 
 DARI KOMUNITAS
 PhiLook dibuat oleh Philia Space, komunitas belajar bahasa Jepang. Kodenya terbuka dengan lisensi GPLv3. Data kamusnya dari Jitendex JP-ID, turunan Jitendex dan JMdict (CC BY-SA 4.0).

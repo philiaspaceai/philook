@@ -9,7 +9,10 @@ class Citra(val w: Int, val h: Int, val d: ByteArray = ByteArray(w * h * 3)) {
     private fun ketuk(asal: Int, tuju: Int, cara: Cara): Ketuk {
         val skala = asal.toDouble() / tuju; val awal = IntArray(tuju)
         val b = Array(tuju) { x ->
-            if (cara == Cara.LUAS && skala > 1) {
+            if (cara == Cara.HALUS) {
+                val s = maxOf(1.0, skala); val c = (x + .5) * skala; val i0 = maxOf(0, (c - 2 * s + .5).toInt()); val i1 = minOf(asal, (c + 2 * s + .5).toInt()); awal[x] = i0
+                val g = DoubleArray(maxOf(1, i1 - i0)) { k -> lembut((i0 + k + .5 - c) / s) }; val n = g.sum(); FloatArray(g.size) { (g[it] / n).toFloat() }
+            } else if (cara == Cara.LUAS && skala > 1) {
                 val a = x * skala; val z = minOf(asal.toDouble(), a + skala); val i0 = Math.floor(a + 1e-9).toInt(); val i1 = minOf(asal, Math.ceil(z - 1e-9).toInt()); awal[x] = i0
                 FloatArray(maxOf(1, i1 - i0)) { k -> ((minOf(z, i0 + k + 1.0) - maxOf(a, (i0 + k).toDouble())) / (z - a)).toFloat() }
             } else {
@@ -20,7 +23,8 @@ class Citra(val w: Int, val h: Int, val d: ByteArray = ByteArray(w * h * 3)) {
         return Ketuk(awal, b)
     }
 
-    enum class Cara { LUAS, KUBIK, LURUS }
+    /** HALUS: kubik yang melebar saat mengecilkan, seperti Pillow. */
+    enum class Cara { LUAS, KUBIK, LURUS, HALUS }
 
     /** Ubah ukuran. Baris sumber dihitung sekali lalu disimpan melingkar, jadi hemat ingatan untuk foto besar. */
     fun ubah(W: Int, H: Int, cara: Cara): Citra {
@@ -98,6 +102,7 @@ class Citra(val w: Int, val h: Int, val d: ByteArray = ByteArray(w * h * 3)) {
             val p = ((a * u - 5 * a) * u + 8 * a) * u - 4 * a; val q = ((a + 2) * t - (a + 3)) * t * t + 1; val r = ((a + 2) * v - (a + 3)) * v * v + 1
             return floatArrayOf(p, q, r, 1f - p - q - r)
         }
+        private fun lembut(v: Double): Double { val x = Math.abs(v); val a = -.5; return if (x < 1) ((a + 2) * x - (a + 3)) * x * x + 1 else if (x < 2) (((x - 5) * x + 8) * x - 4) * a else 0.0 }
         private val TABEL = Array(32) { kubik(it / 32f) }
         fun jejer(l: List<Citra>): Citra {
             val h = l[0].h; val o = Citra(l.sumOf { it.w }, h); var x = 0

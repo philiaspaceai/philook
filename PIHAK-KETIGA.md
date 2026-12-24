@@ -12,9 +12,14 @@
 | [Hoshi Reader Android](https://github.com/HuangAntimony/hoshi-reader-android) | Cara mengambil suara, `EdgeTtsToken.kt` | GPLv3 |
 | [hoshidicts](https://github.com/Manhhao/hoshidicts) | Mesin kamus | GPLv3 |
 | [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) | Model pembaca tulisan di foto | Apache 2.0 |
+| [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) oleh Kellenok, dilatih ulang dari PP-OCRv6 antara lain dengan [Manga109-s](http://www.manga109.org/) | Pencari dan pembaca kedua | Apache 2.0 |
+| [CharSpot](https://huggingface.co/muscgab/manga-ocr-charspot) oleh muscgab | Pembaca balon manga (versi kecil bawaan, versi presisi lewat unduhan) | Apache 2.0 |
+| [NDL Koten OCR-Lite](https://github.com/ndl-lab/ndlkotenocr-lite) oleh National Diet Library Jepang, versi `ede4283` | Pembaca naskah kuno (lewat unduhan) | CC BY 4.0 |
 | [ONNX Runtime](https://onnxruntime.ai) | Menjalankan model | MIT |
 | [BudouX](https://github.com/google/budoux) | Batas baris bahasa Jepang (saat membuat bahan) | Apache 2.0 |
 | [OkHttp](https://square.github.io/okhttp/), [jsoup](https://jsoup.org), AndroidX | Jaringan dan komponen Android | Apache 2.0, MIT |
 | Zen Kaku Gothic New, Zen Old Mincho, Klee One, Yuji Boku, Onest | Huruf | SIL OFL 1.1 |
+
+Semua model dipakai tanpa diubah isinya. Hanya nama berkasnya yang diganti.
 
 Sumber dan lisensi foto di halaman kata tertulis di bawah tiap gambar.

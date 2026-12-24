@@ -1,5 +1,5 @@
 /* Foto: kamera atau galeri, lalu tulisan Jepangnya ditandai dan bisa disentuh. Yang terlewat dibaca ulang begitu lensa diam di atasnya. */
-const bidang = $('#bidang'), adegan = $('#adegan'), tanda = $('#tanda'), foto = $('#foto'), bakiEl = $('#baki');
+const bidang = $('#bidang'), adegan = $('#adegan'), tanda = $('#tanda'), foto = $('#foto'), bakiEl = $('#baki'), bManga = $('#b-manga');
 const P = { id: 0, url: '', w: 0, h: 0, s: 1, s0: 1, x: 0, y: 0, kata: [], maju: 0, selesai: false, dibaca: [], tunggu: null, aktif: -1 };
 const BAWAH = () => 200 + TB;
 
@@ -18,12 +18,12 @@ function geserFoto(x, y, s) {
 /* ---------- kamera ---------- */
 async function bukaFoto(langsung) {
   const b = $('#b-foto').getBoundingClientRect(), k = hp.getBoundingClientRect(); layar = 'foto'; mode('sembunyi');
-  P.id = 0; adegan.hidden = bakiEl.hidden = $('#izin').hidden = true; $('#bidik').hidden = true;
+  P.id = 0; adegan.hidden = bakiEl.hidden = $('#izin').hidden = bManga.hidden = true; $('#bidik').hidden = true;
   if (foto.hidden) buka(foto, b.left - k.left + b.width / 2, b.top - k.top + 30); bilah();
   if (langsung !== true) hidup();
 }
 async function hidup(izinBaru) {
-  P.id = 0; tanya('tutup-foto'); mode('sembunyi'); pasang(null); adegan.hidden = bakiEl.hidden = true; bakiEl.style.animation = '';
+  P.id = 0; tanya('tutup-foto'); mode('sembunyi'); pasang(null); adegan.hidden = bakiEl.hidden = bManga.hidden = true; bakiEl.style.animation = '';
   const r = muatkan(3, 4), kotak = { x: 0, y: r.y, w: W, h: r.s * 4 };
   Object.assign($('#jendela').style, { left: r.x + 'px', top: r.y + 'px', width: 3 * r.s + 'px', height: 4 * r.s + 'px' });
   kotak.x = r.x; kotak.w = 3 * r.s;
@@ -63,22 +63,28 @@ $('#f-tutup').onclick = tutupFoto; $('#b-foto').onclick = bukaFoto;
 saat('foto-siap', ({ i, w, h }) => {
   memotret = false; $('#rana').classList.remove('kerja');
   if (layar !== 'foto') { if (!$('#kata').hidden) tutupSemuaKata(); $('#dalam').hidden = $('#cari').hidden = $('#koleksi').hidden = $('#kenal').hidden = true; bukaFoto(true); }
-  Object.assign(P, { id: i, url: `/foto/${i}.jpg`, w, h, kata: [], maju: 0, selesai: false, dibaca: [], aktif: -1 }, muatkan(w, h)); P.s0 = P.s;
+  Object.assign(P, { id: i, url: `/foto/${i}.jpg`, w, h, kata: [], maju: 0, selesai: false, dibaca: [], aktif: -1, manga: false, ulang: false }, muatkan(w, h)); P.s0 = P.s; bManga.hidden = true;
   document.documentElement.classList.remove('tembus'); $('#bidik').hidden = $('#izin').hidden = true; tanya('hp/kamera', { on: 0 });
   bidang.style.width = w + 'px'; bidang.style.height = h + 'px'; const g = $('#gambar'); g.src = P.url; P.img = g; tanda.setAttribute('viewBox', `0 0 ${w} ${h}`); tanda.innerHTML = '';
   adegan.hidden = false; adegan.classList.add('membaca'); aturFoto(); L.z = 2; L.disentuh = false; L.aktif = undefined; pasang(bidang); baki();
   L.x = W * .8; L.y = -160; L.s = 1; L.mode = 'sembunyi'; lup.classList.add('kosong'); lup.classList.remove('dok'); tulis(''); tanya('baca', { i });
 });
-saat('foto-gagal', ({ i, sebab }) => { if (i !== P.id) return; console.error(sebab); P.selesai = true; adegan.classList.remove('membaca'); lup.classList.remove('baca'); pesan('Fotonya gagal dibaca. Coba foto lagi, ya.'); baki(); });
+saat('foto-gagal', ({ i, sebab }) => { if (i !== P.id) return; console.error(sebab); P.selesai = true; P.ulang = false; adegan.classList.remove('membaca'); lup.classList.remove('baca'); pesan('Fotonya gagal dibaca. Coba foto lagi, ya.'); baki(); });
+
+// Tombol Manga: menyala sendiri kalau fotonya dikenali sebagai halaman manga, dan bisa dibalik kalau tebakannya salah.
+bManga.onclick = () => {
+  if (!P.id || !P.selesai) return; getar(12); P.manga = !P.manga; P.selesai = false; P.ulang = true; P.maju = .5; P.aktif = -1; L.aktif = undefined; clearTimeout(P.tunggu?.jam); P.tunggu = null;
+  bManga.setAttribute('aria-pressed', P.manga); adegan.classList.add('membaca'); $('.on', tanda)?.classList.remove('on'); tulis(''); lup.classList.add('kosong', 'baca'); baki(); tanya('manga', { i: P.id, on: P.manga ? 1 : 0 });
+};
 
 const tengah = (q) => [(q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4];
 const jati = (x) => { const [a, b] = tengah(x.q[0]); return x.s + '|' + Math.round(a / P.w * 40) + '|' + Math.round(b / P.h * 40); };
-saat('foto-kata', ({ i, kata, maju, selesai, bagian }) => {
+saat('foto-kata', ({ i, kata, maju, selesai, bagian, manga }) => {
   if (i !== P.id) return; const lama = new Set(P.kata.map(jati)), pilih = P.kata[P.aktif];
-  P.kata = kata; P.maju = maju; if (selesai) P.selesai = true; for (const x of kata) kenali(x.e);
+  P.kata = kata; P.maju = maju; if (selesai) { P.selesai = true; P.ulang = false; P.manga = manga; bManga.hidden = !kata.length; bManga.setAttribute('aria-pressed', manga); } for (const x of kata) kenali(x.e);
   let n = 0; const tepi = 5 / P.s0;
   tanda.innerHTML = kata.map((x, j) => {
-    const baru = !lama.has(jati(x)), k = x.kc ? 'kc' : '';
+    const baru = !lama.has(jati(x)), k = x.kc ? 'kc' : x.rg ? 'rg' : '';
     return `<g data-j="${j}" class="${k}${baru && !x.kc ? ' baru' : ''}" ${baru && !x.kc ? `style="--n:${Math.min(24, n++)}"` : ''}>${x.q.map((q) => { const d = `d="M${lebarkan(q, tepi).join(' ')}z"`; return `<path class="bayang" ${d}/><path ${d}/>`; }).join('')}</g>`;
   }).join('');
   if (selesai) adegan.classList.remove('membaca');
@@ -181,12 +187,13 @@ function baki(keadaan) {
   const b = bakiEl, x = P.kata[P.aktif], baruMuncul = b.hidden, e = x?.e; b.hidden = false; b.style.setProperty('--pw', e ? warna(e) : '#fff'); if (!baruMuncul) b.style.animation = 'none';
   const n = P.kata.filter((k) => !k.kc).length, tombol = `<button class="pil garis" data-x="ulang">Foto lagi</button>`;
   if (e) {
-    const c = x.lb ? `${aman(x.s)} = ${aman(x.lb)}` : asalBentuk(x);
+    const c = [x.lb ? `${aman(x.s)} = ${aman(x.lb)}` : asalBentuk(x), x.rg ? 'Ada huruf yang kurang yakin. Cocokkan dengan fotonya, ya.' : ''].filter(Boolean).join('<br>');
     b.innerHTML = `<div class="isi"><h2 ${PAS(e, 27, 2)}>${aman(e.k)}</h2>${e.k === e.b ? '' : `<small ${PAS(e, 15, 2, 'b')}>${aman(e.b)}</small>`}<p>${aman(e.a)}</p>${c ? `<em>${c}</em>` : ''}</div><button class="bulat bunyi" aria-label="Dengarkan">${SPK}</button><div class="aksi">${tombol}<button class="pil garis" data-x="betulkan">Betulkan</button><button class="pil lebar" data-x="buka">Lengkapnya</button></div>`;
     b.prepend(cuplik(x)); pas(b); return;
   }
   const t = keadaan === 'sini' ? 'Bagian ini belum terbaca. Diperbesar dulu, lalu dibaca lagi…'
     : keadaan === 'kosong' ? 'Di sini belum ada tulisan Jepang yang kebaca. Perbesar fotonya dengan dua jari, lalu taruh lensanya lagi.'
+      : P.ulang ? P.manga ? 'Dibaca ulang sebagai manga…' : 'Dibaca ulang seperti foto biasa…'
       : !P.selesai ? n ? `${n} kata ketemu, masih lanjut membaca…` : 'Sedang membaca fotonya…'
         : n ? `${n} kata ketemu. Geser lensanya, atau sentuh katanya langsung.` : 'Belum ada tulisan Jepang yang kebaca. Coba lebih dekat, atau cari tempat yang lebih terang.';
   b.innerHTML = `<p class="kabar">${t}</p>${P.selesai ? '' : `<div class="maju"><i style="width:${Math.max(6, P.maju * 100)}%"></i></div>`}<div class="aksi">${tombol}<button class="pil garis" data-x="pulang">Beranda</button></div>`;

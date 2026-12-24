@@ -55,4 +55,13 @@ object Geometri {
     }
     /** Bagian yang tertutup, dibanding kotak yang lebih kecil. */
     fun tumpuk(a: FloatArray, b: FloatArray) = irisan(a, b) / maxOf(1.0, minOf(luas(a), luas(b)))
+    /** Bagian dari a yang tertutup b. */
+    fun tertutup(a: FloatArray, b: FloatArray) = irisan(a, b) / maxOf(1.0, luas(a))
+    /** Kotak yang sama dengan tepi dilebarkan [d] piksel ke segala arah. */
+    fun lebarkan(q: FloatArray, d: Double): FloatArray {
+        fun arah(a: Int, b: Int): DoubleArray { val x = (q[b * 2] - q[a * 2]).toDouble(); val y = (q[b * 2 + 1] - q[a * 2 + 1]).toDouble(); val n = hypot(x, y); return if (n < 1e-6) doubleArrayOf(0.0, 0.0) else doubleArrayOf(x / n * d, y / n * d) }
+        val u = arah(0, 1); val v = arah(0, 3); val o = q.copyOf()
+        for ((i, s) in listOf(-1 to -1, 1 to -1, 1 to 1, -1 to 1).withIndex()) { o[i * 2] += (s.first * u[0] + s.second * v[0]).toFloat(); o[i * 2 + 1] += (s.first * u[1] + s.second * v[1]).toFloat() }
+        return o
+    }
 }

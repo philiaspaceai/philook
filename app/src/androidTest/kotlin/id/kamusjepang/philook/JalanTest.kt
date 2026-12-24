@@ -41,7 +41,7 @@ class JalanTest {
 
     /** Tiap uji mulai seperti baru dipasang. */
     @Before fun kosongkan() {
-        for (k in listOf("kenal", "pertama", "riwayat")) paket.inti.jawab("setel", mapOf("k" to k))
+        for (k in listOf("kenal", "pertama", "riwayat", "pembaca", "keahlian")) paket.inti.jawab("setel", mapOf("k" to k))
         for (k in listOf("食べる" to "たべる", "猫" to "ねこ")) paket.inti.jawab("koleksi", mapOf("aksi" to "lepas", "k" to k.first, "b" to k.second))
     }
 
@@ -78,10 +78,29 @@ class JalanTest {
             js(s, "hidup()"); Thread.sleep(1500); js(s, "document.querySelector('#contoh').click()"); tunggu(s, "P.id && P.kata.length", 240); tunggu(s, "P.selesai", 240); Thread.sleep(1200); potret("10-foto-contoh")
             val kata = js(s, "P.kata.map(x=>x.s).join(' ')"); println("PHILOOK contoh $kata"); for (k in listOf("焼き鳥", "唐揚げ", "味噌汁", "餃子", "480 yen")) assertTrue("$k tidak terbaca: $kata", k in kata || js(s, "P.kata.some(x=>x.lb==='$k')") == "true")
             js(s, "terbangKe(P.kata.findIndex(x=>x.s==='焼き鳥'))"); Thread.sleep(1500); potret("11-lensa-foto")
+            // Tombol Manga: papan menu bukan manga, jadi awalnya mati. Setelah dibalik dua kali, hasilnya harus kembali seperti semula.
+            assertEquals("true", js(s, "!bManga.hidden && !P.manga")); for (nyala in listOf(true, false)) { js(s, "bManga.click()"); tunggu(s, "P.selesai && P.manga===$nyala", 120); Thread.sleep(600); potret(if (nyala) "14-manga" else "15-bukan-manga") }
+            assertEquals(kata, js(s, "P.kata.map(x=>x.s).join(' ')"))
 
             // Tombol kembali HP: hasil foto -> kamera -> beranda.
             alat.pressBack(); tunggu(s, "!P.id"); alat.pressBack(); tunggu(s, "layar==='beranda'"); js(s, "bukaKoleksi()"); Thread.sleep(3000); potret("12-koleksi"); js(s, "tutupKoleksi();bukaTentang()"); Thread.sleep(900); potret("13-tentang")
             println("PHILOOK WebView ${android.webkit.WebView.getCurrentWebViewPackage()?.versionName}, sambungan font Google: " + perintah("dumpsys activity providers com.google.android.gms/.fonts.provider.FontsProvider").lines().filter { "->" in it && paket.packageName in it }.joinToString { it.trim() })
+        }
+    }
+
+    /** Pilihan Kustom di layar Tentang, sampai mengunduh model sungguhan. Kalau servernya sedang tidak bisa dihubungi, bagian itu dilewati. */
+    @Test fun pembacaKustom() {
+        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
+            tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();bukaTentang()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')"); assertEquals("0", js(s, "document.querySelectorAll('.ahli li').length"))
+            js(s, "document.querySelector('[data-mode=kustom]').click()"); tunggu(s, "document.querySelectorAll('.ahli li').length===6"); js(s, "document.querySelector('#pembaca').scrollIntoView()"); Thread.sleep(700); potret("16-kustom")
+            js(s, "document.querySelector('[data-pakai=teliti]').click()"); tunggu(s, "document.querySelector('[data-pakai=teliti][aria-checked=false]')"); js(s, "document.querySelector('[data-pakai=teliti]').click()"); tunggu(s, "document.querySelector('[data-pakai=teliti][aria-checked=true]')")
+            js(s, "document.querySelector('[data-unduh=kuno]').click()"); val batas = SystemClock.elapsedRealtime() + 120_000; tunggu(s, "'kuno' in turun")
+            while (js(s, "!document.querySelector('[data-pakai=kuno]')") == "true" && js(s, "'kuno' in turun") == "true" && SystemClock.elapsedRealtime() < batas) Thread.sleep(300); Thread.sleep(700)
+            if (js(s, "!!document.querySelector('[data-pakai=kuno][aria-checked=true]')") == "true") {
+                println("PHILOOK model tambahan terunduh"); js(s, "document.querySelector('[data-hapus=kuno]').scrollIntoView({block:'end'})"); potret("17-terunduh"); js(s, "tutupTentang();bukaFoto(true);tanya('hp/contoh')"); tunggu(s, "P.id && P.selesai", 240); assertTrue(js(s, "P.kata.some(x=>x.s==='焼き鳥')") == "true")
+                js(s, "tutupFoto();bukaTentang()"); tunggu(s, "document.querySelector('[data-hapus=kuno]')"); js(s, "document.querySelector('[data-hapus=kuno]').click()"); tunggu(s, "document.querySelector('[data-unduh=kuno]')")
+            } else println("PHILOOK model tambahan dilewati: " + js(s, "document.querySelector('#pesan').textContent"))
+            js(s, "document.querySelector('[data-mode=otomatis]').click()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')")
         }
     }
 

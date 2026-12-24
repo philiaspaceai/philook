@@ -9,8 +9,10 @@ object Bahan {
         BerkasFolder(File(System.getProperty("philook.bahan")))
     }
     val kamus by lazy { Kamus(berkas) }
-    private val mesin by lazy { Mesin(berkas) }
-    val pembacaKata by lazy { PembacaKata(Pembaca(mesin), Pembetul(berkas, mesin.huruf), Pemecah(kamus)) }
+    val mesin by lazy { Mesin(berkas) }
+    val pembetul by lazy { Pembetul(berkas, mesin.huruf) }
+    val cerdas by lazy { Cerdas(berkas, mesin.huruf, pembetul) }
+    val pembacaKata by lazy { PembacaKata(Pemecah(kamus)) }
     /** Satu huruf yang terbaca dengan yakin, untuk membuat hasil baca tiruan. */
-    fun huruf(c: Char, x: Double) = Huruf(linkedMapOf(mesin.huruf.indexOf(c.toString()).also { require(it >= 0) { "$c tidak dikenal" } } to .99f), x)
+    fun huruf(c: Char, x: Double) = Huruf(linkedMapOf(mesin.huruf.nomor(c.toString()) to .99f), x)
 }
