@@ -77,7 +77,7 @@ async function ucap(e, tombol) {
 }
 async function suaraHp(n) {
   const x = tungguSuara.get(n); if (!x) return; tungguSuara.delete(n); clearTimeout(jamSuara); x.tombol?.classList.remove('tunggu');
-  if (diHp) { const j = await tanya('hp/ucap', { t: x.e.b }); pesan(j ? 'Tanpa internet: pakai suara buatan HP' : 'Suara Jepang belum ada di HP ini. Sambungkan internet, lalu coba lagi.', 3200); return; }
+  if (diHp) { const j = await tanya('hp/ucap', { t: x.e.b }); const ada = navigator.onLine; pesan(j ? (ada ? 'Belum ada rekamannya' : 'Tanpa internet') + ': pakai suara buatan HP' : ada ? 'Rekaman kata ini belum ada, dan HP ini belum punya suara Jepang.' : 'Suara Jepang belum ada di HP ini. Sambungkan internet, lalu coba lagi.', 3200); return; }
   const o = new SpeechSynthesisUtterance(x.e.b); o.lang = 'ja-JP'; o.rate = .85; speechSynthesis.speak(o); pesan('Suara buatan dari perangkat ini');
 }
 saat('suara', async ({ n, url, sumber }) => {

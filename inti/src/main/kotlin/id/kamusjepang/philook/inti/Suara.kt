@@ -26,16 +26,18 @@ import org.jsoup.Jsoup
  * Suara pengucapan, dicoba berurutan: JapanesePod101, LanguagePod101, Jisho, lalu suara buatan Edge.
  * Cara menghubungi tiap sumber diambil dari Hoshi Reader Android (GPLv3): features/audio dan features/tts.
  * Rekaman yang sudah pernah diambil disimpan, jadi kali berikutnya tidak butuh internet.
+ * Versi Google Play tidak memakai Edge ([edge] = false), karena jalurnya tidak resmi; di sana langsung suara bawaan HP.
  */
-class Suara(private val folder: File, private val klien: OkHttpClient = OkHttpClient.Builder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS).callTimeout(8, TimeUnit.SECONDS).build()) {
+class Suara(private val folder: File, private val klien: OkHttpClient = OkHttpClient.Builder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS).callTimeout(8, TimeUnit.SECONDS).build(), edge: Boolean = true) {
     class Hasil(val berkas: File, val sumber: String)
 
+    private val dipakai = if (edge) SUMBER else SUMBER - "Edge"
     private val soket by lazy { klien.newBuilder().callTimeout(0, TimeUnit.SECONDS).build() }
 
     fun ambil(kata: String, baca: String): Hasil? {
         folder.mkdirs(); val kunci = sha256("$kata\t$baca".toByteArray()).take(24)
-        for ((n, s) in SUMBER.withIndex()) File(folder, "$kunci-$n.mp3").let { if (it.length() > 200) { it.setLastModified(System.currentTimeMillis()); return Hasil(it, s) } }
-        for (n in SUMBER.indices) {
+        for ((n, s) in dipakai.withIndex()) File(folder, "$kunci-$n.mp3").let { if (it.length() > 200) { it.setLastModified(System.currentTimeMillis()); return Hasil(it, s) } }
+        for (n in dipakai.indices) {
             val b = try { dari(n, kata, baca) } catch (e: Exception) { if (n == 0 && e is java.net.UnknownHostException) return null; null } ?: continue
             if (!mp3(b)) continue
             val f = File(folder, "$kunci-$n.mp3"); val t = File(folder, "$kunci.sementara"); t.writeBytes(b); if (!t.renameTo(f)) continue

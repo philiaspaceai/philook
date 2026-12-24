@@ -38,7 +38,7 @@ class Aplikasi : Application(), CameraXConfig.Provider {
     /** Penerima peristiwa: layar yang sedang terbuka. */
     @Volatile var layar: MainActivity? = null
 
-    val inti: Inti by lazy { Inti(BerkasApk(this), File(filesDir, "data"), cacheDir) { nama, isi -> layar?.peristiwa(nama, isi) } }
+    val inti: Inti by lazy { Inti(BerkasApk(this), File(filesDir, "data"), cacheDir, suaraEdge = !BuildConfig.TOKO) { nama, isi -> layar?.peristiwa(nama, isi) } }
 
     /** Cukup menyiapkan kamera belakang, supaya kameranya lebih cepat terbuka. */
     override fun getCameraXConfig(): CameraXConfig = CameraXConfig.Builder.fromConfig(Camera2Config.defaultConfig()).apply { if (packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA)) setAvailableCamerasLimiter(CameraSelector.DEFAULT_BACK_CAMERA) }.build()

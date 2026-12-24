@@ -17,9 +17,9 @@ Saat kamu menekan tombol suara, **kata itu dan cara bacanya** dikirim lewat samb
 
 1. JapanesePod101 (`assets.languagepod101.com`, `www.japanesepod101.com`)
 2. Jisho (`jisho.org`)
-3. Suara buatan Microsoft Edge (`speech.platform.bing.com`)
+3. Suara buatan Microsoft Edge (`speech.platform.bing.com`), **hanya di APK dari GitHub**. Versi Google Play tidak memakainya.
 
-Seperti saat membuka situs web biasa, layanan tersebut bisa melihat alamat IP-mu. PhiLook tidak menyertakan nama, akun, atau penanda perangkat. Cara mereka mengolah permintaan itu mengikuti kebijakan privasi masing-masing. Kalau tidak ada internet, dipakai suara bawaan HP.
+Seperti saat membuka situs web biasa, layanan tersebut bisa melihat alamat IP-mu. PhiLook tidak menyertakan nama, akun, atau penanda perangkat. Cara mereka mengolah permintaan itu mengikuti kebijakan privasi masing-masing. Kalau rekamannya tidak ada atau HP sedang tanpa internet, dipakai suara bawaan HP, yang dijalankan oleh aplikasi text-to-speech di HP-mu.
 
 Rekaman yang sudah diambil disimpan di cache HP (paling banyak sekitar 60 MB), jadi kata yang sama tidak perlu diminta lagi.
 
@@ -45,4 +45,4 @@ Kalau kebijakan ini berubah, versi barunya dimuat di halaman ini, dan riwayat pe
 
 ## Privacy Policy (English summary)
 
-PhiLook (`id.kamusjepang.philook`), by Philia Space, has no accounts, ads, analytics, or servers of its own. Photos, text recognition, and dictionary searches are processed entirely on your device. Only when you tap the sound button, that word and its reading are sent over HTTPS to JapanesePod101, Jisho, or Microsoft Edge text-to-speech to fetch the pronunciation; as with any web request, those services can see your IP address. Recent searches, saved words, and settings stay on your device, and may be included in your own Android backup if you have it enabled. Uninstalling the app or clearing its data deletes everything stored on the device. Contact: the developer email on Google Play, or GitHub Issues.
+PhiLook (`id.kamusjepang.philook`), by Philia Space, has no accounts, ads, analytics, or servers of its own. Photos, text recognition, and dictionary searches are processed entirely on your device. Only when you tap the sound button, that word and its reading are sent over HTTPS to JapanesePod101 or Jisho to fetch the pronunciation (the APK from GitHub can also use Microsoft Edge text-to-speech; the Google Play version does not); as with any web request, those services can see your IP address. Recent searches, saved words, and settings stay on your device, and may be included in your own Android backup if you have it enabled. Uninstalling the app or clearing its data deletes everything stored on the device. Contact: the developer email on Google Play, or GitHub Issues.

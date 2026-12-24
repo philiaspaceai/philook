@@ -9,14 +9,14 @@ import java.util.concurrent.atomic.AtomicInteger
  * Pusat aplikasi. Tampilan (web/app.js) bertanya lewat alamat /api/..., dijawab oleh [jawab].
  * Pekerjaan yang lama (baca foto, ambil suara) langsung dijawab "ok", lalu hasilnya menyusul lewat [peristiwa].
  */
-class Inti(private val berkas: Berkas, folderData: File, private val folderCache: File, private val peristiwa: (String, String) -> Unit) {
+class Inti(private val berkas: Berkas, folderData: File, private val folderCache: File, suaraEdge: Boolean = true, private val peristiwa: (String, String) -> Unit) {
     val simpanan = Simpanan(folderData)
     val kamus = Kamus(berkas)
     val mesin by lazy { Mesin(berkas) }
     private val pemecah = Pemecah(kamus)
     private val pembaca by lazy { Pembaca(mesin) }
     private val pembacaKata by lazy { PembacaKata(pembaca, Pembetul(berkas, mesin.huruf), pemecah) }
-    private val suara = Suara(File(folderCache, "suara"))
+    private val suara = Suara(File(folderCache, "suara"), edge = suaraEdge)
     private val kerjaFoto = Executors.newSingleThreadExecutor { Thread(it, "baca-foto") }
     private val kerjaSuara = Executors.newCachedThreadPool { Thread(it, "suara").apply { isDaemon = true } }
     val folderFoto = File(folderCache, "foto").apply { mkdirs() }
