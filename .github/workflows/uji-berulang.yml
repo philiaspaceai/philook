@@ -66,4 +66,7 @@ jobs:
           script: bash alat/uji-berulang.sh
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: berulang-${{ matrix.n }}, path: layar/, if-no-files-found: warn }
+        with:
+          name: berulang-${{ matrix.n }}
+          path: layar/
+          if-no-files-found: warn
