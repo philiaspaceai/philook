@@ -65,3 +65,37 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: layar, path: layar/, if-no-files-found: warn }
+
+  toko:
+    name: Versi Play Store di emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Alat Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "cmake;3.31.6" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - run: ./gradlew :app:bundleDebug :app:assembleDebugAndroidTest :paket:apkToko -Pphilook.abi=x86_64 -Pphilook.toko=true
+      - name: Uji di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
+          script: bash alat/uji-paket.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: layar-toko, path: layar/, if-no-files-found: warn }

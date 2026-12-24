@@ -14,4 +14,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "PhiLook"
-include(":inti", ":meja", ":app")
+include(":inti", ":meja", ":app", ":paket")

@@ -4,6 +4,8 @@ plugins { alias(libs.plugins.android.application) }
 // Kunci tanda tangan rilis tidak disimpan di repo. Kalau variabelnya tidak ada, APK rilis ditandatangani kunci debug.
 val kunci = providers.environmentVariable("PHILOOK_KUNCI").orNull
 val abi = providers.gradleProperty("philook.abi").getOrElse("arm64-v8a").split(",")
+// Play Store membatasi bagian utama aplikasi 200 MB, jadi di sana kamus dan modelnya menjadi paket aset (lihat paket/).
+val toko = providers.gradleProperty("philook.toko").orNull == "true"
 
 android {
     namespace = "id.kamusjepang.philook"
@@ -35,7 +37,8 @@ android {
     lint { abortOnError = true; checkReleaseBuilds = false }
 
     // Tampilan, kamus, dan model dibaca langsung dari foldernya masing-masing.
-    sourceSets.getByName("main") { assets.directories += listOf("../tampilan", "../bahan/aset") }
+    sourceSets.getByName("main") { assets.directories += if (toko) listOf("../tampilan") else listOf("../tampilan", "../bahan/aset") }
+    if (toko) assetPacks += ":paket"
     // Berkas ini dipetakan ke memori langsung dari dalam APK, jadi tidak boleh dikompres.
     androidResources { noCompress += listOf("bin", "table", "filter", "onnx", "txt", "woff2", "webp", "avif") }
 }
