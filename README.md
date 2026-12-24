@@ -34,6 +34,10 @@ cd philook
 
 Mencoba tampilannya di komputer: bangun `mesin/` dengan CMake (GCC 14 ke atas), taruh hasilnya di `bahan/host/libphilook.so`, lalu `./gradlew :meja:run`.
 
+## Privasi
+
+Foto dan pencarian tidak keluar dari HP. Penjelasan lengkapnya di [Kebijakan Privasi](PRIVASI.md).
+
 ## Lisensi
 
 Kode berlisensi [GPLv3](LICENSE). Mesin kamus, cara mengambil suara, dan `EdgeTtsToken.kt` berasal dari [Hoshi Reader Android](https://github.com/HuangAntimony/hoshi-reader-android) (GPLv3). Data kamus CC BY-SA 4.0. Daftar lengkapnya di [PIHAK-KETIGA.md](PIHAK-KETIGA.md).
