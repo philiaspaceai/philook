@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Outline
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,7 +13,9 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.inputmethod.InputMethodManager
 import android.webkit.ConsoleMessage
@@ -23,6 +26,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -55,6 +59,7 @@ class MainActivity : ComponentActivity() {
     @Volatile var siap = false; private set
     @Volatile private var tepi = intArrayOf(0, 0)
     private var titipan: Intent? = null
+    private lateinit var tirai: View
 
     private val mintaKamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> setelan.edit().putBoolean("tanya", true).apply(); peristiwa("izin", json(mapOf("ok" to ok, "tolak" to (!ok && terkunci())))) }
     private val pilihFoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) kamera.dariGaleri(u) }
@@ -62,10 +67,10 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         val pembuka = installSplashScreen(); super.onCreate(savedInstanceState); val mulai = System.currentTimeMillis()
-        // Layar pembuka bertahan sampai berandanya siap, paling lama 4 detik. Pudarnya diserahkan ke Android: kalau diambil alih,
-        // berandanya sempat berkedip sebelum layar pembuka hilang.
+        // Layar pembuka bertahan sampai berandanya siap, paling lama 4 detik. Setelah itu gambar yang sama persis
+        // menutupi halaman ([tirai]) sampai halamannya benar-benar tergambar, baru dipudarkan.
         pembuka.setKeepOnScreenCondition { !siap && System.currentTimeMillis() - mulai < 4000 }
-        gilirPembuka()
+        val gambarBuka = if (Build.VERSION.SDK_INT >= 31 && temaBuka(setelan.getInt("buka", 0)) == R.style.Tema_Buka_Maskot) R.drawable.maskot_buka_12 else R.drawable.phi_splash; gilirPembuka()
         enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         aplikasi.layar = this
@@ -73,7 +78,12 @@ class MainActivity : ComponentActivity() {
         val lihat = PreviewView(this).apply { visibility = View.GONE; implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER }
         web = WebView(this).apply { setBackgroundColor(Color.TRANSPARENT); overScrollMode = View.OVER_SCROLL_NEVER; isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false; isHapticFeedbackEnabled = false }
         val akar = FrameLayout(this).apply { setBackgroundColor(ContextCompat.getColor(context, R.color.tinta)); addView(lihat); addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
-        setContentView(akar)
+        val dp = resources.displayMetrics.density; tirai = FrameLayout(this).apply {
+            setBackgroundColor(ContextCompat.getColor(context, R.color.jingga)); isClickable = true
+            // Android memotong gambar pembuka 288dp menjadi lingkaran 192dp.
+            addView(ImageView(context).apply { setImageResource(gambarBuka); clipToOutline = true; outlineProvider = object : ViewOutlineProvider() { override fun getOutline(v: View, o: Outline) { val s = v.width / 6; o.setOval(s, s, v.width - s, v.height - s) } } }, FrameLayout.LayoutParams((288 * dp).toInt(), (288 * dp).toInt(), Gravity.CENTER))
+        }
+        akar.addView(tirai, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)); setContentView(akar)
         kamera = Kamera(this, lihat, { aplikasi.inti }) { peristiwa("potret-gagal", json(mapOf("sebab" to it))) }
 
         ViewCompat.setOnApplyWindowInsetsListener(akar) { _, i ->
@@ -110,7 +120,18 @@ class MainActivity : ComponentActivity() {
     /** Layar pembuka berikutnya dipilih sekarang: φ melirik, φ berkedip, dan maskot bergantian. */
     private fun gilirPembuka() {
         if (Build.VERSION.SDK_INT < 31) return; val n = setelan.getInt("buka", 0) + 1; setelan.edit().putInt("buka", n).apply()
-        splashScreen.setSplashScreenTheme(when (n % 6) { 1, 5 -> R.style.Tema_Buka_Kedip; 3 -> R.style.Tema_Buka_Maskot; else -> R.style.Tema_Buka_Melirik })
+        splashScreen.setSplashScreenTheme(temaBuka(n))
+    }
+    private fun temaBuka(n: Int) = when (n % 6) { 1, 5 -> R.style.Tema_Buka_Kedip; 3 -> R.style.Tema_Buka_Maskot; else -> R.style.Tema_Buka_Melirik }
+
+    /** Halaman sudah siap: tunggu sampai benar-benar tergambar, pudarkan gambar pembuka, lalu lensanya boleh berangkat. */
+    private fun bukaTirai() {
+        if (siap) return; siap = true; catat("beranda siap"); var sudah = false
+        val buka = Runnable {
+            if (sudah || isDestroyed) return@Runnable; sudah = true; catat("beranda tergambar")
+            tirai.animate().alpha(0f).setDuration(180).withEndAction { tirai.visibility = View.GONE; peristiwa("pembuka-hilang", "{}"); titipan?.let { titipan = null; web.postDelayed({ bagikan(it) }, 250) }; reportFullyDrawn() }.start()
+        }
+        web.postVisualStateCallback(1, object : WebView.VisualStateCallback() { override fun onComplete(id: Long) { web.postDelayed(buka, 50) } }); web.postDelayed(buka, 1200)
     }
 
     private fun catat(apa: String) = Log.i("PhiLook", "$apa ${SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()} ms sejak dibuka")
@@ -142,7 +163,7 @@ class MainActivity : ComponentActivity() {
     private fun jawabHp(alamat: String, q: Map<String, String>): String? = when (alamat) {
         "tepi" -> json(mapOf("a" to tepi[0], "b" to tepi[1]))
         "versi" -> json(mapOf("versi" to BuildConfig.VERSION_NAME))
-        "siap" -> { siap = true; catat("beranda siap"); runOnUiThread { titipan?.let { titipan = null; web.postDelayed({ bagikan(it) }, 350) }; reportFullyDrawn() }; "true" }
+        "siap" -> { runOnUiThread { bukaTirai() }; "true" }
         "bilah" -> { runOnUiThread { WindowCompat.getInsetsController(window, web).apply { isAppearanceLightStatusBars = q["gelap"] != "1"; isAppearanceLightNavigationBars = q["gelap"] != "1" } }; "true" }
         "kamera" -> kameraHp(q)
         "jepret" -> tungguUtama { kamera.jepret() }.toString()
