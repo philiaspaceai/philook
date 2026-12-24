@@ -54,7 +54,6 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.exifinterface)
-    implementation(libs.startup) // hanya supaya komponen emojinya bisa dicabut di AndroidManifest.xml
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.test.core)
     androidTestImplementation(libs.test.runner)

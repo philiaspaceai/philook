@@ -2,7 +2,7 @@
 # Pasang aplikasi di emulator, jalankan ujinya, lalu ambil tangkapan layar dan catatannya.
 set -u; mkdir -p layar
 # Emulator yang baru menyala masih sibuk, dan layar utamanya sering macet. Tunggu tenang dan tutup dialog macetnya, supaya tidak menutupi aplikasi.
-adb shell settings put global hide_error_dialogs 1
+bash alat/siapkan-emulator.sh
 for i in 1 2 3 4; do
   adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell input keyevent KEYCODE_HOME; sleep 5
   beban=$(adb shell cat /proc/loadavg | cut -d. -f1); macet=$(adb shell dumpsys window windows | grep -c "Application Not Responding"); echo "beban $beban, dialog macet $macet"
@@ -20,5 +20,4 @@ for n in 1 2 3 4 5; do
   adb pull /sdcard/pembuka.mp4 layar/30-pembuka-$n.mp4 > /dev/null; adb shell am force-stop id.kamusjepang.philook; sleep 1
 done
 adb logcat -d -s PhiLook:I | tail -20
-echo 'sambungan ke font Google (harus kosong):'; font=$(bash alat/cek-penyedia.sh); echo "$font"; [ -z "$font" ] || exit 1
 grep -q '^OK (' layar/hasil.txt

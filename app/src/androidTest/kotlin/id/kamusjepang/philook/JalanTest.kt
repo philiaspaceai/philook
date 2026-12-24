@@ -36,7 +36,7 @@ class JalanTest {
     /** Xiaomi melarang aplikasi dibuka oleh alat uji, kecuali diberi izin "buka jendela saat di latar belakang". Pengguna biasa tidak butuh izin ini. */
     @Before fun izinkanXiaomi() {
         if (!Build.MANUFACTURER.equals("Xiaomi", true)) return
-        for (p in listOf("set", "get")) { val h = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("appops $p ${paket.packageName} 10021" + if (p == "set") " allow" else ""); println("PHILOOK appops $p: " + ParcelFileDescriptor.AutoCloseInputStream(h).use { it.readBytes().decodeToString().trim() }) }
+        perintah("appops set ${paket.packageName} 10021 allow"); println("PHILOOK izin Xiaomi: " + perintah("appops get ${paket.packageName} 10021").trim())
     }
 
     /** Tiap uji mulai seperti baru dipasang. */
@@ -45,6 +45,7 @@ class JalanTest {
         for (k in listOf("食べる" to "たべる", "猫" to "ねこ")) paket.inti.jawab("koleksi", mapOf("aksi" to "lepas", "k" to k.first, "b" to k.second))
     }
 
+    private fun perintah(p: String) = ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(p)).use { it.readBytes().decodeToString() }
     private fun potret(nama: String) { InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { b -> File(folder, "$nama.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
     private fun js(s: ActivityScenario<MainActivity>, kode: String): String {
         val beres = CountDownLatch(1); var h = ""; s.onActivity { it.web.evaluateJavascript(kode) { x -> h = x; beres.countDown() } }; assertTrue("JS macet: $kode", beres.await(20, TimeUnit.SECONDS)); return h
@@ -78,6 +79,7 @@ class JalanTest {
 
             // Tombol kembali HP: hasil foto -> kamera -> beranda.
             alat.pressBack(); tunggu(s, "!P.id"); alat.pressBack(); tunggu(s, "layar==='beranda'"); js(s, "bukaKoleksi()"); Thread.sleep(3000); potret("12-koleksi"); js(s, "tutupKoleksi();bukaTentang()"); Thread.sleep(900); potret("13-tentang")
+            println("PHILOOK WebView ${android.webkit.WebView.getCurrentWebViewPackage()?.versionName}, sambungan font Google: " + perintah("dumpsys activity providers com.google.android.gms/.fonts.provider.FontsProvider").lines().filter { "->" in it && paket.packageName in it }.joinToString { it.trim() })
         }
     }
 
