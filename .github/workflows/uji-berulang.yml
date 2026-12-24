@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: uji-berulang
@@ -39,15 +40,17 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { n: [perekam, 1, 2, 3, 4, 5, 6, 7, 8, 9] }
+      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
     env:
-      KALI: ${{ matrix.n == 'perekam' && 1 || 6 }}
-      BATAS: ${{ matrix.n == 'perekam' && 24 || 300 }}
-      PERIKSA_PEREKAM: ${{ matrix.n == 'perekam' && 'ya' || '' }}
+      KALI: 6
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v6
         with: { name: apk, path: apk }
+      - name: Versi sebelum perbaikan, untuk pembanding
+        if: matrix.n == 1
+        uses: actions/download-artifact@v6
+        with: { name: apk, path: apk-lama, run-id: 51561349434, github-token: '${{ github.token }}' }
       - name: Izin KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -62,11 +65,11 @@ jobs:
           ram-size: 4096M
           disk-size: 6G
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash alat/uji-berulang.sh
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: berulang-${{ matrix.n }}
-          path: layar/
+          path: layar*/
           if-no-files-found: warn

@@ -1,6 +1,6 @@
 name: HP asli
 
-# Uji yang sama dengan di emulator, tetapi di HP sungguhan milik Firebase Test Lab. Jatah gratisnya 5 kali sehari,
+# Uji yang sama dengan di emulator, tetapi di HP sungguhan milik Firebase Test Lab. Jatah gratisnya 5 HP sehari,
 # jadi hanya jalan kalau diminta, atau kalau alat/hp-asli.env berubah. Isi berkas itu bukan rahasia.
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
-      - run: grep -E '^(PROYEK|NOMOR|HP)=[A-Za-z0-9_,=.-]*$' alat/hp-asli.env >> "$GITHUB_ENV"
+      - run: grep -E '^(PROYEK|NOMOR|HP)=[A-Za-z0-9_ .-]*$' alat/hp-asli.env >> "$GITHUB_ENV"
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: projects/${{ env.NOMOR }}/locations/global/workloadIdentityPools/github/providers/philook
@@ -33,7 +33,7 @@ jobs:
       - name: Pilih HP
         run: |
           gcloud firebase test android models list --format=json > /tmp/hp.json
-          pilihan=$(python3 alat/pilih-hp.py < /tmp/hp.json); echo "PILIHAN=${HP:-$pilihan}" | tee -a "$GITHUB_ENV"
+          python3 alat/pilih-hp.py $HP < /tmp/hp.json | tee /tmp/pilihan
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
@@ -44,13 +44,13 @@ jobs:
       - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Uji
         run: |
-          set -o pipefail; mkdir -p layar
+          set -o pipefail; mkdir -p layar; hp=(); while read -r x; do hp+=(--device "$x,locale=in,orientation=portrait"); done < /tmp/pilihan
           gcloud firebase test android run --type instrumentation --app app/build/outputs/apk/debug/app-debug.apk --test app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
-            --device "$PILIHAN" --timeout 12m --no-auto-google-login --directories-to-pull /sdcard/Android/data/id.kamusjepang.philook/files/layar 2>&1 | tee layar/hasil.txt
+            "${hp[@]}" --timeout 18m --no-auto-google-login --directories-to-pull /sdcard/Android/data/id.kamusjepang.philook/files/layar 2>&1 | tee layar/hasil.txt
       - name: Ambil video dan catatan
         if: always()
         run: |
-          b=$(grep -oE 'test-lab-[A-Za-z0-9_-]+/[^]/ ]+' layar/hasil.txt | head -1); [ -n "$b" ] && gcloud storage cp -r "gs://$b/*" layar/ || true
+          mkdir -p layar; touch layar/hasil.txt; b=$(grep -oE 'test-lab-[A-Za-z0-9_-]+/[^]/ ]+' layar/hasil.txt | head -1); [ -n "$b" ] && gcloud storage cp -r "gs://$b/*" layar/ || true
           find layar -name '*.apk' -delete; find layar -type f | head -60
       - uses: actions/upload-artifact@v5
         if: always()

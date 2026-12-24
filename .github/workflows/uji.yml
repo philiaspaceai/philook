@@ -60,7 +60,7 @@ jobs:
           ram-size: 4096M
           disk-size: 6G
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash alat/uji-emulator.sh
       - uses: actions/upload-artifact@v5
         if: always()
@@ -94,7 +94,7 @@ jobs:
           ram-size: 4096M
           disk-size: 6G
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash alat/uji-paket.sh
       - uses: actions/upload-artifact@v5
         if: always()

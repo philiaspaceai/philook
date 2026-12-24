@@ -2,6 +2,8 @@ package id.kamusjepang.philook
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -16,7 +18,9 @@ import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 
 /** Menjalankan aplikasi sungguhan di emulator: kamus dari dalam APK, WebView, kamera tiruan, dan pembaca foto. */
@@ -25,6 +29,15 @@ class JalanTest {
     private val alat = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val paket = ApplicationProvider.getApplicationContext<Aplikasi>()
     private val folder = File(paket.getExternalFilesDir(null), "layar").apply { mkdirs() }
+
+    /** Kalau ada yang macet, ujinya gagal dan menunjukkan baris mana yang menunggu, bukan diam selamanya. */
+    @get:Rule val batasWaktu: Timeout = Timeout.seconds(330)
+
+    /** Xiaomi melarang aplikasi dibuka oleh alat uji, kecuali diberi izin "buka jendela saat di latar belakang". Pengguna biasa tidak butuh izin ini. */
+    @Before fun izinkanXiaomi() {
+        if (!Build.MANUFACTURER.equals("Xiaomi", true)) return
+        for (p in listOf("set", "get")) { val h = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("appops $p ${paket.packageName} 10021" + if (p == "set") " allow" else ""); println("PHILOOK appops $p: " + ParcelFileDescriptor.AutoCloseInputStream(h).use { it.readBytes().decodeToString().trim() }) }
+    }
 
     /** Tiap uji mulai seperti baru dipasang. */
     @Before fun kosongkan() {
