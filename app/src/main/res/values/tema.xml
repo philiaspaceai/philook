@@ -1,0 +1,23 @@
+<resources>
+    <color name="jingga">#ff7a2f</color>
+    <color name="tinta">#1d0b02</color>
+    <style name="Tema.PhiLook" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/jingga</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <!-- Tiga layar pembuka yang bergantian. -->
+    <style name="Tema.Buka.Melirik" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/jingga</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/buka_melirik</item>
+        <item name="windowSplashScreenAnimationDuration">850</item>
+        <item name="postSplashScreenTheme">@style/Tema.PhiLook</item>
+    </style>
+    <style name="Tema.Buka.Kedip" parent="Tema.Buka.Melirik">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/buka_kedip</item>
+    </style>
+    <style name="Tema.Buka.Maskot" parent="Tema.Buka.Melirik">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/buka_maskot</item>
+    </style>
+</resources>

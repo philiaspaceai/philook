@@ -1,0 +1,67 @@
+name: Uji
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inti:
+    name: Kamus dan pembaca foto
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq g++-14 ninja-build
+      - name: Mesin kamus untuk komputer
+        run: |
+          cmake -S mesin -B /tmp/mesin -G Ninja -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/mesin --target philook
+          mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
+      - run: ./gradlew :inti:test :meja:installDist
+
+  hp:
+    name: Aplikasi di emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Alat Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "cmake;3.31.6" "platforms;android-36" > /dev/null
+      - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug -Pphilook.abi=x86_64
+      - name: Uji di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
+          script: bash alat/uji-emulator.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: layar, path: layar/, if-no-files-found: warn }

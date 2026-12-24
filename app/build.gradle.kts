@@ -1,0 +1,59 @@
+// Aplikasi Android PhiLook.
+plugins { alias(libs.plugins.android.application) }
+
+// Kunci tanda tangan rilis tidak disimpan di repo. Kalau variabelnya tidak ada, APK rilis ditandatangani kunci debug.
+val kunci = providers.environmentVariable("PHILOOK_KUNCI").orNull
+val abi = providers.gradleProperty("philook.abi").getOrElse("arm64-v8a").split(",")
+
+android {
+    namespace = "id.kamusjepang.philook"
+    compileSdk = 36
+    ndkVersion = "29.0.14206865"
+
+    defaultConfig {
+        applicationId = "id.kamusjepang.philook"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk { abiFilters += abi }
+        externalNativeBuild { cmake { targets += "philook"; arguments += listOf("-DANDROID_STL=c++_static", "-DCMAKE_BUILD_TYPE=Release") } }
+    }
+    externalNativeBuild { cmake { path = file("../mesin/CMakeLists.txt"); version = "3.22.1+" } }
+
+    signingConfigs {
+        if (kunci != null) create("rilis") {
+            storeFile = file(kunci); storePassword = System.getenv("PHILOOK_SANDI"); keyAlias = "philook"; keyPassword = System.getenv("PHILOOK_SANDI")
+        }
+    }
+    buildTypes {
+        release { isMinifyEnabled = false; signingConfig = signingConfigs.findByName("rilis") ?: signingConfigs.getByName("debug") }
+    }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig = true }
+    lint { abortOnError = true; checkReleaseBuilds = false }
+
+    // Tampilan, kamus, dan model dibaca langsung dari foldernya masing-masing.
+    sourceSets.getByName("main") { assets.directories += listOf("../tampilan", "../bahan/aset") }
+    // Berkas ini dipetakan ke memori langsung dari dalam APK, jadi tidak boleh dikompres.
+    androidResources { noCompress += listOf("bin", "table", "filter", "onnx", "txt", "woff2", "webp", "avif") }
+}
+
+dependencies {
+    implementation(project(":inti"))
+    implementation(libs.onnx.android)
+    implementation(libs.activity.ktx)
+    implementation(libs.core.ktx)
+    implementation(libs.core.splashscreen)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.exifinterface)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.test.core)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.rules)
+    androidTestImplementation(libs.test.ext.junit)
+    androidTestImplementation(libs.uiautomator)
+}

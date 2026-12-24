@@ -1,0 +1,71 @@
+package id.kamusjepang.philook
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Menjalankan aplikasi sungguhan di emulator: kamus dari dalam APK, WebView, kamera tiruan, dan pembaca foto. */
+@RunWith(AndroidJUnit4::class)
+class JalanTest {
+    private val alat = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val paket = ApplicationProvider.getApplicationContext<Aplikasi>()
+    private val folder = File(paket.getExternalFilesDir(null), "layar").apply { mkdirs() }
+
+    private fun potret(nama: String) { InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { b -> File(folder, "$nama.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
+    private fun js(s: ActivityScenario<MainActivity>, kode: String): String {
+        val beres = CountDownLatch(1); var h = ""; s.onActivity { it.web.evaluateJavascript(kode) { x -> h = x; beres.countDown() } }; assertTrue("JS macet: $kode", beres.await(20, TimeUnit.SECONDS)); return h
+    }
+    private fun tunggu(s: ActivityScenario<MainActivity>, kode: String, detik: Int = 30) {
+        val batas = SystemClock.elapsedRealtime() + detik * 1000; while (js(s, "!!($kode)") != "true") { if (SystemClock.elapsedRealtime() > batas) { potret("macet"); throw AssertionError("tidak pernah terpenuhi: $kode") }; Thread.sleep(200) }
+    }
+
+    @Test fun jalanLengkap() {
+        val mulai = SystemClock.elapsedRealtime()
+        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
+            tunggu(s, "typeof layar!=='undefined' && layar==='kenal'", 60); println("PHILOOK buka ${SystemClock.elapsedRealtime() - mulai} ms"); Thread.sleep(1500); potret("01-kenal")
+            js(s, "lewatiKenal();pulang()"); Thread.sleep(1200); potret("02-beranda")
+            assertEquals("true", js(s, "KATA.length===5 && info.jumlah>290000"))
+
+            js(s, "bukaCari('食べませんでした')"); tunggu(s, "document.querySelector('.utama')"); assertEquals("\"食べる\"", js(s, "PETA.get(document.querySelector('.utama').dataset.k).k")); Thread.sleep(900); potret("03-cari")
+            js(s, "document.querySelector('.utama').click()"); tunggu(s, "!halKata.hidden"); Thread.sleep(900); potret("04-kata")
+            js(s, "document.querySelector('.simpan').click()"); tunggu(s, "!document.querySelector('#raya').hidden"); Thread.sleep(900); potret("05-pertama"); js(s, "mundur();mundur();mundur()"); Thread.sleep(600)
+            assertEquals("\"beranda\"", js(s, "layar")); assertEquals(1, paket.inti.simpanan.koleksi().size)
+
+            // Kamera: dialog izin sungguhan, lalu kamera tiruan emulator.
+            js(s, "document.querySelector('#b-foto').click()"); tunggu(s, "!document.querySelector('#izin').hidden || !document.querySelector('#bidik').hidden"); Thread.sleep(900); potret("06-izin")
+            js(s, "document.querySelector('[data-x=boleh]').click()"); val izin = alat.wait(Until.findObject(By.res(java.util.regex.Pattern.compile(".*permission_allow_foreground_only_button|.*permission_allow_button"))), 10000); potret("07-dialog"); izin?.click()
+            tunggu(s, "!document.querySelector('#bidik').hidden"); Thread.sleep(3500); potret("08-kamera")
+            js(s, "document.querySelector('#rana').click()"); tunggu(s, "P.id && P.selesai", 240); println("PHILOOK foto kamera ${js(s, "setelan['dtk-foto']+' '+P.w+'x'+P.h")}"); Thread.sleep(600); potret("09-hasil-kamera")
+
+            js(s, "hidup()"); Thread.sleep(1500); js(s, "document.querySelector('#contoh').click()"); tunggu(s, "P.id && P.kata.length", 240); tunggu(s, "P.selesai", 240); Thread.sleep(1200); potret("10-foto-contoh")
+            val kata = js(s, "P.kata.map(x=>x.s).join(' ')"); println("PHILOOK contoh $kata"); for (k in listOf("焼き鳥", "唐揚げ", "味噌汁", "餃子", "480 yen")) assertTrue("$k tidak terbaca: $kata", k in kata || js(s, "P.kata.some(x=>x.lb==='$k')") == "true")
+            js(s, "terbangKe(P.kata.findIndex(x=>x.s==='焼き鳥'))"); Thread.sleep(1500); potret("11-lensa-foto")
+
+            // Tombol kembali HP: hasil foto -> kamera -> beranda.
+            alat.pressBack(); tunggu(s, "!P.id"); alat.pressBack(); tunggu(s, "layar==='beranda'"); js(s, "bukaKoleksi()"); Thread.sleep(3000); potret("12-koleksi"); js(s, "tutupKoleksi();bukaTentang()"); Thread.sleep(900); potret("13-tentang")
+        }
+    }
+
+    @Test fun teksDibagikan() {
+        val i = Intent(paket, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "木漏れ日")
+        ActivityScenario.launch<MainActivity>(i).use { s -> tunggu(s, "typeof layar!=='undefined' && layar==='cari' && document.querySelector('.utama')", 60); assertEquals("\"木漏れ日|こもれび\"", js(s, "document.querySelector('.utama').dataset.k")); Thread.sleep(900); potret("20-dibagikan") }
+    }
+
+    @Test fun suaraHpTidakMembuatMacet() {
+        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s -> tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();tanya('kata',{k:'猫'}).then(e=>bukaKata(e))"); tunggu(s, "!halKata.hidden"); js(s, "document.querySelector('.tuas .bunyi').click()"); tunggu(s, "tungguSuara.size===0", 25); println("PHILOOK suara ${js(s, "window.suaraTerakhir||'suara HP'")}") }
+    }
+}

@@ -26,7 +26,7 @@ addEventListener('resize', () => {
   pakaiHuruf(setelan.huruf); try { riwayat = JSON.parse(setelan.riwayat || '[]'); } catch { riwayat = []; }
   KATA = a.harian.map((x) => ({ e: kenali(x.e), bag: x.bag })); koleksi = a.koleksi.map((x) => kenali(x.e)); ukur(); beranda(); L.z = Z;
   // Lensa mulai persis di tempat φ pada layar pembuka, lalu turun menjadi tombol Cari.
-  [L.x, L.y, L.s] = [W / 2, H / 2 - 21, .76]; L.kunci = false; lup.classList.add('kosong'); lup.style.visibility = 'visible'; gerak();
+  [L.x, L.y, L.s] = [W / 2, H / 2 - 16, .607]; L.kunci = false; lup.classList.add('kosong'); lup.style.visibility = 'visible'; gerak();
   document.fonts.addEventListener('loadingdone', () => { pas(); if (layar === 'beranda') pasang(poster); }); await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]);
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     await tanya('hp/siap'); if (layar !== 'beranda') return;

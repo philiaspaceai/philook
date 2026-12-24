@@ -19,9 +19,8 @@ APK ada di halaman [Releases](https://github.com/philiaspaceai/philook/releases)
 | `inti/` | Kamus, pemecah kalimat, pembaca foto, dan suara dalam Kotlin murni |
 | `mesin/` | Mesin kamus [hoshidicts](https://github.com/Manhhao/hoshidicts) dan jembatannya ke Kotlin |
 | `meja/` | Server kecil untuk mencoba tampilan di komputer |
-| `alat/` | Skrip pembuat bahan (data kamus dan daftar huruf) |
-
-Data kamus dan model pembaca foto tidak disimpan di git. Ambil `bahan.tar` dari Releases dengan tag `bahan-1`, lalu buka di folder `bahan/`.
+| `bahan/aset/` | Data kamus yang sudah diolah, gambar kamus, dan model pembaca foto |
+| `alat/` | Skrip pembuat isi `bahan/aset` |
 
 ## Membangun
 

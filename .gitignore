@@ -3,8 +3,9 @@
 build/
 .cxx/
 local.properties
-/bahan/
 *.jks
 *.keystore
 .idea/
-/bahan
+/bahan/host/
+/bahan/aset/kamus/index.json
+.hoshidicts_1
