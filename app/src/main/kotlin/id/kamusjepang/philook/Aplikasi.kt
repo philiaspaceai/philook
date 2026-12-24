@@ -2,6 +2,12 @@ package id.kamusjepang.philook
 
 import android.app.Application
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.SystemClock
+import android.util.Log
+import androidx.camera.camera2.Camera2Config
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraXConfig
 import id.kamusjepang.philook.inti.Berkas
 import id.kamusjepang.philook.inti.Hoshi
 import id.kamusjepang.philook.inti.Inti
@@ -28,11 +34,14 @@ class BerkasApk(private val c: Context) : Berkas {
     }
 }
 
-class Aplikasi : Application() {
+class Aplikasi : Application(), CameraXConfig.Provider {
     /** Penerima peristiwa: layar yang sedang terbuka. */
     @Volatile var layar: MainActivity? = null
 
     val inti: Inti by lazy { Inti(BerkasApk(this), File(filesDir, "data"), cacheDir) { nama, isi -> layar?.peristiwa(nama, isi) } }
 
-    override fun onCreate() { super.onCreate(); Thread({ inti }, "buka-kamus").start() }
+    /** Cukup menyiapkan kamera belakang, supaya kameranya lebih cepat terbuka. */
+    override fun getCameraXConfig(): CameraXConfig = CameraXConfig.Builder.fromConfig(Camera2Config.defaultConfig()).apply { if (packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA)) setAvailableCamerasLimiter(CameraSelector.DEFAULT_BACK_CAMERA) }.build()
+
+    override fun onCreate() { super.onCreate(); Thread({ val t = SystemClock.elapsedRealtime(); inti; Log.i("PhiLook", "kamus dibuka dalam ${SystemClock.elapsedRealtime() - t} ms") }, "buka-kamus").start() }
 }

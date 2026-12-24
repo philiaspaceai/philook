@@ -33,15 +33,16 @@ import java.util.concurrent.Executors
 class Kamera(private val a: ComponentActivity, private val jendela: PreviewView, private val inti: () -> Inti, private val gagal: (String) -> Unit) {
     private var sedia: ProcessCameraProvider? = null
     private var kamera: Camera? = null
-    private var pemotret: ImageCapture? = null
-    private var mau = false
+    @Volatile private var pemotret: ImageCapture? = null
+    @Volatile private var mau = false
+    @Volatile private var antre = false
     private val kerja = Executors.newSingleThreadExecutor()
 
     val ada get() = a.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
     val senterAda get() = a.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
 
     fun hidup(x: Int, y: Int, w: Int, h: Int) {
-        mau = true; jendela.layoutParams = FrameLayout.LayoutParams(w, h).apply { leftMargin = x; topMargin = y }; jendela.visibility = View.VISIBLE
+        mau = true; antre = false; jendela.layoutParams = FrameLayout.LayoutParams(w, h).apply { leftMargin = x; topMargin = y }; jendela.visibility = View.VISIBLE
         val f = ProcessCameraProvider.getInstance(a)
         f.addListener({
             if (!mau || a.isDestroyed) return@addListener
@@ -54,15 +55,17 @@ class Kamera(private val a: ComponentActivity, private val jendela: PreviewView,
                 ).build()
                 val arah = if (p.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
                 kamera = p.bindToLifecycle(a, arah, lihat, potret); pemotret = potret
-            } catch (e: Exception) { gagal("Kameranya gagal dibuka. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.") }
+                if (antre) { antre = false; jendela.postDelayed({ jepret() }, 500) } // beri waktu cahayanya menyesuaikan dulu
+            } catch (e: Exception) { mau = false; antre = false; gagal("Kameranya gagal dibuka. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.") }
         }, ContextCompat.getMainExecutor(a))
     }
 
-    fun mati() { mau = false; pemotret = null; kamera = null; sedia?.unbindAll(); jendela.visibility = View.GONE }
+    fun mati() { mau = false; antre = false; pemotret = null; kamera = null; sedia?.unbindAll(); jendela.visibility = View.GONE }
     fun senter(on: Boolean) { kamera?.cameraControl?.enableTorch(on) }
 
+    /** Tombol yang ditekan sebelum kameranya siap diantre, lalu dipotret begitu siap. */
     fun jepret(): Boolean {
-        val p = pemotret ?: return false; val f = File(a.cacheDir, "potret.jpg")
+        val p = pemotret ?: run { antre = mau; return mau }; val f = File(a.cacheDir, "potret.jpg")
         p.takePicture(ImageCapture.OutputFileOptions.Builder(f).build(), kerja, object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(o: ImageCapture.OutputFileResults) { masukkan { f.inputStream() } }
             override fun onError(e: ImageCaptureException) = gagal("Fotonya gagal diambil, coba lagi.")

@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.View
@@ -87,7 +89,7 @@ class MainActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { if (r.url.host == RUMAH) return false; bukaLuar(r.url); return true }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
         }
-        web.loadUrl("https://$RUMAH/index.html")
+        web.loadUrl("https://$RUMAH/index.html"); catat("halaman dimuat")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { web.evaluateJavascript("window.mundur?mundur():false") { if (it != "true") moveTaskToBack(true) } } })
         if (savedInstanceState == null) titipan = intent
@@ -110,6 +112,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < 31) return; val n = setelan.getInt("buka", 0) + 1; setelan.edit().putInt("buka", n).apply()
         splashScreen.setSplashScreenTheme(when (n % 6) { 1, 5 -> R.style.Tema_Buka_Kedip; 3 -> R.style.Tema_Buka_Maskot; else -> R.style.Tema_Buka_Melirik })
     }
+
+    private fun catat(apa: String) = Log.i("PhiLook", "$apa ${SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()} ms sejak dibuka")
 
     fun peristiwa(nama: String, isi: String) = runOnUiThread { if (!isDestroyed) web.evaluateJavascript("window.peristiwa&&peristiwa(\"$nama\",$isi)", null) }
 
@@ -138,7 +142,7 @@ class MainActivity : ComponentActivity() {
     private fun jawabHp(alamat: String, q: Map<String, String>): String? = when (alamat) {
         "tepi" -> json(mapOf("a" to tepi[0], "b" to tepi[1]))
         "versi" -> json(mapOf("versi" to BuildConfig.VERSION_NAME))
-        "siap" -> { siap = true; runOnUiThread { titipan?.let { titipan = null; web.postDelayed({ bagikan(it) }, 350) }; reportFullyDrawn() }; "true" }
+        "siap" -> { siap = true; catat("beranda siap"); runOnUiThread { titipan?.let { titipan = null; web.postDelayed({ bagikan(it) }, 350) }; reportFullyDrawn() }; "true" }
         "bilah" -> { runOnUiThread { WindowCompat.getInsetsController(window, web).apply { isAppearanceLightStatusBars = q["gelap"] != "1"; isAppearanceLightNavigationBars = q["gelap"] != "1" } }; "true" }
         "kamera" -> kameraHp(q)
         "jepret" -> tungguUtama { kamera.jepret() }.toString()
