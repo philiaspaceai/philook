@@ -1,11 +1,13 @@
 /* Titik mulai, tombol kembali HP, dan perubahan ukuran layar. */
-let info = { jumlah: 0 };
+let info = { jumlah: 0 }, dimulai = false;
+// Tempat dan besar φ di layar pembuka. Lensa menunggu persis di situ sampai layar pembukanya hilang.
+const diTempatPhi = () => { [L.x, L.y, L.s] = [L.tx, L.ty, L.ts] = [W / 2, H / 2 - 16, .607]; L.vx = L.vy = L.vs = L.r = 0; gerak(); };
 
 // Tombol kembali HP. Mengembalikan false kalau sudah di beranda, supaya aplikasinya ditutup.
 window.mundur = () => {
-  if (!$('#raya').hidden) { tutup($('#raya'), W / 2, H - 60); return true; }
+  if (terbuka($('#raya'))) { tutup($('#raya'), W / 2, H - 60); return true; }
   if (!halKata.hidden && jejak.length) { mundurKata(); return true; }
-  if (!dalam.hidden) { tutupTentang(); return true; }
+  if (terbuka(dalam)) { tutupTentang(); return true; }
   if (layar === 'kenal') { if (kenalEl.classList.contains('kanan')) kenal(1); else kenal(0); return true; }
   if (layar === 'cari') { tutupCari(); return true; }
   if (layar === 'koleksi') { if (!$('#daftar').hidden) $('#k-mode').click(); else tutupKoleksi(); return true; }
@@ -15,6 +17,7 @@ window.mundur = () => {
 
 addEventListener('resize', () => {
   ukur(); if (W < 50) return; pas();
+  if (!dimulai) { if (KATA.length) { beranda(); diTempatPhi(); } return; }
   if (layar === 'cari') { [L.tx, L.ty, L.ts] = pos.ikon(); gerak(); return; }
   if (layar === 'beranda') { beranda(); mode('dok'); }
   if (layar === 'foto' && P.id) { Object.assign(P, muatkan(P.w, P.h)); P.s0 = P.s; aturFoto(); }
@@ -24,12 +27,14 @@ addEventListener('resize', () => {
   ukur(); const a = await tanya('awal', { hari: hariKe }); Object.assign(setelan, a.setelan); info = a; versi = a.versi || (await tanya('hp/versi'))?.versi || '';
   if (a.tepi) pakaiTepi(a.tepi.a, a.tepi.b); else { const t = await tanya('hp/tepi'); if (t) pakaiTepi(t.a, t.b); }
   pakaiHuruf(setelan.huruf); try { riwayat = JSON.parse(setelan.riwayat || '[]'); } catch { riwayat = []; }
-  KATA = a.harian.map((x) => ({ e: kenali(x.e), bag: x.bag })); koleksi = a.koleksi.map((x) => kenali(x.e)); ukur(); beranda(); L.z = Z;
-  // Lensa mulai persis di tempat φ pada layar pembuka, lalu turun menjadi tombol Cari.
-  [L.x, L.y, L.s] = [W / 2, H / 2 - 16, .607]; L.kunci = false; lup.classList.add('kosong'); lup.style.visibility = 'visible'; gerak();
+  KATA = a.harian.map((x) => ({ e: kenali(x.e), bag: x.bag })); koleksi = a.koleksi.map((x) => kenali(x.e));
+  // Halaman bisa jalan sebelum Android memberi ukuran layarnya.
+  while (ukur(), W < 50 || H < 50) await new Promise((r) => setTimeout(r, 16));
+  beranda(); L.z = Z;
+  L.kunci = false; lup.classList.add('kosong'); lup.style.visibility = 'visible'; diTempatPhi();
   document.fonts.addEventListener('loadingdone', () => { pas(); if (layar === 'beranda') pasang(poster); }); await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]);
   requestAnimationFrame(() => requestAnimationFrame(async () => {
-    await tanya('hp/siap'); if (layar !== 'beranda') return;
+    await tanya('hp/siap'); dimulai = true; if (layar !== 'beranda') return;
     if (setelan.kenal) pulang(); else kenal(1);
   }));
 })();

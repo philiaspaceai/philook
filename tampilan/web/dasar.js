@@ -109,14 +109,15 @@ const pesan = (t, lama = 2200) => { const p = $('#pesan'); p.textContent = t; p.
 /* ---------- pindah layar ---------- */
 let layar = 'beranda';
 const buka = (el, x = W / 2, y = H / 2) => {
-  el.getAnimations().forEach((a) => a.cancel()); el.hidden = false;
+  el.getAnimations().forEach((a) => a.cancel()); el.hidden = false; delete el.dataset.menutup;
   if (!tenang) el.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(W, H)}px at ${x}px ${y}px)` }], { duration: 430, easing: 'cubic-bezier(.3,.1,.2,1)' });
 };
 const tutup = (el, x = W / 2, y = H / 2) => {
   if (tenang || el.hidden) { el.hidden = true; return; }
-  const a = el.animate([{ clipPath: `circle(${Math.hypot(W, H)}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: 320, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
-  a.onfinish = () => { el.hidden = true; a.cancel(); };
+  el.dataset.menutup = 1; const a = el.animate([{ clipPath: `circle(${Math.hypot(W, H)}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: 320, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
+  a.onfinish = () => { el.hidden = true; delete el.dataset.menutup; a.cancel(); };
 };
+const terbuka = (el) => !el.hidden && !el.dataset.menutup; // yang sedang menutup dianggap sudah tertutup
 // Warna ikon di bilah status HP mengikuti halaman yang sedang terbuka.
 let bilahLama = null;
 const bilah = () => {

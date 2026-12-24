@@ -3,6 +3,7 @@
 set -u; mkdir -p layar
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell settings put global hide_error_dialogs 1 # dialog macet milik emulator jangan menutupi layar
 adb logcat -c
 adb shell am instrument -w -r id.kamusjepang.philook.test/androidx.test.runner.AndroidJUnitRunner | tee layar/hasil.txt
 adb logcat -d > layar/logcat.txt
