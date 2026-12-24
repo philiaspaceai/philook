@@ -9,9 +9,7 @@ for i in 1 2 3 4; do
 done
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb logcat -c
-adb shell am instrument -w -r id.kamusjepang.philook.test/androidx.test.runner.AndroidJUnitRunner | tee layar/hasil.txt
-adb logcat -d > layar/logcat.txt
+bash alat/jalankan-uji.sh
 adb pull /sdcard/Android/data/id.kamusjepang.philook/files/layar/. layar/ || true
 grep -E 'PHILOOK|PhiLookWeb.*E |FATAL' layar/logcat.txt | tail -40
 # Layar pembuka: buka seperti pengguna biasa dan rekam. Variannya bergantian tiap kali dibuka.
