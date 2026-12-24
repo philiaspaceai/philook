@@ -43,6 +43,8 @@ class Mesin(private val berkas: Berkas, private val utas: Int = 4, private val g
 
     private fun sesi(nama: String): OrtSession = OrtSession.SessionOptions().use { o ->
         o.setIntraOpNumThreads(utas); o.setInterOpNumThreads(1); o.addConfigEntry("session.intra_op.allow_spinning", "0")
+        // Tanpa ini tiap model menyimpan ruang kerja terbesarnya masing-masing: memori puncaknya hampir dua kali lipat, padahal tidak lebih cepat.
+        o.setCPUArenaAllocator(false); o.setMemoryPatternOptimization(false)
         env.createSession(gudang?.buka(nama) ?: berkas.buka("model/$nama.onnx"), o)
     }
     private val pencari by lazy { sesi("cari") }
