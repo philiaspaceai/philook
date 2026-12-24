@@ -62,9 +62,9 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         val pembuka = installSplashScreen(); super.onCreate(savedInstanceState); val mulai = System.currentTimeMillis()
-        // Layar pembuka bertahan sampai berandanya siap, paling lama 4 detik.
+        // Layar pembuka bertahan sampai berandanya siap, paling lama 4 detik. Pudarnya diserahkan ke Android: kalau diambil alih,
+        // berandanya sempat berkedip sebelum layar pembuka hilang.
         pembuka.setKeepOnScreenCondition { !siap && System.currentTimeMillis() - mulai < 4000 }
-        pembuka.setOnExitAnimationListener { p -> p.view.animate().alpha(0f).setDuration(160).withEndAction { p.remove() }.start() }
         gilirPembuka()
         enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false

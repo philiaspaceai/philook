@@ -34,7 +34,8 @@ addEventListener('resize', () => {
   L.kunci = false; lup.classList.add('kosong'); lup.style.visibility = 'visible'; diTempatPhi();
   document.fonts.addEventListener('loadingdone', () => { pas(); if (layar === 'beranda') pasang(poster); }); await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]);
   requestAnimationFrame(() => requestAnimationFrame(async () => {
-    await tanya('hp/siap'); dimulai = true; if (layar !== 'beranda') return;
+    await tanya('hp/siap'); if (diHp && !tenang) await new Promise((r) => setTimeout(r, 240)); // layar pembukanya memudar dulu
+    dimulai = true; if (layar !== 'beranda') return;
     if (setelan.kenal) pulang(); else kenal(1);
   }));
 })();
