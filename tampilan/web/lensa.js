@@ -20,8 +20,8 @@ function mode(m) {
 function tulis(t, pop) {
   label.textContent = t; const p = Math.max(1, ...t.split(/[\s-]/).map((x) => x.length));
   // Lensa yang terpotong tepi layar: tulisannya digeser ke bagian kaca yang masih kelihatan.
-  const kiri = L.mode === 'diam' ? Math.max(0, 80 - L.tx) : 0, kanan = L.mode === 'diam' ? Math.max(0, 80 - (W - L.tx)) : 0, sempit = (140 - kiri - kanan) / 140;
-  label.style.padding = `14px ${14 + kanan}px 14px ${14 + kiri}px`; label.style.fontSize = t === 'Cari' ? '46px' : Math.max(14, Math.min(38, 225 / p, t.length > 16 ? 25 : 38) * sempit) + 'px';
+  const kiri = L.mode === 'diam' ? Math.max(0, 80 - L.tx) : 0, kanan = L.mode === 'diam' ? Math.max(0, 80 - (W - L.tx)) : 0, sempit = (140 - kiri - kanan) / 140, atas = L.mode === 'diam' ? Math.max(0, 80 + TA - L.ty) : 0;
+  label.style.padding = `${14 + atas}px ${14 + kanan}px 14px ${14 + kiri}px`; label.style.fontSize = t === 'Cari' ? '46px' : Math.max(14, Math.min(38, 225 / p, t.length > 16 ? 25 : 38) * sempit) + 'px';
   if (pop && !tenang) { label.classList.remove('pop'); void label.offsetWidth; label.classList.add('pop'); }
 }
 
@@ -77,7 +77,7 @@ lup.addEventListener('pointermove', (e) => {
   }
   // Lensa selalu di atas jari, jadi tulisannya tidak tertutup tangan.
   const [x, y] = titik(e), oy = m.dok ? -JARI : Math.min(m.oy, -70), ox = m.dok ? 0 : m.ox;
-  L.tx = Math.max(20, Math.min(W - 20, x + ox)); L.ty = Math.max(TA + 40, Math.min(H - 60, y + oy)); L.ts = 1; gerak();
+  L.tx = Math.max(20, Math.min(W - 20, x + ox)); L.ty = Math.max(TA + 12, Math.min(H - 60, y + oy)); L.ts = 1; gerak();
 });
 const lepasTarik = (e) => {
   const m = mulaiTarik; if (!m || m.id !== e.pointerId) return; mulaiTarik = null; L.tarik = false;

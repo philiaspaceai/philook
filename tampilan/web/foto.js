@@ -96,7 +96,12 @@ const paling = () => {
   P.kata.forEach((x, j) => { if (x.kc) return; const q = x.q[0], [a, b] = tengah(q), t = Math.min(Math.hypot(q[0] - q[6], q[1] - q[7]), Math.hypot(q[0] - q[2], q[1] - q[3])) / P.h, v = t * (1.3 - Math.hypot(a / P.w - .5, b / P.h - .45)) * (x.y > .85 ? 1 : .6); if (v > nilai) { nilai = v; best = j; } });
   return best;
 };
-const terbangKe = (j) => { const [a, b] = tengah(P.kata[j].q[0]); terbang(P.x + a * P.s, Math.max(TA + 60, P.y + b * P.s)); };
+// Kata yang sedang di luar layar (fotonya diperbesar) digeser masuk dulu.
+const terbangKe = (j) => {
+  const [a, b] = tengah(P.kata[j].q[0]), x = P.x + a * P.s, y = P.y + b * P.s, atas = TA + 12, bawah = H - BAWAH() + 10;
+  if (x < 0 || x > W || y < atas || y > bawah) geserFoto(x < 0 || x > W ? W / 2 - a * P.s : P.x, y < atas || y > bawah ? (atas + bawah) / 2 - b * P.s : P.y, P.s);
+  terbang(P.x + a * P.s, Math.max(atas, P.y + b * P.s));
+};
 
 /* ---------- lensa di atas foto ---------- */
 const jarakKotak = (q, x, y) => {
@@ -132,7 +137,7 @@ function bacaDiSini() {
 }
 // Ketukan di lensa: di dalam kaca membuka kata lengkapnya, di luar kaca berarti menyentuh kata lain di bawahnya.
 function ketukLensa(x, y) { if (Math.hypot(x - L.x, y - L.y) < 92) { const k = P.kata[P.aktif]; if (k) bukaKata(k.e, L.x, L.y); } else ketukFoto(x, y); }
-function ketukFoto(x, y) { L.disentuh = true; const j = diTitik(x, y, 16); if (j >= 0) terbangKe(j); else terbang(x, Math.max(TA + 60, y)); }
+function ketukFoto(x, y) { L.disentuh = true; const j = diTitik(x, y, 16); if (j >= 0) terbangKe(j); else terbang(x, Math.max(TA + 12, y)); }
 
 /* ---------- geser dan cubit foto ---------- */
 const jariFoto = new Map(); let cubit = null;
@@ -142,7 +147,7 @@ adegan.addEventListener('pointerdown', (e) => {
 });
 adegan.addEventListener('pointermove', (e) => {
   if (!jariFoto.has(e.pointerId) || !cubit) return; jariFoto.set(e.pointerId, titik(e)); const a = cubit.j, b = [...jariFoto.values()];
-  cubit.jauh = Math.max(cubit.jauh, Math.hypot(b[0][0] - a[0][0], b[0][1] - a[0][1])); if (cubit.jauh < 8) return;
+  cubit.jauh = Math.max(cubit.jauh, Math.hypot(b[0][0] - a[0][0], b[0][1] - a[0][1])); if (cubit.jauh < 8) return; L.disentuh = true;
   if (b.length === 1) { geserFoto(cubit.x + b[0][0] - a[0][0], cubit.y + b[0][1] - a[0][1], cubit.s); return; }
   const d = (p) => Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]), t = (p) => [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], [ax, ay] = t(a), [bx, by] = t(b);
   const s = Math.max(P.s0, Math.min(P.s0 * 8, cubit.s * d(b) / d(a))); geserFoto(bx - (ax - cubit.x) * s / cubit.s, by - (ay - cubit.y) * s / cubit.s, s);

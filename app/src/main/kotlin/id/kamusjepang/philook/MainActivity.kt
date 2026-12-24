@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.inputmethod.InputMethodManager
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
         }
 
         web.settings.apply { javaScriptEnabled = true; mediaPlaybackRequiresUserGesture = false; allowFileAccess = false; allowContentAccess = false; textZoom = 100; setSupportZoom(false); userAgentString += " PhiLookApp" }
-        web.webChromeClient = object : WebChromeClient() { override fun onConsoleMessage(m: ConsoleMessage): Boolean { android.util.Log.println(if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) 6 else 4, "PhiLookWeb", "${m.message()} (${m.sourceId()}:${m.lineNumber()})"); return true } }
+        web.webChromeClient = object : WebChromeClient() { override fun onConsoleMessage(m: ConsoleMessage): Boolean { val t = "${m.message()} (${m.sourceId()}:${m.lineNumber()})"; if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Log.e("PhiLookWeb", t) else Log.i("PhiLookWeb", t); return true } }
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? = if (r.url.host == RUMAH) layani(r.url) else tidakAda()
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { if (r.url.host == RUMAH) return false; bukaLuar(r.url); return true }
@@ -123,7 +124,7 @@ class MainActivity : ComponentActivity() {
                 p.startsWith("/gambar/") -> balas(jenis(p), assets.open(p.trimStart('/')))
                 else -> balas(jenis(p), assets.open("web$p"))
             }
-        } catch (e: java.io.FileNotFoundException) { tidakAda() } catch (e: Exception) { android.util.Log.e("PhiLook", "gagal melayani $p", e); tidakAda() }
+        } catch (e: java.io.FileNotFoundException) { tidakAda() } catch (e: Exception) { Log.e("PhiLook", "gagal melayani $p", e); tidakAda() }
     }
     private fun balas(jenis: String, isi: InputStream) = WebResourceResponse(jenis, "utf-8", 200, "OK", mapOf("Cache-Control" to "no-store", "Access-Control-Allow-Origin" to "https://$RUMAH"), isi)
     private fun tidakAda() = WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))

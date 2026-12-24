@@ -15,7 +15,6 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/cadangan"
         android:fullBackupContent="@xml/cadangan_lama"
-        android:extractNativeLibs="false"
         android:icon="@mipmap/ikon"
         android:label="@string/nama"
         android:largeHeap="true"

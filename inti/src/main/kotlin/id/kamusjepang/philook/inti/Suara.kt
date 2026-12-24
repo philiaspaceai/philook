@@ -35,15 +35,17 @@ class Suara(private val folder: File, private val klien: OkHttpClient = OkHttpCl
     fun ambil(kata: String, baca: String): Hasil? {
         folder.mkdirs(); val kunci = sha256("$kata\t$baca".toByteArray()).take(24)
         for ((n, s) in SUMBER.withIndex()) File(folder, "$kunci-$n.mp3").let { if (it.length() > 200) { it.setLastModified(System.currentTimeMillis()); return Hasil(it, s) } }
-        val cara = listOf<() -> ByteArray?>({ jpod(kata, baca) }, { lpod(kata, baca) }, { jisho(kata, baca) }, { edge(baca) })
-        for ((n, c) in cara.withIndex()) {
-            val b = try { c() } catch (e: Exception) { if (n == 0 && e is java.net.UnknownHostException) return null; null } ?: continue
+        for (n in SUMBER.indices) {
+            val b = try { dari(n, kata, baca) } catch (e: Exception) { if (n == 0 && e is java.net.UnknownHostException) return null; null } ?: continue
             if (!mp3(b)) continue
             val f = File(folder, "$kunci-$n.mp3"); val t = File(folder, "$kunci.sementara"); t.writeBytes(b); if (!t.renameTo(f)) continue
             rapikan(); return Hasil(f, SUMBER[n])
         }
         return null
     }
+
+    /** Satu sumber saja, menurut urutan [SUMBER]. */
+    internal fun dari(n: Int, kata: String, baca: String): ByteArray? = when (n) { 0 -> jpod(kata, baca); 1 -> lpod(kata, baca); 2 -> jisho(kata, baca); else -> edge(baca) }
 
     /** Simpan paling banyak 60 MB; yang paling lama tidak diputar dibuang dulu. */
     private fun rapikan() {
