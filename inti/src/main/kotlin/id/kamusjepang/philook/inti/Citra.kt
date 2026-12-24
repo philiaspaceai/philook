@@ -1,0 +1,108 @@
+package id.kamusjepang.philook.inti
+
+/** Gambar 8 bit, tiga saluran berurutan B, G, R (urutan yang diharapkan model PP-OCR). */
+class Citra(val w: Int, val h: Int, val d: ByteArray = ByteArray(w * h * 3)) {
+    init { require(w > 0 && h > 0 && d.size >= w * h * 3) }
+
+    private class Ketuk(val awal: IntArray, val bobot: Array<FloatArray>)
+
+    private fun ketuk(asal: Int, tuju: Int, cara: Cara): Ketuk {
+        val skala = asal.toDouble() / tuju; val awal = IntArray(tuju)
+        val b = Array(tuju) { x ->
+            if (cara == Cara.LUAS && skala > 1) {
+                val a = x * skala; val z = minOf(asal.toDouble(), a + skala); val i0 = Math.floor(a + 1e-9).toInt(); val i1 = minOf(asal, Math.ceil(z - 1e-9).toInt()); awal[x] = i0
+                FloatArray(maxOf(1, i1 - i0)) { k -> ((minOf(z, i0 + k + 1.0) - maxOf(a, (i0 + k).toDouble())) / (z - a)).toFloat() }
+            } else {
+                val f = (x + .5) * skala - .5; val i = Math.floor(f).toInt(); val t = (f - i).toFloat()
+                if (cara == Cara.KUBIK) { awal[x] = i - 1; kubik(t) } else { awal[x] = i; floatArrayOf(1 - t, t) }
+            }
+        }
+        return Ketuk(awal, b)
+    }
+
+    enum class Cara { LUAS, KUBIK, LURUS }
+
+    /** Ubah ukuran. Baris sumber dihitung sekali lalu disimpan melingkar, jadi hemat ingatan untuk foto besar. */
+    fun ubah(W: Int, H: Int, cara: Cara): Citra {
+        if (W == w && H == h) return this
+        val kx = ketuk(w, W, cara); val ky = ketuk(h, H, cara); val o = Citra(W, H); val n = ky.bobot.maxOf { it.size } + 1
+        val simpan = Array(n) { FloatArray(W * 3) }; val isi = IntArray(n) { -1 }; val jumlah = FloatArray(W * 3)
+        // Ratakan ketukan mendatar supaya putaran dalamnya sederhana.
+        val pj = kx.bobot.maxOf { it.size }; val ix = IntArray(W * pj); val bx = FloatArray(W * pj)
+        for (x in 0 until W) { val b = kx.bobot[x]; for (k in 0 until pj) { ix[x * pj + k] = (kx.awal[x] + minOf(k, b.size - 1)).coerceIn(0, w - 1) * 3; bx[x * pj + k] = if (k < b.size) b[k] else 0f } }
+        fun baris(y: Int): FloatArray {
+            val s = y % n; val r = simpan[s]; if (isi[s] == y) return r
+            isi[s] = y; val a = y * w * 3
+            for (x in 0 until W) {
+                var p = 0f; var q = 0f; var t = 0f; val m = x * pj
+                for (k in m until m + pj) { val i = a + ix[k]; val g = bx[k]; p += g * (d[i].toInt() and 255); q += g * (d[i + 1].toInt() and 255); t += g * (d[i + 2].toInt() and 255) }
+                val j = x * 3; r[j] = p; r[j + 1] = q; r[j + 2] = t
+            }
+            return r
+        }
+        for (y in 0 until H) {
+            java.util.Arrays.fill(jumlah, 0f); val b = ky.bobot[y]
+            for (k in b.indices) { val r = baris((ky.awal[y] + k).coerceIn(0, h - 1)); val g = b[k]; for (i in jumlah.indices) jumlah[i] += g * r[i] }
+            val a = y * W * 3; for (i in jumlah.indices) o.d[a + i] = bulat(jumlah[i])
+        }
+        return o
+    }
+
+    /** Potongan segi empat miring: q berisi x,y dari kiri atas, kanan atas, kanan bawah, kiri bawah. */
+    fun potong(q: FloatArray): Citra {
+        fun jarak(a: Int, b: Int) = Math.hypot((q[a * 2] - q[b * 2]).toDouble(), (q[a * 2 + 1] - q[b * 2 + 1]).toDouble())
+        val W = maxOf(4, maxOf(jarak(0, 1), jarak(2, 3)).toInt()); val H = maxOf(4, maxOf(jarak(0, 3), jarak(1, 2)).toInt()); val o = Citra(W, H)
+        val ux = (q[2] - q[0]) / W; val uy = (q[3] - q[1]) / W; val vx = (q[6] - q[0]) / H; val vy = (q[7] - q[1]) / H; var j = 0
+        for (y in 0 until H) for (x in 0 until W) {
+            val fx = q[0] + ux * x + vx * y; val fy = q[1] + uy * x + vy * y; val ix = Math.floor(fx.toDouble()).toInt(); val iy = Math.floor(fy.toDouble()).toInt()
+            val a = TABEL[((fx - ix) * 32).toInt().coerceIn(0, 31)]; val b = TABEL[((fy - iy) * 32).toInt().coerceIn(0, 31)]; var p = 0f; var g = 0f; var r = 0f
+            for (m in 0..3) {
+                val yy = (iy - 1 + m).coerceIn(0, h - 1) * w; var pp = 0f; var gg = 0f; var rr = 0f
+                for (n in 0..3) { val i = (yy + (ix - 1 + n).coerceIn(0, w - 1)) * 3; val t = a[n]; pp += t * (d[i].toInt() and 255); gg += t * (d[i + 1].toInt() and 255); rr += t * (d[i + 2].toInt() and 255) }
+                val t = b[m]; p += t * pp; g += t * gg; r += t * rr
+            }
+            o.d[j++] = bulat(p); o.d[j++] = bulat(g); o.d[j++] = bulat(r)
+        }
+        return o
+    }
+
+    /** Putar 90 derajat berlawanan jarum jam: sisi atas pindah ke kiri. */
+    fun putar(): Citra {
+        val o = Citra(h, w)
+        for (y in 0 until w) for (x in 0 until h) { val i = (x * w + (w - 1 - y)) * 3; val j = (y * h + x) * 3; o.d[j] = d[i]; o.d[j + 1] = d[i + 1]; o.d[j + 2] = d[i + 2] }
+        return o
+    }
+    fun balik(): Citra {
+        val o = Citra(w, h); val n = w * h
+        for (i in 0 until n) { val a = (n - 1 - i) * 3; o.d[i * 3] = d[a]; o.d[i * 3 + 1] = d[a + 1]; o.d[i * 3 + 2] = d[a + 2] }
+        return o
+    }
+
+    fun kotak(x0: Int, y0: Int, x1: Int, y1: Int): Citra {
+        val a = x0.coerceIn(0, w - 1); val b = y0.coerceIn(0, h - 1); val c = x1.coerceIn(a + 1, w); val e = y1.coerceIn(b + 1, h); val o = Citra(c - a, e - b)
+        for (y in b until e) System.arraycopy(d, (y * w + a) * 3, o.d, (y - b) * o.w * 3, o.w * 3)
+        return o
+    }
+
+    /** Tambah tepi atas dan bawah dengan mengulang baris terluar. */
+    fun tepi(atas: Int, bawah: Int): Citra {
+        val o = Citra(w, h + atas + bawah)
+        for (y in 0 until o.h) System.arraycopy(d, (y - atas).coerceIn(0, h - 1) * w * 3, o.d, y * w * 3, w * 3)
+        return o
+    }
+
+    companion object {
+        private fun bulat(f: Float): Byte = (if (f <= 0f) 0 else if (f >= 255f) 255 else (f + .5f).toInt()).toByte()
+        private fun kubik(t: Float): FloatArray {
+            val a = -.75f; val u = t + 1; val v = 1 - t
+            val p = ((a * u - 5 * a) * u + 8 * a) * u - 4 * a; val q = ((a + 2) * t - (a + 3)) * t * t + 1; val r = ((a + 2) * v - (a + 3)) * v * v + 1
+            return floatArrayOf(p, q, r, 1f - p - q - r)
+        }
+        private val TABEL = Array(32) { kubik(it / 32f) }
+        fun jejer(l: List<Citra>): Citra {
+            val h = l[0].h; val o = Citra(l.sumOf { it.w }, h); var x = 0
+            for (c in l) { for (y in 0 until h) System.arraycopy(c.d, y * c.w * 3, o.d, (y * o.w + x) * 3, c.w * 3); x += c.w }
+            return o
+        }
+    }
+}
