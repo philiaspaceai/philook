@@ -1,5 +1,6 @@
 package id.kamusjepang.philook.inti
 
+import id.kamusjepang.philook.yomiwake.Yomiwake
 import java.text.Normalizer
 import java.util.zip.Inflater
 
@@ -26,10 +27,12 @@ class Halaman(val id: Int, rekaman: String) {
     )
 }
 
-/** Hasil pencarian mesin: `cocok` adalah potongan teks yang cocok, `langkah` jejak konjugasi. */
-class Temuan(val h: Halaman, val cocok: String, val dasar: String, val olah: Int, val langkah: List<String>, val dari: String?)
+/** Hasil pencarian mesin: `cocok` adalah potongan teks yang cocok, `langkah` jejak konjugasi, `dari` tulisan lain yang menuju halaman ini. */
+class Temuan(val h: Halaman, val cocok: String, val dasar: String, val olah: Int, val langkah: List<String>, val dari: String?, val aturan: String = "")
 
 class Kamus(berkas: Berkas) {
+    /** Pemotong kalimat. Modelnya ikut aplikasi, bukan ikut data kamus. */
+    val yomiwake = Yomiwake(this) { berkas.baca("model/yomiwake.bin") }
     private val halaman = Paket(berkas.buka("kamus/halaman.bin"))
     private val isi = Paket(berkas.buka("kamus/isi.bin"))
     private val urutBaca = Angka(berkas.buka("kamus/urut-baca.bin"))
@@ -51,14 +54,18 @@ class Kamus(berkas: Berkas) {
     /* ---------- mesin ---------- */
 
     /** Semua kata yang cocok di AWAL teks, dari yang terpanjang. Konjugasi ikut dikenali. */
-    fun diAwal(teks: String, maks: Int = 48, pindai: Int = 20): List<Temuan> {
+    fun diAwal(teks: String, maks: Int = 48, pindai: Int = 20): List<Temuan> = temuan(Hoshi.cari(sesi, teks.toByteArray(), maks, pindai))
+    /** Seperti [diAwal], tetapi kata yang sama muncul lagi untuk tiap panjang yang cocok (行かなければ, 行かな, ...). */
+    fun semua(teks: String): List<Temuan> = temuan(Hoshi.semua(sesi, teks.toByteArray(), 20))
+
+    private fun temuan(jawaban: ByteArray): List<Temuan> {
         val o = ArrayList<Temuan>()
-        for (b in String(Hoshi.cari(sesi, teks.toByteArray(), maks, pindai), Charsets.UTF_8).split('\n')) {
+        for (b in String(jawaban, Charsets.UTF_8).split('\n')) {
             if (b.isEmpty()) continue
             val f = b.split('\t')
             for (g in f[7].split(',')) {
                 val n = g.toIntOrNull() ?: continue
-                o.add(Temuan(halaman(Math.abs(n)), f[0], f[1], f[2].toInt(), f[3].split('|').filter { it.isNotEmpty() }, if (n < 0) f[4] else null))
+                o.add(Temuan(halaman(Math.abs(n)), f[0], f[1], f[2].toInt(), f[3].split('|').filter { it.isNotEmpty() }, if (n < 0) f[4] else null, f[6]))
             }
         }
         return o
@@ -166,8 +173,8 @@ class Kamus(berkas: Berkas) {
         for (h in saran(if (latin) q else sumber.first(), latin, 40)) if (h.id !in hasil && (h.utama == null || h.utama !in hasil)) hasil[h.id] = mapOf("e" to h.ringkas())
         // Tidak ada yang cocok seutuhnya: anggap kalimat, tampilkan kata demi kata.
         if (tepat == 0 && !latin) {
-            val k = Pemecah(this).pecah(q).filter { it.temuan.isNotEmpty() }
-            if (k.isNotEmpty() && (hasil.isEmpty() || k.size > 1)) return mapOf("q" to q, "kalimat" to k.map { baris(it.temuan[0]) + mapOf("s" to it.teks) }, "hasil" to hasil.values.take(12))
+            val k = Pemecah(this).pecah(q).filter { it.temuan != null }
+            if (k.isNotEmpty() && (hasil.isEmpty() || k.size > 1)) return mapOf("q" to q, "kalimat" to k.map { baris(it.temuan!!) + mapOf("s" to it.teks) }, "hasil" to hasil.values.take(12))
         }
         return mapOf("q" to q, "tepat" to tepat, "hasil" to hasil.values.take(48))
     }

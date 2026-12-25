@@ -147,7 +147,7 @@ class PembacaKata(private val pemecah: Pemecah) {
             for (n in bilangan) { val h = pemecah.kata(n.satuan) ?: continue; o.add(kataFoto(l.subList(n.mulai, n.akhir), n.mulai, t.substring(n.mulai, n.akhir), h, g.kecil, n.label)) }
             for (p in pemecah.pecah(t)) {
                 if (bilangan.any { p.mulai < it.akhir && p.akhir > it.mulai }) continue
-                val temu = p.temuan.firstOrNull() ?: continue; val r = l.subList(p.mulai, p.akhir)
+                val temu = p.temuan ?: continue; val r = l.subList(p.mulai, p.akhir)
                 if (p.akhir - p.mulai == 1 && t.length == 1 && r[0].yakin < .6) continue // satu huruf ragu biasanya bukan tulisan
                 o.add(kataFoto(r, p.mulai, p.teks, temu, g.kecil || Pemecah.kecil(p.teks)))
             }
@@ -166,8 +166,8 @@ class PembacaKata(private val pemecah: Pemecah) {
         for (n in 1 until t.length) {
             val a = l[n - 1].k; val b = l[n].k; if (a === b) continue
             val jauh = n !in gantiBaris && b.rupa.a[poros] - a.rupa.b[poros] > 1.2 * minOf(a.rupa.tipis, b.rupa.tipis)
-            val x = p.firstOrNull { it.mulai < n && it.akhir > n }; val h = x?.temuan?.firstOrNull()?.h
-            val bagus = !jauh && (x == null || h != null && !(Kana.hiragana(t[n - 1]) && Kana.katakana(t[n])) && !(Kana.katakana(t[n - 1]) && Kana.hiragana(t[n])) && (x.teks.any { Kana.kanji(it) } || x.teks.length >= 3 && (h.umum || (h.jpdb ?: 999999) < 20000)))
+            val x = p.firstOrNull { it.temuan != null && it.mulai < n && it.akhir > n }; val h = x?.temuan?.h
+            val bagus = !jauh && (x == null || !(Kana.hiragana(t[n - 1]) && Kana.katakana(t[n])) && !(Kana.katakana(t[n - 1]) && Kana.hiragana(t[n])) && (x.teks.any { Kana.kanji(it) } || x.teks.length >= 3 && (h!!.umum || (h.jpdb ?: 999999) < 20000)))
             if (!bagus) { o.add(awal to n); awal = n }
         }
         o.add(awal to t.length); return o

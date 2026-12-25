@@ -33,10 +33,12 @@ class KamusTest {
 
     @Test fun kalimat() {
         val p = Pemecah(k); val salah = ArrayList<String>()
-        for (s in listOf("今日|は|天気|がいい|です|ね", "日本|の|お茶|を|飲みたい", "東京都|港区", "ここ|で|写真を撮らない|で|ください", "営業中", "本日|の|おすすめ", "改札口|を|出て|右", "この先|行き止まり",
-            "私|は|学生|です", "開けっぱなし|に|しない|で|ください", "コーヒー|を|飲む", "足元|に|ご注意ください", "立入禁止", "猫|が|好き")) {
+        for (s in listOf("今日|は|天気|が|いい|です|ね", "日本|の|お茶|を|飲みたい", "東京都|港区", "ここ|で|写真を撮らないで|ください", "営業中", "本日|の|おすすめ", "改札口|を|出て|右", "この先|行き止まり",
+            "私|は|学生|です", "開けっぱなし|に|しないで|ください", "コーヒー|を|飲む", "足元|に|ご注意|ください", "立入禁止", "猫|が|好き")) {
             val g = p.pecah(s.replace("|", "")).joinToString("|") { it.teks }; if (g != s) salah += "$g  (harap $s)"
         }
+        // Kata yang ditulis dengan kana ditampilkan dengan ejaannya yang paling lazim.
+        for ((s, w) in listOf("元気がある" to "有る", "どうすんの" to "どう")) if (p.pecah(s).none { it.temuan?.h?.kata == w }) salah += "$s ${p.pecah(s).map { it.temuan?.h?.kata }}"
         println("BEDA KALIMAT\n" + salah.joinToString("\n")); assertTrue(salah.joinToString("\n"), salah.isEmpty())
     }
 

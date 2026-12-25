@@ -15,6 +15,7 @@
 | [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) oleh Kellenok, dilatih ulang dari PP-OCRv6 antara lain dengan [Manga109-s](http://www.manga109.org/) | Pencari dan pembaca kedua | Apache 2.0 |
 | [CharSpot](https://huggingface.co/muscgab/manga-ocr-charspot) oleh muscgab | Pembaca balon manga (versi kecil bawaan, versi presisi lewat unduhan) | Apache 2.0 |
 | [NDL Koten OCR-Lite](https://github.com/ndl-lab/ndlkotenocr-lite) oleh National Diet Library Jepang, versi `ede4283` | Pembaca naskah kuno (lewat unduhan) | CC BY 4.0 |
+| [Yomiwake](https://github.com/philiaspaceai/yomiwake) oleh Philia Space, versi 2. [Bahan latihnya](https://github.com/philiaspaceai/yomiwake/blob/main/PIHAK-KETIGA.md) antara lain Tatoeba (CC BY 2.0 FR), UD Japanese-GSD, Wikipedia Annotated Corpus, dan RealPersonaChat (CC BY-SA 4.0), serta korpus furigana National Diet Library Jepang (CC BY 4.0) | Memotong kalimat dan memilih bacaan | GPLv3 |
 | [ONNX Runtime](https://onnxruntime.ai) | Menjalankan model | MIT |
 | [Yomitan](https://github.com/yomidevs/yomitan) © Yomitan Authors | Aturan konjugasi (saat membuat bahan) | GPLv3 |
 | [BudouX](https://github.com/google/budoux) | Batas baris bahasa Jepang (saat membuat bahan) | Apache 2.0 |

@@ -11,5 +11,6 @@ object Hoshi {
     external fun buka(folder: ByteArray): Long
     external fun tutup(sesi: Long)
     external fun cari(sesi: Long, teks: ByteArray, maks: Int, pindai: Int): ByteArray
+    external fun semua(sesi: Long, teks: ByteArray, pindai: Int): ByteArray
     external fun tepat(sesi: Long, teks: ByteArray): ByteArray
 }

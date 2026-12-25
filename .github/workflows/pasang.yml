@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { api: [33, 34, 35] }
+      matrix: { api: [30, 34, 35] } # API 33 tidak ada: emulatornya tidak punya penerjemah ARM
     steps:
       - uses: actions/checkout@v5
       - name: Unduh dua rilis terakhir

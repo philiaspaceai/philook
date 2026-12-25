@@ -31,6 +31,19 @@ void gabung(std::string& o, const TermResult& t) {
   o += t.expression + '\t' + t.reading + '\t' + t.rules + '\t';
   for (size_t i = 0; i < t.glossaries.size(); i++) o += (i ? "," : "") + t.glossaries[i].glossary;
 }
+
+/// Tiap baris: cocok, bentuk dasar, langkah olah, jejak (dipisah |), tulisan, baca, aturan, nomor halaman (dipisah koma).
+std::string baris(const std::vector<LookupResult>& hasil) {
+  std::string o;
+  for (const auto& r : hasil) {
+    o += r.matched + '\t' + r.deinflected + '\t' + std::to_string(r.preprocessor_steps) + '\t';
+    for (size_t i = 0; i < r.trace.size(); i++) o += (i ? "|" : "") + r.trace[i].name;
+    o += '\t';
+    gabung(o, r.term);
+    o += '\n';
+  }
+  return o;
+}
 }
 
 extern "C" {
@@ -53,20 +66,22 @@ JNIEXPORT void JNICALL Java_id_kamusjepang_philook_inti_Hoshi_tutup(JNIEnv*, job
   delete reinterpret_cast<Sesi*>(s);
 }
 
-/// Tiap baris: cocok, bentuk dasar, langkah olah, jejak (dipisah |), tulisan, baca, aturan, nomor halaman (dipisah koma).
 JNIEXPORT jbyteArray JNICALL Java_id_kamusjepang_philook_inti_Hoshi_cari(JNIEnv* e, jobject, jlong s, jbyteArray t, jint maks,
                                                                         jint pindai) {
   std::string o;
   try {
-    for (const auto& r : reinterpret_cast<Sesi*>(s)->cari.lookup(teks(e, t), maks, static_cast<size_t>(pindai))) {
-      o += r.matched + '\t' + r.deinflected + '\t' + std::to_string(r.preprocessor_steps) + '\t';
-      for (size_t i = 0; i < r.trace.size(); i++) o += (i ? "|" : "") + r.trace[i].name;
-      o += '\t';
-      gabung(o, r.term);
-      o += '\n';
-    }
+    o = baris(reinterpret_cast<Sesi*>(s)->cari.lookup(teks(e, t), maks, static_cast<size_t>(pindai)));
   } catch (const std::exception&) {
-    o.clear();
+  }
+  return bita(e, o);
+}
+
+/// Seperti cari, tetapi untuk tiap panjang yang cocok.
+JNIEXPORT jbyteArray JNICALL Java_id_kamusjepang_philook_inti_Hoshi_semua(JNIEnv* e, jobject, jlong s, jbyteArray t, jint pindai) {
+  std::string o;
+  try {
+    o = baris(reinterpret_cast<Sesi*>(s)->cari.lookup(teks(e, t), -1, static_cast<size_t>(pindai)));
+  } catch (const std::exception&) {
   }
   return bita(e, o);
 }

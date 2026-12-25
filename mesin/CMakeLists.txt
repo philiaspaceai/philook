@@ -24,10 +24,11 @@ add_subdirectory(${HD}/external/unordered_dense EXCLUDE_FROM_ALL)
 add_subdirectory(${HD}/external/libdeflate EXCLUDE_FROM_ALL)
 
 # memory.cpp diganti: berkas kamus boleh dibaca langsung dari dalam APK, tanpa disalin dulu.
+# lookup.cpp diganti cari.cpp: bisa mengembalikan semua panjang yang cocok, bukan yang terpanjang saja.
 set(SUMBER
   ${HD}/src/hash/hash.cpp ${HD}/src/hash/bloom.cpp ${HD}/src/json/yomitan_parser.cpp
-  ${HD}/src/text_processor/text_processor.cpp ${HD}/src/deinflector.cpp ${HD}/src/query.cpp ${HD}/src/lookup.cpp
-  ingatan.cpp)
+  ${HD}/src/text_processor/text_processor.cpp ${HD}/src/deinflector.cpp ${HD}/src/query.cpp
+  cari.cpp ingatan.cpp)
 add_library(hoshi STATIC ${SUMBER})
 target_include_directories(hoshi PUBLIC ${HD}/include ${HD}/src ${HD}/external/utfcpp/source ${HD}/external/xxHash)
 target_link_libraries(hoshi PUBLIC glaze::glaze libzstd_static unordered_dense)

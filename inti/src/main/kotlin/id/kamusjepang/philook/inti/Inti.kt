@@ -100,7 +100,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
             "cari" -> json(kamus.cari(a("q")))
             "kata" -> (a("i").toIntOrNull()?.takeIf { it in 1..kamus.jumlah }?.let { kamus.halaman(it) } ?: kamus.tepat(a("k"), q["b"]) ?: kamus.tepat(a("k")) ?: kamus.sentuh(a("k")).firstOrNull()?.h)?.let { json(kamus.lengkap(it)) } ?: "null"
             "sentuh" -> json(kamus.sentuh(a("t").take(40)).take(8).map { kamus.baris(it) + mapOf("s" to it.cocok) })
-            "pecah" -> json(rak.pemecah.pecah(a("t").take(300)).map { p -> mapOf("dari" to p.mulai, "sampai" to p.akhir, "e" to p.temuan.firstOrNull()?.h?.ringkas()) })
+            "pecah" -> json(rak.pemecah.pecah(a("t").take(300)).map { p -> mapOf("dari" to p.mulai, "sampai" to p.akhir, "e" to p.temuan?.h?.ringkas()) })
             "setel" -> { simpanan.setel(a("k"), q["v"]); "true" }
             "koleksi" -> { if (a("aksi") == "tambah") simpanan.tambah(a("k"), a("b")) else simpanan.lepas(a("k"), a("b")); json(simpanan.koleksi().size) }
             "suara" -> {

@@ -3,6 +3,7 @@
 Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://philiaspace.my.id/). Satu lensa untuk semuanya: arahkan ke tulisan Jepang, tulisannya diperbesar dan artinya langsung muncul.
 
 - 296 ribu kata, dicari dengan kanji, kana, romaji, bentuk konjugasi, atau satu kalimat utuh.
+- Kalimat dipotong oleh Yomiwake, model kecil yang memilih arti dan bacaan dari kata di sekitarnya: 辛い dibaca からい di depan カレー, つらい di 別れが辛い.
 - Foto menu, papan, atau buku, lalu sentuh katanya. Bagian yang terlewat dibaca ulang begitu lensa diam di atasnya.
 - Papan, struk, tulisan tangan, dan manga dibaca oleh beberapa model yang saling memeriksa. Huruf yang masih meragukan ditandai.
 - Suara dari JapanesePod101, LanguagePod101, Jisho, lalu Edge. Tanpa internet memakai suara buatan HP.
@@ -11,6 +12,10 @@ Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://phi
 - Kamus dan pembaca foto jalan tanpa internet. Foto tidak pernah keluar dari HP.
 
 Butuh Android 8 ke atas. Versi web kamusnya: [kamusjepang.id](https://kamusjepang.id).
+
+## Memasang
+
+Unduh `.apk` terbaru dari [Releases](https://github.com/philiaspaceai/philook/releases/latest), lalu buka di HP. Kalau muncul "package appears to be invalid" atau "paket tidak valid", unduhannya rusak di jalan: hapus berkasnya, unduh sekali lagi, lalu pasang. Kata yang sudah disimpan tetap ada. Mulai versi 1.2.0, pembaruan dari dalam aplikasi memeriksa unduhannya sendiri.
 
 ## Isi repo
 
