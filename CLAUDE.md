@@ -33,15 +33,16 @@ adb shell am instrument -w -e class id.kamusjepang.philook.JalanTest#jalanLengka
 ### Mencoba tampilan di komputer (Meja)
 
 ```sh
-./gradlew :meja:installDist
-meja/build/install/meja/bin/meja 8123 /tmp/philook-data    # jalankan dari akar repo
+./gradlew :meja:run                                        # http://127.0.0.1:8123, data sementara
+./gradlew :meja:run --args="8123 /tmp/philook-data"        # Koleksi dan setelan disimpan
 ```
 
-`./gradlew :meja:run` gagal karena folder kerjanya `meja/`, sedangkan data dibaca relatif dari akar repo. Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulang di browser; perubahan Kotlin perlu `installDist` lagi. Kamera dan galeri ditiru dengan `/api/hp/pasang-foto?foto=<jpg>` lalu `/api/hp/galeri`. Tambahkan `?tgl=2026-12-25` untuk meniru tanggal (kata harian, maskot Natal).
+Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulang di browser; perubahan Kotlin perlu dijalankan ulang. Kamera dan galeri ditiru dengan `/api/hp/pasang-foto?foto=<jpg>` lalu `/api/hp/galeri`. Tambahkan `?tgl=2026-12-25` untuk meniru tanggal (kata harian, maskot Natal).
 
 ### Menilai pembaca foto
 
 ```sh
+./gradlew :meja:installDist
 java -cp "meja/build/install/meja/lib/*" id.kamusjepang.philook.meja.Nilai <folder foto> <hasil.json> [utas] [bagian/jumlah] [opsi,opsi]
 ```
 
