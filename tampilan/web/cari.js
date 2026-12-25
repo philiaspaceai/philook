@@ -7,6 +7,8 @@ function bukaCari(q = '', foto = false) {
   kotakCari.focus({ preventScroll: true }); if (diHp && !q) tanya('hp/papan-ketik'); bilah();
 }
 
+// Rangkaian yang mengubah artinya disebut juga: 帰らないといけない = harus pulang.
+const imbuhan = (x) => { const n = x.n?.find((n) => n === 'harus' || n.startsWith('jangan')); return n ? n + ' ' : ''; };
 const barisKata = (x) => { const e = kenali(x.e), c = asalBentuk(x); return `<li><button class="${panjang(e.k) ? 'panjang' : ''}" data-k="${aman(kunci(e))}"><b ${PAS(e, 20, 2)}>${aman(e.k)}</b><span>${e.k === e.b ? '' : `<small lang="ja">${aman(e.b)}</small>`}${aman(e.a)}${c ? `<small>${c}</small>` : ''}</span></button></li>`; };
 const utamaKata = (x) => {
   const e = kenali(x.e), c = asalBentuk(x), i = e.k === e.b ? `<i>${aman(e.r)}</i>` : panjang(e.b) ? `<i ${PAS(e, 17, 3, 'b')}>${aman(e.b)}</i><i>${aman(e.r)}</i>` : `<i lang="ja">${aman(e.b)} · ${aman(e.r)}</i>`;
@@ -20,7 +22,7 @@ async function tampil() {
   }
   const r = await tanya('cari', { q }); if (n !== nomorCari) return; hasil.scrollTop = 0;
   if (r.kalimat) {
-    hasil.innerHTML = `<h2 class="judul-kalimat">Dibaca kata demi kata</h2><div class="kalimat">${r.kalimat.map((x) => { const e = kenali(x.e); return `<button data-k="${aman(kunci(e))}" style="--pw:${warna(e)}"><b lang="ja">${aman(x.s)}</b><span>${aman(singkat(e))}</span></button>`; }).join('')}</div>${r.hasil.length ? `<ul class="lain">${r.hasil.map(barisKata).join('')}</ul>` : ''}`; pas(hasil); return;
+    hasil.innerHTML = `<h2 class="judul-kalimat">Dibaca kata demi kata</h2><div class="kalimat">${r.kalimat.map((x) => { const e = kenali(x.e); return `<button data-k="${aman(kunci(e))}" style="--pw:${warna(e)}"><b lang="ja">${aman(x.s)}</b><span>${aman(imbuhan(x) + singkat(e))}</span></button>`; }).join('')}</div>${r.hasil.length ? `<ul class="lain">${r.hasil.map(barisKata).join('')}</ul>` : ''}`; pas(hasil); return;
   }
   if (!r.hasil.length) {
     hasil.innerHTML = `<div class="sepi"><img src="${maskot('melayang')}" alt=""><h2>Belum ketemu</h2><p>Cek ejaannya, atau ketik awal katanya saja. Bisa pakai kanji, kana, atau romaji.</p></div>`; return;
