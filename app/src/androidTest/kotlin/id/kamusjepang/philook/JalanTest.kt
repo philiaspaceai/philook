@@ -109,12 +109,12 @@ class JalanTest {
         }
     }
 
-    /** Tarik lensa dengan sentuhan sungguhan, dan pastikan ia ikut pindah. */
+    /** Tarik lensa dengan sentuhan sungguhan sampai tepat di atas 唐揚げ. Lensanya selalu 70 piksel di atas jari. */
     private fun geserLensa(s: ActivityScenario<MainActivity>, kapan: String) {
         fun angka(k: String) = js(s, k).toDouble()
-        val d = angka("devicePixelRatio"); val x = angka("L.x"); val y = angka("L.y")
-        alat.swipe((x * d).toInt(), ((y + 40) * d).toInt(), ((x + 120) * d).toInt(), ((y + 130) * d).toInt(), 25); Thread.sleep(900)
-        val pindah = Math.hypot(angka("L.x") - x, angka("L.y") - y); println("PHILOOK lensa digeser ($kapan) ${pindah.toInt()}"); assertTrue("lensa tidak ikut jari setelah $kapan: $pindah", pindah > 60)
+        js(s, "tuju=tengah(P.kata.find(x=>x.s==='唐揚げ').q[0])"); val d = angka("devicePixelRatio"); val x = angka("P.x+tuju[0]*P.s"); val y = angka("P.y+tuju[1]*P.s")
+        alat.swipe((angka("L.x") * d).toInt(), ((angka("L.y") + 40) * d).toInt(), (x * d).toInt(), ((y + 70) * d).toInt(), 40); Thread.sleep(900)
+        val kena = js(s, "P.kata[P.aktif]?.s"); println("PHILOOK lensa digeser ($kapan) $kena"); assertEquals("lensa tidak ikut jari setelah $kapan", "\"唐揚げ\"", kena)
     }
 
     @Test fun teksDibagikan() {
