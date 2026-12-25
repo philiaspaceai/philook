@@ -16,6 +16,7 @@ mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
 
 ./gradlew :inti:test                                  # semua uji mesin, memakai kamus dan model asli
 ./gradlew :inti:test --tests '*KamusTest.kalimat'     # satu uji
+./gradlew :inti:test --tests '*YomiwakeTest*'         # setelah menyentuh pemotong kalimat
 ./gradlew :app:lintDebug                              # peringatan tingkat error menggagalkan build
 ./gradlew :app:assembleDebug                          # APK arm64-v8a
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pphilook.abi=x86_64   # untuk emulator
@@ -66,9 +67,16 @@ Alamat `hp/` baru di `MainActivity` perlu tiruannya di `Meja.kt` supaya tampilan
 
 **JavaScript** tidak memakai bundler atau modul. Semua berkas berbagi satu ruang nama dan urutan `<script>` di `index.html` menentukan. `mulai.js` dimuat terakhir. Lensa (`#lup`) hanya satu dan berpindah antar layar sebagai logo, tombol cari, dan kaca pembesar. Sifat yang bergantung pada tempatnya (kelas, `pointer-events`, label) hanya diatur di `jadi()` dalam `lensa.js`; mengaturnya di tempat lain pernah membuat lensa tidak bisa digeser.
 
-**Kamus.** Pencarian kata dan konjugasi dikerjakan hoshidicts (C++, submodul) lewat `mesin/jembatan.cpp` dan `Hoshi.kt`. Isi halaman kata berada di `bahan/aset/kamus/*.bin`, dibaca `Kamus.kt`. 
+**Kamus.** Pencarian kata dan konjugasi dikerjakan hoshidicts (C++, submodul) lewat `mesin/jembatan.cpp` dan `Hoshi.kt`. Isi halaman kata berada di `bahan/aset/kamus/*.bin`, dibaca `Kamus.kt`.
 
-**Yomiwake** (`inti/.../yomiwake/`, dipakai lewat `Pemecah.kt`) memotong kalimat dan memilih kata serta bacaannya: `Kisi` mengumpulkan semua potongan yang mungkin, `Pemilih` menilainya dengan `Model` (`bahan/aset/model/yomiwake.bin`), lalu `Rangkai` menjalankan aturan potong. Kode dan modelnya salinan dari [proyek Yomiwake](https://github.com/philiaspaceai/yomiwake), tempat modelnya dilatih dan dinilai. PhiLook tidak mengambil apa pun dari sana saat dibangun. Untuk memasang versi baru: ganti `yomiwake.bin`, samakan perubahan di `Kisi`, `Pemilih`, `Rangkai`, dan `Kosakata`, lalu buat ulang `inti/src/test/resources/yomiwake.tsv` dengan jawaban program aslinya.
+**Yomiwake** (`inti/.../yomiwake/`, dipakai lewat `Pemecah.kt`) memotong kalimat dan memilih kata serta bacaannya: `Kisi` mengumpulkan semua potongan yang mungkin, `Pemilih` menilainya dengan `Model` (`bahan/aset/model/yomiwake.bin`), lalu `Rangkai` menjalankan aturan potong. Kode dan modelnya salinan dari [proyek Yomiwake](https://github.com/philiaspaceai/yomiwake), tempat modelnya dilatih dan dinilai. PhiLook tidak mengambil apa pun dari sana saat dibangun. Modelnya ikut aplikasi, bukan ikut data kamus, jadi kamus unduhan memakai model yang sama. Hasilnya dipakai di pencarian kalimat (`Kamus.cari`), kalimat contoh (`/api/pecah`), dan foto (`PembacaKata`).
+
+Yang khusus PhiLook, tidak ada di proyek aslinya:
+
+- `Pemecah.lazim` menampilkan ejaan utama untuk kata yang ditulis kana (ある menjadi 有る, bukan 在る).
+- `Yomiwake.bentuk` memberi nama rangkaian: `harus` (行かなければならない), `-ないで`, dan `hormat` (ご用意). Namanya diterjemahkan di `Bentuk.kt`, dan `imbuhan` di `cari.js` mencocokkan hasil terjemahannya, jadi keduanya harus diubah bersama.
+
+Untuk memasang versi baru: ganti `yomiwake.bin`, samakan perubahan di `Kisi`, `Pemilih`, `Rangkai`, dan `Kosakata`, lalu buat ulang `inti/src/test/resources/yomiwake.tsv`. Tiap barisnya kalimat, tab, lalu potongannya dipisah spasi: `teks:kata/baca+kata/baca`, atau `teks` saja kalau di luar kamus. Jawabannya dari perintah `jawab` di program aslinya (nomor halamannya dicari di `hal.tsv`), dan kalimatnya dari `uji/*.tsv` serta `bahan/latih/tulis.tsv` di sana.
 
 **Pembaruan** (`Pembaruan.kt`, tampilannya `baru.js`). Aplikasi membaca dua catatan `kunci=nilai` di rilis GitHub: `kamus-<FORMAT>.txt` di rilis `kamus`, dan `versi.txt` di rilis terbaru (hanya APK GitHub). Paket kamus dibongkar ke folder sendiri, dicoba dulu, dan baru dipakai setelah tampilan meminta `pembaruan?pakai=1`. `Inti` memegang semua yang bergantung pada kamus dalam satu `Rak` yang diganti sekaligus. Nomor kata (`i`) berbeda di tiap edisi, jadi tampilan harus memuat ulang semua katanya setelah itu (`terapkanKamus`). Kamus unduhan yang dua kali gagal dibuka akan dibuang, dan kamus bawaan dipakai lagi.
 
@@ -89,7 +97,7 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 ## Yang mudah terlewat
 
 - Kamus dan model dipetakan ke memori langsung dari dalam APK. Jenis berkas baru di `bahan/aset` harus masuk `noCompress` di `app/build.gradle.kts`, kalau tidak `openFd` gagal di HP.
-- Ciri di `yomiwake/Pemilih.kt`, jenis huruf di `Huruf.kt`, dan golongan di `Kosakata.kt` harus sama persis dengan pelatihnya. Sedikit saja berbeda, hasilnya rusak tanpa pesan apa pun; `YomiwakeTest.samaDenganAslinya` menjaganya.
+- Ciri di `yomiwake/Pemilih.kt`, jenis huruf di `Huruf.kt`, dan golongan di `Kosakata.kt` harus sama persis dengan pelatihnya. Sedikit saja berbeda, hasilnya rusak tanpa pesan apa pun; `YomiwakeTest.samaDenganAslinya` menjaganya. Uji itu membolehkan 1% berbeda karena data kamus berubah tiap hari, dan `kamus.yml` ikut menjalankannya.
 - `mesin/cari.cpp` adalah salinan `lookup.cpp` dari hoshidicts yang ditambah cara mencari semua panjang. Periksa lagi waktu submodulnya diperbarui.
 - `bahan/aset/model/otak.txt` berisi bobot yang urutannya harus sama dengan urutan ciri di `Cerdas.kt`.
 - Nomor huruf di `Abjad` bertambah saat pembaca kedua dimuat. Panggil `mesin.panaskan(true)` dulu kalau memakai nomor huruf tanpa membaca foto.
@@ -108,5 +116,6 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 - Mengubah `alat/hp-asli.env` memicu uji di HP sungguhan (jatah gratis 5 HP sehari). Mengubah `alat/uji-berulang.sh` atau `uji-berulang.yml` menyalakan 12 emulator.
 - `Kamus baru` (`kamus.yml`) jalan tiap hari. Kalau ada rilis Jitendex JP-ID atau JLPT yang belum diterbitkan, datanya dirakit, diuji, dan diunggah ke rilis `kamus`. Tidak butuh kunci. GitHub mematikan jadwal di repo publik yang 60 hari tanpa kegiatan; nyalakan lagi dari tab Actions.
 - Untuk rilis: naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, dan tulis ulang `CATATAN-RILIS.md` karena isinya menjadi catatan rilis di GitHub. Pemilik repo lalu menjalankan `Rilis` sendiri dari tab Actions.
-- `alat/uji-pasang.sh` memasang APK rilis yang asli (bukan debug) di emulator: baru, lalu sebagai pembaruan dari rilis sebelumnya. `Rilis` menjalankannya sebelum menerbitkan, dan `Pasang rilis` (`pasang.yml`) menjalankannya untuk dua rilis terakhir di beberapa versi Android.
+- `alat/uji-pasang.sh` memasang APK rilis yang asli (bukan debug) di emulator: baru, lalu sebagai pembaruan dari rilis sebelumnya. `Rilis` menjalankannya sebelum menerbitkan, dan `Pasang rilis` (`pasang.yml`) menjalankannya untuk dua rilis terakhir di beberapa versi Android. APK rilis hanya berisi arm64, jadi emulatornya harus punya penerjemah ARM; API 33 tidak punya dan selalu gagal dengan `NO_MATCHING_ABIS`.
 - `Rilis` menolak kalau versinya sudah terbit, `Uji` untuk commit yang sama belum lulus, APK-nya gagal dipasang, atau tanda tangannya bukan kunci PhiLook. APK-nya membawa kamus terbaru dari rilis `kamus`, bukan selalu yang ada di repo.
+- Pesan "package appears to be invalid" di HP muncul juga kalau unduhan APK-nya rusak. Cocokkan dulu SHA-256 berkasnya dengan `versi.txt` di rilis sebelum mencari kesalahan di kode.
