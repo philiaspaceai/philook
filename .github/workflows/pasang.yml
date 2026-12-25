@@ -1,0 +1,40 @@
+name: Pasang rilis
+
+# Memasang dua rilis terakhir di beberapa versi Android, persis berkas yang diunduh pengguna.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [alat/uji-pasang.sh, .github/workflows/pasang.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  pasang:
+    name: Android API ${{ matrix.api }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { api: [33, 34, 35] }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Unduh dua rilis terakhir
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mapfile -t v < <(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '.[].tag_name | select(startswith("v"))' | sort -rV | head -2)
+          for i in 0 1; do gh release download "${v[$i]}" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --output "/tmp/$i.apk"; done; sha256sum /tmp/*.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash alat/uji-pasang.sh /tmp/1.apk /tmp/0.apk

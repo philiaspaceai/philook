@@ -1,0 +1,19 @@
+#!/bin/bash
+# uji-pasang.sh <APK lama> <APK baru>: pasang APK rilis yang asli di emulator, seperti pengguna.
+# Yang baru dipasang di HP kosong, lalu sebagai pembaruan dari yang lama, dan harus bisa dibuka.
+# APK rilis berisi arm64 saja, jadi emulatornya harus punya penerjemah ARM (image google_apis).
+set -u; lama=$1; baru=$2; paket=id.kamusjepang.philook
+bash alat/siapkan-emulator.sh
+echo "Android $(adb shell getprop ro.build.version.release), $(adb shell getprop ro.product.cpu.abilist)"
+pasang() { echo "pasang $*"; h=$(adb install -r "$@" 2>&1); echo "$h"; grep -q '^Success' <<< "$h" || { echo "::error::Gagal dipasang: $(tail -1 <<< "$h")"; adb logcat -d | grep -iE 'PackageManager|PackageInstaller|ApkSignature|installd|zipro' | tail -40; gagal=1; }; }
+buka() {
+  adb logcat -c; adb shell am start -W -n $paket/.MainActivity; sleep 15
+  adb shell pidof $paket > /dev/null || { echo "::error::Terpasang, tapi langsung tertutup."; adb logcat -d | grep -E 'FATAL|AndroidRuntime|DEBUG' | tail -40; gagal=1; }
+}
+gagal=0
+adb uninstall $paket > /dev/null 2>&1
+echo "== HP kosong"; pasang "$baru"; buka
+adb uninstall $paket
+echo "== pembaruan"; pasang "$lama"; buka; pasang "$baru"; buka
+adb shell dumpsys package $paket | grep -E 'versionName|versionCode|primaryCpuAbi'
+exit $gagal
