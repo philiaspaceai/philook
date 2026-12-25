@@ -8,16 +8,16 @@ val abi = providers.gradleProperty("philook.abi").getOrElse("arm64-v8a").split("
 val toko = providers.gradleProperty("philook.toko").orNull == "true"
 
 android {
-    namespace = "id.kamusjepang.philook"
+    namespace = "id.my.philiaspace.philook"
     compileSdk = 36
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "id.kamusjepang.philook"
+        applicationId = "id.my.philiaspace.philook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.3.0"
+        versionCode = 7
+        versionName = "1.4.0"
         buildConfigField("boolean", "TOKO", "$toko")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += abi }

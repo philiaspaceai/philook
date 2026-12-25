@@ -1,6 +1,6 @@
 #!/bin/bash
 # Ulangi uji dari keadaan baru dipasang sebanyak $KALI, untuk memburu masalah yang hanya kadang-kadang muncul. Bukti tiap kegagalan ada di layar-<putaran>.
-set -u; app=id.kamusjepang.philook; gagal=0; bash alat/siapkan-emulator.sh
+set -u; app=id.my.philiaspace.philook; gagal=0; bash alat/siapkan-emulator.sh
 adb install -r apk/debug/app-debug.apk; adb install -r apk/androidTest/debug/app-debug-androidTest.apk
 for n in $(seq 1 "$KALI"); do
   adb shell pm clear $app > /dev/null; bash alat/jalankan-uji.sh > keluaran.txt 2>&1 || { cat keluaran.txt; exit 1; }

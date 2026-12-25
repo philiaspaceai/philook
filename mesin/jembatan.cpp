@@ -47,12 +47,12 @@ std::string baris(const std::vector<LookupResult>& hasil) {
 }
 
 extern "C" {
-JNIEXPORT void JNICALL Java_id_kamusjepang_philook_inti_Hoshi_daftar(JNIEnv* e, jobject, jbyteArray path, jint fd, jlong mulai,
+JNIEXPORT void JNICALL Java_id_my_philiaspace_philook_inti_Hoshi_daftar(JNIEnv* e, jobject, jbyteArray path, jint fd, jlong mulai,
                                                                     jlong ukuran) {
   daftarkan_potongan(teks(e, path), fd, mulai, ukuran);
 }
 
-JNIEXPORT jlong JNICALL Java_id_kamusjepang_philook_inti_Hoshi_buka(JNIEnv* e, jobject, jbyteArray folder) {
+JNIEXPORT jlong JNICALL Java_id_my_philiaspace_philook_inti_Hoshi_buka(JNIEnv* e, jobject, jbyteArray folder) {
   try {
     auto s = std::make_unique<Sesi>();
     s->kueri.add_term_dict(teks(e, folder));
@@ -62,11 +62,11 @@ JNIEXPORT jlong JNICALL Java_id_kamusjepang_philook_inti_Hoshi_buka(JNIEnv* e, j
   }
 }
 
-JNIEXPORT void JNICALL Java_id_kamusjepang_philook_inti_Hoshi_tutup(JNIEnv*, jobject, jlong s) {
+JNIEXPORT void JNICALL Java_id_my_philiaspace_philook_inti_Hoshi_tutup(JNIEnv*, jobject, jlong s) {
   delete reinterpret_cast<Sesi*>(s);
 }
 
-JNIEXPORT jbyteArray JNICALL Java_id_kamusjepang_philook_inti_Hoshi_cari(JNIEnv* e, jobject, jlong s, jbyteArray t, jint maks,
+JNIEXPORT jbyteArray JNICALL Java_id_my_philiaspace_philook_inti_Hoshi_cari(JNIEnv* e, jobject, jlong s, jbyteArray t, jint maks,
                                                                         jint pindai) {
   std::string o;
   try {
@@ -77,7 +77,7 @@ JNIEXPORT jbyteArray JNICALL Java_id_kamusjepang_philook_inti_Hoshi_cari(JNIEnv*
 }
 
 /// Seperti cari, tetapi untuk tiap panjang yang cocok.
-JNIEXPORT jbyteArray JNICALL Java_id_kamusjepang_philook_inti_Hoshi_semua(JNIEnv* e, jobject, jlong s, jbyteArray t, jint pindai) {
+JNIEXPORT jbyteArray JNICALL Java_id_my_philiaspace_philook_inti_Hoshi_semua(JNIEnv* e, jobject, jlong s, jbyteArray t, jint pindai) {
   std::string o;
   try {
     o = baris(reinterpret_cast<Sesi*>(s)->cari.lookup(teks(e, t), -1, static_cast<size_t>(pindai)));
@@ -87,7 +87,7 @@ JNIEXPORT jbyteArray JNICALL Java_id_kamusjepang_philook_inti_Hoshi_semua(JNIEnv
 }
 
 /// Tulisan atau bacaan yang sama persis. Tiap baris: tulisan, baca, aturan, nomor halaman.
-JNIEXPORT jbyteArray JNICALL Java_id_kamusjepang_philook_inti_Hoshi_tepat(JNIEnv* e, jobject, jlong s, jbyteArray t) {
+JNIEXPORT jbyteArray JNICALL Java_id_my_philiaspace_philook_inti_Hoshi_tepat(JNIEnv* e, jobject, jlong s, jbyteArray t) {
   std::string o;
   try {
     for (const auto& r : reinterpret_cast<Sesi*>(s)->kueri.query(teks(e, t))) {

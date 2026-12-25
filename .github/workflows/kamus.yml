@@ -28,7 +28,7 @@ jobs:
         id: cek
         run: |
           rilis() { curl -fsSL --retry 3 "https://github.com/philiaspaceai/$1/releases/latest/download/index.json" | jq -r .revision; }
-          format=$(sed -nE 's/.*const val FORMAT = ([0-9]+).*/\1/p' inti/src/main/kotlin/id/kamusjepang/philook/inti/Pembaruan.kt)
+          format=$(sed -nE 's/.*const val FORMAT = ([0-9]+).*/\1/p' inti/src/main/kotlin/id/my/philiaspace/philook/inti/Pembaruan.kt)
           catatan=$(curl -fsSL "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/kamus/kamus-$format.txt" || true)
           kini="$(sed -n 's/^revisi=//p' <<< "$catatan") $(sed -n 's/^jlpt=//p' <<< "$catatan")"; baru="$(rilis jitendex-jp-id) $(rilis jidict-frequency-yomitan)"
           echo "Diterbitkan: $kini | Rilis: $baru"

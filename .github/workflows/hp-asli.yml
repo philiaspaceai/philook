@@ -46,7 +46,7 @@ jobs:
         run: |
           set -o pipefail; mkdir -p layar; hp=(); while read -r x; do hp+=(--device "$x,locale=in,orientation=portrait"); done < /tmp/pilihan
           gcloud firebase test android run --type instrumentation --app app/build/outputs/apk/debug/app-debug.apk --test app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
-            "${hp[@]}" --timeout 18m --no-auto-google-login --directories-to-pull /sdcard/Android/data/id.kamusjepang.philook/files/layar 2>&1 | tee layar/hasil.txt
+            "${hp[@]}" --timeout 18m --no-auto-google-login --directories-to-pull /sdcard/Android/data/id.my.philiaspace.philook/files/layar 2>&1 | tee layar/hasil.txt
       - name: Ambil video dan catatan
         if: always()
         run: |

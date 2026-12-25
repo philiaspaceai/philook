@@ -28,7 +28,7 @@ Uji yang memakai internet dilewati kecuali diminta: `PHILOOK_SUARA=1` (SuaraTest
 Uji di emulator ada di `JalanTest.kt`. Setelah kedua APK terpasang, satu uji dijalankan dengan:
 
 ```sh
-adb shell am instrument -w -e class id.kamusjepang.philook.JalanTest#jalanLengkap id.kamusjepang.philook.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class id.my.philiaspace.philook.JalanTest#jalanLengkap id.my.philiaspace.philook.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 ### Mencoba tampilan di komputer (Meja)
@@ -44,7 +44,7 @@ Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulan
 
 ```sh
 ./gradlew :meja:installDist
-java -cp "meja/build/install/meja/lib/*" id.kamusjepang.philook.meja.Nilai <folder foto> <hasil.json> [utas] [bagian/jumlah] [opsi,opsi]
+java -cp "meja/build/install/meja/lib/*" id.my.philiaspace.philook.meja.Nilai <folder foto> <hasil.json> [utas] [bagian/jumlah] [opsi,opsi]
 ```
 
 Opsinya tertulis di `Nilai.kt`. Ukur dengan ini sebelum dan sesudah mengubah aturan pembaca foto: aturan yang kelihatannya masuk akal bisa saja memperburuk hasil.
@@ -101,6 +101,7 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 - `mesin/cari.cpp` adalah salinan `lookup.cpp` dari hoshidicts yang ditambah cara mencari semua panjang. Periksa lagi waktu submodulnya diperbarui.
 - `bahan/aset/model/otak.txt` berisi bobot yang urutannya harus sama dengan urutan ciri di `Cerdas.kt`.
 - Nomor huruf di `Abjad` bertambah saat pembaca kedua dimuat. Panggil `mesin.panaskan(true)` dulu kalau memakai nomor huruf tanpa membaca foto.
+- Nama paketnya `id.my.philiaspace.philook` dan tidak bisa diganti lagi setelah terdaftar di Play Store. Sampai 1.3.0 namanya `id.kamusjepang.philook`, yang bagi Android adalah aplikasi lain: tidak bisa ditimpa, dan Koleksinya tidak ikut pindah.
 - Repo ini berdiri sendiri. Jangan mengambil kode, data, atau kunci dari repo Philia Space lain. Yang dipakai dari luar hanya rilis publik `jitendex-jp-id` dan `jidict-frequency-yomitan`, dicari lewat `index.json` masing-masing seperti di Yomitan.
 - `bahan/aset/kamus` dan `bahan/aset/gambar` dibuat oleh `alat/kamus-baru.sh`: `rakit.mjs` mengunduh kedua rilis itu dan merakit `kamus.db`, lalu `data.mjs` mengubahnya menjadi berkas untuk aplikasi. Jangan disunting langsung.
 - `alat/sumber` memuat dua data yang tidak ada di kedua rilis itu, dalam bentuk tabel yang diringkas: `nada.tsv.gz` dari 大辞泉 (kata, bacaan hiragana, posisi nada) dan `kekerapan.tsv.gz` dari JPDB v2.2 (kata, bacaan hiragana, peringkat biasa, peringkat ㋕ saat ditulis dengan kana). Sumbernya tidak punya alamat pembaruan, jadi versi barunya harus diganti dengan tangan.

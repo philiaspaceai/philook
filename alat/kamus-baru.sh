@@ -4,7 +4,7 @@
 # Hasil: aset/ (pengganti isi bahan/aset), kamus-<format>-<edisi>.zip, dan catatannya kamus-<format>.txt yang dibaca aplikasi.
 set -euo pipefail
 akar=$(cd "$(dirname "$0")/.." && pwd); budoux=$(realpath "$1"); impor=$(realpath "$2"); mkdir -p "$3"; hasil=$(realpath "$3")
-format=$(sed -nE 's/.*const val FORMAT = ([0-9]+).*/\1/p' "$akar/inti/src/main/kotlin/id/kamusjepang/philook/inti/Pembaruan.kt")
+format=$(sed -nE 's/.*const val FORMAT = ([0-9]+).*/\1/p' "$akar/inti/src/main/kotlin/id/my/philiaspace/philook/inti/Pembaruan.kt")
 
 mkdir -p "$hasil/rakit" "$hasil/aset/kamus" "$hasil/aset/gambar"
 node --no-warnings "$akar/alat/rakit.mjs" "$hasil/rakit/kamus.db" "$hasil/aset/gambar"

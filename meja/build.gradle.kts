@@ -3,6 +3,6 @@ plugins { alias(libs.plugins.kotlin.jvm); application }
 
 kotlin { jvmToolchain(21) }
 dependencies { implementation(project(":inti")); implementation(libs.onnx.jvm) }
-application { mainClass.set("id.kamusjepang.philook.meja.MejaKt") }
+application { mainClass.set("id.my.philiaspace.philook.meja.MejaKt") }
 // Kamus dan tampilan dicari dari akar repo, bukan dari folder meja/.
 tasks.named<JavaExec>("run") { workingDir = rootDir }

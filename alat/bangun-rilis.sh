@@ -20,7 +20,7 @@ alat="$ANDROID_HOME/build-tools/36.0.0"
 "$alat/apksigner" verify --print-certs "$apk" | grep -qi "SHA-256 digest: $sidik" || { echo "::error::Tanda tangan APK bukan kunci PhiLook."; exit 1; }
 "$alat/zipalign" -c -P 16 4 "$apk"
 info=$("$alat/aapt2" dump badging "$apk")
-grep -q "^package: name='id.kamusjepang.philook' .*versionName='$versi'" <<< "$info" || { echo "::error::Nama atau versi APK tidak cocok."; exit 1; }
+grep -q "^package: name='id.my.philiaspace.philook' .*versionName='$versi'" <<< "$info" || { echo "::error::Nama atau versi APK tidak cocok."; exit 1; }
 if grep -q application-debuggable <<< "$info"; then echo "::error::APK masih mode uji."; exit 1; fi
 
 # Catatan yang dibaca aplikasi untuk mengetahui ada versi baru (Pembaruan.kt).

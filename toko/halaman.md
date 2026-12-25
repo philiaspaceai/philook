@@ -33,6 +33,6 @@ PhiLook dibuat oleh Philia Space, komunitas belajar bahasa Jepang. Kodenya terbu
 
 **Kategori:** Buku & Referensi
 
-**Situs:** https://kamusjepang.id
+**Situs:** https://philiaspace.my.id
 
 **Kebijakan privasi:** https://github.com/philiaspaceai/philook/blob/main/PRIVASI.md
