@@ -27,6 +27,19 @@ class FotoTest {
         for (x in listOf(Pilihan(teliti = false, kedua = false, balon = null), Pilihan(teliti = false), Pilihan(kedua = false))) { val t = teks(Bahan.cerdas.rakit(p.foto(warung, pakai = x))); assertTrue("teliti=${x.teliti} kedua=${x.kedua}: $t", menu.count { it in t } >= 6) }
     }
 
+    /** Baca ulang sepotong foto hanya boleh menambah yang terlewat atau memperjelas yang kurang yakin. */
+    @Test fun bacaUlang() {
+        fun kotak(t: String, x: Int, lebar: Int, yakin: Double = .99): Kotak {
+            fun u(p: Double) = t.mapIndexed { i, h -> Huruf(linkedMapOf(Bahan.mesin.huruf.nomor(h.toString()) to p.toFloat()), (i + .5) / t.length) }
+            return Kotak(floatArrayOf(x.toFloat(), 0f, (x + lebar).toFloat(), 0f, (x + lebar).toFloat(), 40f, x.toFloat(), 40f), u(yakin), 0, true, u(yakin))
+        }
+        fun hasil(lama: Kotak, vararg baru: Kotak) = Bahan.cerdas.sisipkan(Bacaan(listOf(lama)), Bacaan(baru.toList())).s.map { k -> k.u.joinToString("") { Bahan.mesin.huruf[it.atas] } }
+        Bahan.mesin.panaskan(true); val harga = kotak("四八〇円", 0, 160); val ragu = kotak("四八〇円", 0, 160, .35)
+        assertEquals("belahan di tepi potongan", listOf("四八〇円"), hasil(harga, kotak("四", 0, 40))); assertEquals("huruf yang terbaca dobel", listOf("四八〇円"), hasil(harga, kotak("四八八〇円", 0, 160)))
+        assertEquals("tulisan yang terlewat", listOf("四八〇円", "枝豆"), hasil(harga, kotak("枝豆", 300, 80))); assertEquals("yang kurang yakin diperjelas", listOf("四五〇円"), hasil(ragu, kotak("四五〇円", 2, 158)))
+        assertEquals("yang kurang yakin tidak diganti belahan", listOf("四八〇円"), hasil(ragu, kotak("四", 0, 40))); assertEquals("hurufnya tidak boleh berkurang", listOf("四八〇円"), hasil(ragu, kotak("四円", 0, 160)))
+    }
+
     @Test fun dibatalkan() { var n = 0; val s = Pembaca(Bahan.mesin).foto(warung, batal = { n++ > 6 }); assertTrue(s.m.isEmpty()) }
 
     @Test fun selaras() {

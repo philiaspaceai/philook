@@ -108,6 +108,13 @@ class Pembaca(private val mesin: Mesin) {
         pasti = Bacaan(S.toList(), M.toList()); lapor(pasti, 1.0); return pasti
     }
 
+    /** Baca sepotong foto dengan perbesaran, untuk tulisan kecil yang terlewat. Letak hasilnya sudah dalam satuan foto utuh. */
+    fun bagian(im: Citra, x: Int, y: Int, w: Int, h: Int, pakai: Pilihan = Pilihan(), batal: () -> Boolean = { false }): Bacaan {
+        val c = im.kotak(x, y, x + w, y + h); val x0 = x.coerceIn(0, im.w - 1); val y0 = y.coerceIn(0, im.h - 1); val sisi = minOf(1280, maxOf(640, maxOf(c.w, c.h) * 2)) / 32 * 32
+        fun pindah(l: List<Kotak>) = l.map { k -> k.ganti(q = FloatArray(8) { i -> k.q[i] + if (i % 2 == 0) x0 else y0 }) }
+        return foto(c, listOf(sisi), pakai, sisi, batal).let { Bacaan(pindah(it.s), pindah(it.m)) }
+    }
+
     private fun telitikan(im: Citra, k: Kotak): Kotak? = baca(im, k.q, true)?.takeIf { it.mutu >= k.mutu - .1 * k.u.size }
     private fun kedua(im: Citra, k: Kotak): List<Huruf> = im.potong(Geometri.lebarkan(k.q, maxOf(2.0, .04 * k.rupa.tipis))).let { mesin.bacaKedua(if (k.arah == 2) it.balik() else it) }
 

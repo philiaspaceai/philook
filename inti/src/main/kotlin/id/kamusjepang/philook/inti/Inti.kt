@@ -62,11 +62,9 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
         kirimKata(f, 1.0, true, t); if (!f.batal) simpanan.setel("dtk-foto", "%.1f".format(java.util.Locale.US, (System.nanoTime() - t) / 1e9))
     }
 
-    /** Baca ulang sepotong foto dengan perbesaran, untuk tulisan kecil yang terlewat. */
+    /** Baca ulang sepotong foto untuk tulisan kecil yang terlewat. Kata yang sudah terbaca yakin tidak ditimpa. */
     private fun bacaBagian(f: Foto, x: Int, y: Int, w: Int, h: Int) = kerjakan(f) { t ->
-        val c = f.citra.kotak(x, y, x + w, y + h); val x0 = x.coerceIn(0, f.citra.w - 1); val y0 = y.coerceIn(0, f.citra.h - 1); val sisi = minOf(1280, maxOf(640, maxOf(c.w, c.h) * 2)) / 32 * 32
-        fun pindah(l: List<Kotak>) = l.map { k -> k.ganti(q = FloatArray(8) { i -> k.q[i] + if (i % 2 == 0) x0 else y0 }) }
-        val baru = pembaca.foto(c, listOf(sisi), keahlian.pilihan(), sisi, { f.batal }); f.bacaan = Bacaan(pembaca.pilih(f.bacaan.s + pindah(baru.s)), pembaca.pilih(f.bacaan.m + pindah(baru.m))); kirimKata(f, 1.0, true, t, true)
+        f.bacaan = cerdas.sisipkan(f.bacaan, pembaca.bagian(f.citra, x, y, w, h, keahlian.pilihan()) { f.batal }); kirimKata(f, 1.0, true, t, true)
     }
 
     // ---------- model yang diunduh terpisah

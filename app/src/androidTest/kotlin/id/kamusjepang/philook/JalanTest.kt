@@ -86,6 +86,11 @@ class JalanTest {
             // Tombol Manga: papan menu bukan manga, jadi awalnya mati. Setelah dibalik dua kali, hasilnya harus kembali seperti semula.
             assertEquals("true", js(s, "!bManga.hidden && !P.manga")); for (nyala in listOf(true, false)) { js(s, "bManga.click()"); tunggu(s, "P.selesai && P.manga===$nyala", 120); Thread.sleep(600); potret(if (nyala) "14-manga" else "15-bukan-manga") }
             assertEquals(kata, js(s, "P.kata.map(x=>x.s).join(' ')"))
+            // Lensa yang berhenti di bagian kosong memicu baca ulang. Kata yang sudah terbaca yakin tidak boleh hilang atau berubah.
+            js(s, "yakinnya=P.kata.filter(x=>!x.rg&&!x.kc).map(x=>x.s)"); for ((a, b) in listOf(.42 to .34, .30 to .52, .74 to .52)) {
+                js(s, "P.usai=null;terbang(P.x+P.w*$a*P.s,P.y+P.h*$b*P.s)"); tunggu(s, "Math.hypot(L.x-L.tx,L.y-L.ty)<2 && (P.usai || P.aktif>=0)", 60); Thread.sleep(300)
+                val hilang = js(s, "yakinnya.filter(x=>!P.kata.some(y=>y.s===x)).join(' ')"); println("PHILOOK baca ulang di $a,$b hilang: $hilang, dibaca ulang: ${js(s, "!!P.usai")}"); assertEquals("\"\"", hilang)
+            }
 
             // Tombol kembali HP: hasil foto -> kamera -> beranda.
             alat.pressBack(); tunggu(s, "!P.id"); alat.pressBack(); tunggu(s, "layar==='beranda'"); js(s, "bukaKoleksi()"); Thread.sleep(3000); potret("12-koleksi"); js(s, "tutupKoleksi();bukaTentang()"); Thread.sleep(900); potret("13-tentang")

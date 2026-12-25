@@ -36,6 +36,12 @@ private class Otak(berkas: Berkas) {
  * 4. Tiap pasang baris berurutan diputuskan: bersambung atau tidak.
  */
 class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembetul) {
+    private companion object {
+        /** Peluang benar yang di bawahnya sebuah huruf diberi tanda "kurang yakin". */
+        const val RAGU = .9
+        /** Dua kotak dianggap tulisan yang sama kalau bertumpuk lebih dari SENTUH. Kotak lama boleh diganti kalau lebih dari TUTUP bagiannya tercakup. */
+        const val SENTUH = .3; const val TUTUP = .7
+    }
     private val otak = Otak(berkas)
     private fun d(b: Boolean) = if (b) 1.0 else 0.0
     private fun c(q: Huruf): Char = huruf[q.atas].let { if (it.length == 1) it[0] else '〓' }
@@ -109,6 +115,28 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
             else if (c.isEmpty()) o.addAll(a) else { val r = saring(c); o.addAll(if (r.sumOf { nilai(it) } > a.sumOf { nilai(it) } + .3) r else a) }
         }
         return o
+    }
+
+    /** Ada hurufnya yang diberi tanda "kurang yakin". */
+    private fun meragukan(k: Kotak) = if (k.b.isEmpty()) k.yakin < Pembaca.AMBANG else yakinHuruf(k).any { it < RAGU }
+
+    /**
+     * Masukkan hasil baca ulang sepotong foto ke bacaan yang sudah ada. Tulisan yang terlewat ditambahkan. Bacaan lama hanya diganti
+     * kalau memang kurang yakin, tertutup penuh oleh bacaan baru, dan bacaan barunya yakin di semua huruf. Selain itu yang lama tetap:
+     * potongan foto sering membelah kata di tepinya, dan belahannya tidak boleh menggantikan kata yang utuh.
+     */
+    fun sisipkan(lama: Bacaan, baru: Bacaan): Bacaan {
+        val o = pilih(lama).filter { padu(it).isNotEmpty() }; val yakin = o.filter { !meragukan(it) }; val sisa = o.filter { meragukan(it) }
+        val n = pilih(baru).filter { y -> padu(y).isNotEmpty() && yakin.none { Geometri.tumpuk(it.q, y.q) > SENTUH } }; val semua = sisa + n
+        val ortu = IntArray(semua.size) { it }; fun akar(i: Int): Int { var x = i; while (ortu[x] != x) x = ortu[x]; return x }
+        for (i in sisa.indices) for (j in sisa.size until semua.size) if (Geometri.tumpuk(semua[i].q, semua[j].q) > SENTUH) ortu[akar(i)] = akar(j)
+        val buang = HashSet<Kotak>(); val tambah = ArrayList<Kotak>()
+        for (g in semua.indices.groupBy { akar(it) }.values) {
+            val a = g.filter { it < sisa.size }.map { semua[it] }; val c = g.filter { it >= sisa.size }.map { semua[it] }; if (c.isEmpty()) continue
+            fun huruf(l: List<Kotak>) = l.sumOf { padu(it).size }
+            if (a.isEmpty() || a.all { x -> c.sumOf { Geometri.tertutup(x.q, it.q) } > TUTUP } && huruf(c) >= huruf(a) && c.none { meragukan(it) }) { buang.addAll(a); tambah.addAll(c) }
+        }
+        return Bacaan(o.filter { it !in buang } + tambah)
     }
 
     // ---------- 4: baris yang bersambung
@@ -189,7 +217,7 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
 
     private fun letak(k: Kotak, denganTanda: Boolean): List<Letak> {
         val u = padu(k); val x = u.map { it.x }; val n = x.size; val j = if (n > 1) (x.last() - x[0]) / (n - 1) else 1.0; val y = if (denganTanda && k.b.isNotEmpty()) yakinHuruf(k) else null
-        return List(n) { i -> Letak(k, if (i == 0) (if (n > 1) maxOf(0.0, x[0] - j * .6) else 0.0) else (x[i - 1] + x[i]) / 2, if (i == n - 1) (if (n > 1) minOf(1.0, x[i] + j * .6) else 1.0) else (x[i] + x[i + 1]) / 2, u[i].puncak.toDouble(), y != null && y[i] < .9) }
+        return List(n) { i -> Letak(k, if (i == 0) (if (n > 1) maxOf(0.0, x[0] - j * .6) else 0.0) else (x[i - 1] + x[i]) / 2, if (i == n - 1) (if (n > 1) minOf(1.0, x[i] + j * .6) else 1.0) else (x[i] + x[i + 1]) / 2, u[i].puncak.toDouble(), y != null && y[i] < RAGU) }
     }
 
     /**
