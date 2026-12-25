@@ -12,6 +12,7 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 bash alat/jalankan-uji.sh || exit 1
 adb pull /sdcard/Android/data/id.kamusjepang.philook/files/layar/. layar/ || true
 grep -E 'PHILOOK|PhiLookWeb.*E |FATAL' layar/logcat.txt | tail -40
+bash alat/periksa-kamus.sh || exit 1
 # Layar pembuka: buka seperti pengguna biasa dan rekam. Variannya bergantian tiap kali dibuka.
 adb shell am force-stop id.kamusjepang.philook
 for n in 1 2 3 4 5; do

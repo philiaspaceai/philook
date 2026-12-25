@@ -35,6 +35,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -146,7 +147,7 @@ class MainActivity : ComponentActivity() {
             when {
                 p.startsWith("/api/") -> balas("application/json", ByteArrayInputStream((jawab(p.removePrefix("/api/"), u) ?: "null").toByteArray()))
                 p.startsWith("/foto/") || p.startsWith("/suara/") -> aplikasi.inti.hasil(p)?.let { balas(jenis(p), it.inputStream()) } ?: tidakAda()
-                p.startsWith("/gambar/") -> balas(jenis(p), assets.open(p.trimStart('/')))
+                p.startsWith("/gambar/") -> balas(jenis(p), aplikasi.inti.pembaruan.gambar(p.removePrefix("/gambar/"))?.inputStream() ?: assets.open(p.trimStart('/')))
                 else -> balas(jenis(p), assets.open("web$p"))
             }
         } catch (e: java.io.FileNotFoundException) { tidakAda() } catch (e: Exception) { Log.e("PhiLook", "gagal melayani $p", e); tidakAda() }
@@ -173,6 +174,7 @@ class MainActivity : ComponentActivity() {
         "ucap" -> ucap.ucap(q["t"] ?: "").toString()
         "buka" -> { q["url"]?.toUri()?.let { runOnUiThread { bukaLuar(it) } }; "true" }
         "setelan" -> { runOnUiThread { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())) }; "true" }
+        "pasang" -> (if (BuildConfig.TOKO) null else aplikasi.inti.pembaruan.apkSiap())?.let { f -> runOnUiThread { pasang(f) }; "true" } ?: "false"
         "papan-ketik" -> { runOnUiThread { web.requestFocus(); getSystemService(InputMethodManager::class.java).showSoftInput(web, 0) }; "true" }
         else -> null
     }
@@ -190,6 +192,12 @@ class MainActivity : ComponentActivity() {
     private fun punyaIzin() = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     /** Pernah ditolak permanen: dialog izin tidak akan muncul lagi, jadi pengguna diarahkan ke setelan HP. */
     private fun terkunci() = setelan.getBoolean("tanya", false) && !punyaIzin() && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+
+    /** Serahkan APK versi baru ke pemasang bawaan Android, yang akan bertanya ke pengguna dan memeriksa tanda tangannya. */
+    private fun pasang(f: File) {
+        val u = FileProvider.getUriForFile(this, "$packageName.berkas", f)
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.onFailure { Log.e("PhiLook", "pemasang tidak terbuka", it) }
+    }
 
     private fun <T> tungguUtama(f: () -> T): T { val t = java.util.concurrent.FutureTask(f); runOnUiThread(t); return t.get() }
     private fun bukaLuar(u: Uri) { if (u.scheme == "https" || u.scheme == "http") runCatching { startActivity(Intent(Intent.ACTION_VIEW, u)) } }

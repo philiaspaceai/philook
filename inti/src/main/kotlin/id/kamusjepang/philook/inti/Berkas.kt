@@ -10,6 +10,8 @@ import java.nio.channels.FileChannel
 interface Berkas {
     /** Buffer langsung (direct), urutan little endian. */
     fun buka(nama: String): ByteBuffer
+    /** Isi berkas kecil. */
+    fun baca(nama: String): ByteArray
     /** Siapkan folder yang bisa dibaca mesin hoshidicts. */
     fun folderMesin(): String
 }
@@ -19,6 +21,7 @@ class BerkasFolder(private val akar: File) : Berkas {
     override fun buka(nama: String): ByteBuffer = RandomAccessFile(File(akar, nama), "r").use {
         it.channel.map(FileChannel.MapMode.READ_ONLY, 0, it.length()).order(ByteOrder.LITTLE_ENDIAN)
     }
+    override fun baca(nama: String) = File(akar, nama).readBytes()
     override fun folderMesin(): String {
         val f = File(akar, "kamus")
         val sah = File(f, ".hoshidicts_1"); if (!sah.exists()) sah.createNewFile()

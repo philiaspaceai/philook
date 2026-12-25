@@ -7,6 +7,7 @@ Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://phi
 - Papan, struk, tulisan tangan, dan manga dibaca oleh beberapa model yang saling memeriksa. Huruf yang masih meragukan ditandai.
 - Suara dari JapanesePod101, LanguagePod101, Jisho, lalu Edge. Tanpa internet memakai suara buatan HP.
 - Kata yang disimpan jadi stiker di Koleksi.
+- Kamus baru ditawarkan di beranda dan dipasang dari dalam aplikasi.
 - Kamus dan pembaca foto jalan tanpa internet. Foto tidak pernah keluar dari HP.
 
 Butuh Android 8 ke atas. Versi web kamusnya: [kamusjepang.id](https://kamusjepang.id).
@@ -22,7 +23,7 @@ Butuh Android 8 ke atas. Versi web kamusnya: [kamusjepang.id](https://kamusjepan
 | `meja/` | Server kecil untuk mencoba tampilan di komputer |
 | `bahan/aset/` | Data kamus yang sudah diolah, gambar kamus, dan model pembaca foto |
 | `unduhan/` | Cadangan model tambahan yang diunduh dari dalam aplikasi |
-| `alat/` | Skrip pembuat isi `bahan/aset` |
+| `alat/` | Skrip pembuat isi `bahan/aset`, data kamus baru, dan APK rilis |
 
 ## Cara membaca foto
 

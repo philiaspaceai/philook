@@ -4,7 +4,7 @@ const poster = $('#poster');
 
 // Satu kata tidak pernah dipatah: di beranda selalu satu kolom tegak.
 function kolom(teks, bag) {
-  const h = [...teks], milik = bag.flatMap(([p], j) => [...p].map(() => j)), atas = 62 + TA, bawah = 150 + TB, u = Math.floor(Math.min((H - atas - bawah) / h.length, W * .5));
+  const h = [...teks], milik = bag.flatMap(([p], j) => [...p].map(() => j)), atas = 62 + TA + (kabar.hidden ? 0 : kabar.offsetHeight + 12), bawah = 150 + TB, u = Math.floor(Math.min((H - atas - bawah) / h.length, W * .5));
   return [`<div class="raksasa" lang="ja" style="font-size:${u}px;right:18px;top:${atas + (H - atas - bawah - u * h.length) / 2}px">${h.map((c, i) => `<span class="w" data-g="${milik[i]}">${aman(c)}</span>`).join('')}</div>`, u];
 }
 
@@ -38,5 +38,5 @@ $('#beranda').addEventListener('pointerup', (e) => {
   else if (Math.hypot(d, v) < 8 && e.target.closest('.raksasa')) bukaKata(KATA[ke].e, ...titik(e));
 });
 
-const pulang = () => { layar = 'beranda'; L.saatKena = temukan; L.kunci = false; L.z = Z; pasang(poster); mode('dok'); bilah(); };
+const pulang = () => { layar = 'beranda'; L.saatKena = temukan; L.kunci = false; L.z = Z; pasang(poster); mode('dok'); bilah(); terapkanKamus(); };
 $('#merek').onclick = (e) => bukaTentang(...titik(e));

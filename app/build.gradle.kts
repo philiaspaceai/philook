@@ -16,8 +16,8 @@ android {
         applicationId = "id.kamusjepang.philook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.1"
+        versionCode = 5
+        versionName = "1.2.0"
         buildConfigField("boolean", "TOKO", "$toko")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += abi }
@@ -39,7 +39,7 @@ android {
 
     // Tampilan, kamus, dan model dibaca langsung dari foldernya masing-masing.
     sourceSets.getByName("main") { assets.directories += if (toko) listOf("../tampilan") else listOf("../tampilan", "../bahan/aset") }
-    if (toko) assetPacks += ":paket"
+    if (toko) assetPacks += ":paket" else for (n in listOf("debug", "release")) sourceSets.getByName(n) { manifest.srcFile("src/github/AndroidManifest.xml"); res.directories += "src/github/res" }
     // Berkas ini dipetakan ke memori langsung dari dalam APK, jadi tidak boleh dikompres.
     androidResources { noCompress += listOf("bin", "table", "filter", "onnx", "txt", "woff2", "webp", "avif") }
 }

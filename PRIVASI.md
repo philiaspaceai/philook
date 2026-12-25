@@ -1,8 +1,8 @@
 # Kebijakan Privasi PhiLook
 
-Berlaku sejak 24 Desember 2026, untuk aplikasi Android **PhiLook: Kamus Jepang Indo** (`id.kamusjepang.philook`) yang dibuat oleh Philia Space.
+Berlaku sejak 25 Desember 2026, untuk aplikasi Android **PhiLook: Kamus Jepang Indo** (`id.kamusjepang.philook`) yang dibuat oleh Philia Space.
 
-**Singkatnya:** PhiLook tidak punya akun, iklan, pelacak, atau server sendiri. Foto dan pencarianmu tidak keluar dari HP. Internet hanya dipakai saat kamu menekan tombol suara, atau saat kamu sendiri mengunduh pembaca foto tambahan.
+**Singkatnya:** PhiLook tidak punya akun, iklan, pelacak, atau server sendiri. Foto dan pencarianmu tidak keluar dari HP. Internet hanya dipakai saat kamu menekan tombol suara, untuk mengecek pembaruan paling sering sekali sehari (bisa dimatikan), dan saat kamu sendiri mengunduh sesuatu.
 
 ## Yang diproses di HP saja
 
@@ -25,11 +25,13 @@ Rekaman yang sudah diambil disimpan di cache HP (paling banyak sekitar 60 MB), j
 
 Di layar Tentang ada pembaca foto tambahan yang tidak ikut di dalam aplikasi. Kalau kamu menekan **Unduh**, berkasnya diambil lewat HTTPS dari Hugging Face (`huggingface.co`) atau GitHub (`raw.githubusercontent.com`). Yang dikirim hanya permintaan berkas itu, tanpa foto, kata, atau data lain tentangmu. Berkasnya disimpan di HP dan bisa dihapus dari layar yang sama.
 
+Waktu PhiLook dibuka, paling sering sekali sehari, aplikasinya mengambil satu catatan kecil dari GitHub (`github.com`) untuk mengetahui apakah ada kamus baru. APK dari GitHub juga mengambil catatan versi aplikasi terbaru; versi Google Play tidak, karena diperbarui lewat Play Store. Kalau kamu menekan **Perbarui** atau **Unduh**, berkasnya diambil dari GitHub juga. Yang dikirim hanya permintaan berkas itu, tanpa kata, foto, versi yang kamu pakai, atau data lain tentangmu. Pengecekannya bisa dimatikan lewat **Cek otomatis** di layar Tentang.
+
 Tautan di layar Tentang dibuka di browser, dan situs yang dibuka punya kebijakannya sendiri.
 
 ## Cadangan Android
 
-Kalau pencadangan Android aktif di HP-mu, Koleksi, riwayat, dan pengaturan bisa ikut dicadangkan ke akun Google milikmu sendiri. Foto, rekaman suara, dan pembaca foto tambahan tidak ikut. Philia Space tidak bisa melihat cadangan itu, dan kamu bisa mematikannya di pengaturan HP.
+Kalau pencadangan Android aktif di HP-mu, Koleksi, riwayat, dan pengaturan bisa ikut dicadangkan ke akun Google milikmu sendiri. Foto, rekaman suara, pembaca foto tambahan, dan kamus unduhan tidak ikut. Philia Space tidak bisa melihat cadangan itu, dan kamu bisa mematikannya di pengaturan HP.
 
 ## Menyimpan dan menghapus data
 
@@ -47,4 +49,4 @@ Kalau kebijakan ini berubah, versi barunya dimuat di halaman ini, dan riwayat pe
 
 ## Privacy Policy (English summary)
 
-PhiLook (`id.kamusjepang.philook`), by Philia Space, has no accounts, ads, analytics, or servers of its own. Photos, text recognition, and dictionary searches are processed entirely on your device. The internet is used only when you tap the sound button or choose to download an optional text-recognition model. When you tap the sound button, that word and its reading are sent over HTTPS to JapanesePod101 or Jisho to fetch the pronunciation (the APK from GitHub can also use Microsoft Edge text-to-speech; the Google Play version does not); as with any web request, those services can see your IP address. Optional models are downloaded over HTTPS from Hugging Face or GitHub; the request contains no photos, words, or other data about you, and the models run on your device. Recent searches, saved words, and settings stay on your device, and may be included in your own Android backup if you have it enabled. Uninstalling the app or clearing its data deletes everything stored on the device. Contact: the developer email on Google Play, or GitHub Issues.
+PhiLook (`id.kamusjepang.philook`), by Philia Space, has no accounts, ads, analytics, or servers of its own. Photos, text recognition, and dictionary searches are processed entirely on your device. The internet is used only when you tap the sound button, for an update check at most once a day (which you can turn off), and when you choose to download something. When you tap the sound button, that word and its reading are sent over HTTPS to JapanesePod101 or Jisho to fetch the pronunciation (the APK from GitHub can also use Microsoft Edge text-to-speech; the Google Play version does not); as with any web request, those services can see your IP address. Optional models are downloaded over HTTPS from Hugging Face or GitHub; the request contains no photos, words, or other data about you, and the models run on your device. The update check fetches a small file from GitHub to see whether a newer dictionary is available (the APK from GitHub also checks for a newer app version; the Google Play version does not). The request contains no data about you, and updates are downloaded only when you tap the button. Recent searches, saved words, and settings stay on your device, and may be included in your own Android backup if you have it enabled. Uninstalling the app or clearing its data deletes everything stored on the device. Contact: the developer email on Google Play, or GitHub Issues.

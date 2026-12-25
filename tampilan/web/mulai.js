@@ -23,11 +23,13 @@ addEventListener('resize', () => {
   if (layar === 'foto' && P.id) { Object.assign(P, muatkan(P.w, P.h)); P.s0 = P.s; aturFoto(); }
 });
 
+const muatAwal = (a) => { info = a; PETA.clear(); KATA = a.harian.map((x) => ({ e: kenali(x.e), bag: x.bag })); koleksi = a.koleksi.map((x) => kenali(x.e)); };
+
 (async () => {
-  ukur(); const a = await tanya('awal', { hari: hariKe }); Object.assign(setelan, a.setelan); info = a; versi = a.versi || (await tanya('hp/versi'))?.versi || '';
+  ukur(); const a = await tanya('awal', { hari: hariKe }); Object.assign(setelan, a.setelan); versi = a.versi || (await tanya('hp/versi'))?.versi || '';
   if (a.tepi) pakaiTepi(a.tepi.a, a.tepi.b); else { const t = await tanya('hp/tepi'); if (t) pakaiTepi(t.a, t.b); }
   pakaiHuruf(setelan.huruf); try { riwayat = JSON.parse(setelan.riwayat || '[]'); } catch { riwayat = []; }
-  KATA = a.harian.map((x) => ({ e: kenali(x.e), bag: x.bag })); koleksi = a.koleksi.map((x) => kenali(x.e));
+  muatAwal(a);
   // Halaman bisa jalan sebelum Android memberi ukuran layarnya.
   while (ukur(), W < 50 || H < 50) await new Promise((r) => setTimeout(r, 16));
   beranda(); L.z = Z;
@@ -35,7 +37,7 @@ addEventListener('resize', () => {
   document.fonts.addEventListener('loadingdone', () => { pas(); if (layar === 'beranda') pasang(poster); }); await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]);
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     const hilang = new Promise((r) => { saat('pembuka-hilang', r); setTimeout(r, 2000); }); await tanya('hp/siap'); if (diHp) await hilang; // layar pembukanya memudar dulu
-    dimulai = true; if (layar !== 'beranda') return;
+    dimulai = true; setTimeout(cekHarian, 2500); if (layar !== 'beranda') return;
     if (setelan.kenal) pulang(); else kenal(1);
   }));
 })();

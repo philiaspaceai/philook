@@ -5,22 +5,29 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicInteger
 
+/** Semua yang bergantung pada data kamus, supaya bisa diganti sekaligus saat ada kamus baru. */
+private class Rak(berkas: Berkas, mesin: () -> Mesin) {
+    val kamus = Kamus(berkas)
+    val pemecah = Pemecah(kamus)
+    val pembacaKata by lazy { PembacaKata(pemecah) }
+    private val pembetul by lazy { Pembetul(berkas, mesin().huruf) }
+    val cerdas by lazy { Cerdas(berkas, mesin().huruf, pembetul) }
+    val balon by lazy { Balon(mesin(), pembetul) }
+}
+
 /**
  * Pusat aplikasi. Tampilan (web/app.js) bertanya lewat alamat /api/..., dijawab oleh [jawab].
  * Pekerjaan yang lama (baca foto, ambil suara) langsung dijawab "ok", lalu hasilnya menyusul lewat [peristiwa].
  */
-class Inti(private val berkas: Berkas, folderData: File, private val folderCache: File, folderModel: File = File(folderData.absoluteFile.parentFile, "model"), suaraEdge: Boolean = true, private val peristiwa: (String, String) -> Unit) {
+class Inti(private val berkas: Berkas, folderData: File, private val folderCache: File, private val folderInduk: File = folderData.absoluteFile.parentFile, suaraEdge: Boolean = true, versi: String? = null, sdk: Int = 0, private val peristiwa: (String, String) -> Unit) {
     val simpanan = Simpanan(folderData)
-    val kamus = Kamus(berkas)
-    private val gudang = Gudang(folderModel)
+    private val gudang = Gudang(File(folderInduk, "model"))
     private val keahlian = Keahlian(simpanan, gudang)
     val mesin by lazy { Mesin(berkas, gudang = gudang) }
-    private val pemecah = Pemecah(kamus)
     private val pembaca by lazy { Pembaca(mesin) }
-    private val pembacaKata by lazy { PembacaKata(pemecah) }
-    private val pembetul by lazy { Pembetul(berkas, mesin.huruf) }
-    private val cerdas by lazy { Cerdas(berkas, mesin.huruf, pembetul) }
-    private val balon by lazy { Balon(mesin, pembetul) }
+    val pembaruan = Pembaruan(File(folderInduk, "pembaruan"), berkas, simpanan, versi, sdk) { peristiwa("pembaruan", it) }
+    @Volatile private var rak = pembaruan.pakai { Rak(it, ::mesin) }
+    val kamus get() = rak.kamus
     private val suara = Suara(File(folderCache, "suara"), edge = suaraEdge)
     private val kerjaFoto = Executors.newSingleThreadExecutor { Thread(it, "baca-foto") }
     private val kerjaSuara = Executors.newCachedThreadPool { Thread(it, "suara").apply { isDaemon = true } }
@@ -36,7 +43,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
     private var pemanasan: Future<*>? = null
 
     /** Muat model pembaca foto di belakang layar begitu kamera dibuka. */
-    fun siapkanFoto() { if (pemanasan == null) pemanasan = kerjaFoto.submit { runCatching { mesin.panaskan(keahlian.pilihan().kedua); cerdas; pembacaKata } } }
+    fun siapkanFoto() { if (pemanasan == null) pemanasan = kerjaFoto.submit { runCatching { mesin.panaskan(keahlian.pilihan().kedua); rak.cerdas; rak.pembacaKata } } }
 
     /** Daftarkan foto baru. Gambar JPEG-nya harus sudah ada di folderFoto dengan nama <nomor>.jpg. */
     fun nomorFoto() = nomor.incrementAndGet()
@@ -48,11 +55,11 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
 
     /** Rakit bacaan menjadi kata lalu kirim ke tampilan. Hasil sementara tidak memanggil spesialis balon dan tidak diberi tanda ragu. */
     private fun kirimKata(f: Foto, maju: Double, selesai: Boolean, mulai: Long, bagian: Boolean = false) {
-        if (f.batal) return; val pakai = keahlian.pilihan(); var l = cerdas.rakit(f.bacaan, f.manga == true, selesai); val manga = f.manga ?: (pakai.balon != null && balon.halamanManga(l))
-        if (selesai && manga && pakai.balon != null) l = balon.perbaiki(f.citra, l, pakai.balon, f.manga == true, f.balon) { f.batal }
+        if (f.batal) return; val r = rak; val pakai = keahlian.pilihan(); var l = r.cerdas.rakit(f.bacaan, f.manga == true, selesai); val manga = f.manga ?: (pakai.balon != null && r.balon.halamanManga(l))
+        if (selesai && manga && pakai.balon != null) l = r.balon.perbaiki(f.citra, l, pakai.balon, f.manga == true, f.balon) { f.batal }
         if (f.batal) return
-        peristiwa("foto-kata", json(mapOf("i" to f.id, "maju" to maju, "selesai" to selesai, "bagian" to bagian, "manga" to manga, "dtk" to (System.nanoTime() - mulai) / 1e9, "kata" to pembacaKata.kata(l).map {
-            mapOf("q" to it.q.map { q -> q.map { v -> Math.round(v * 10) / 10.0 } }, "x" to it.sisa.take(24), "y" to it.yakin, "kc" to it.kecil.takeIf { b -> b }, "rg" to it.ragu.takeIf { b -> b }, "lb" to it.label) + kamus.baris(it.temuan) + mapOf("s" to it.teks)
+        peristiwa("foto-kata", json(mapOf("i" to f.id, "maju" to maju, "selesai" to selesai, "bagian" to bagian, "manga" to manga, "dtk" to (System.nanoTime() - mulai) / 1e9, "kata" to r.pembacaKata.kata(l).map {
+            mapOf("q" to it.q.map { q -> q.map { v -> Math.round(v * 10) / 10.0 } }, "x" to it.sisa.take(24), "y" to it.yakin, "kc" to it.kecil.takeIf { b -> b }, "rg" to it.ragu.takeIf { b -> b }, "lb" to it.label) + r.kamus.baris(it.temuan) + mapOf("s" to it.teks)
         })))
     }
     private fun kerjakan(f: Foto, isi: (Long) -> Unit) = kerjaFoto.submit { val t = System.nanoTime(); try { if (!f.batal) isi(t) } catch (e: Throwable) { peristiwa("foto-gagal", json(mapOf("i" to f.id, "sebab" to e.toString()))) } }
@@ -64,7 +71,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
 
     /** Baca ulang sepotong foto untuk tulisan kecil yang terlewat. Kata yang sudah terbaca yakin tidak ditimpa. */
     private fun bacaBagian(f: Foto, x: Int, y: Int, w: Int, h: Int) = kerjakan(f) { t ->
-        f.bacaan = cerdas.sisipkan(f.bacaan, pembaca.bagian(f.citra, x, y, w, h, keahlian.pilihan()) { f.batal }); kirimKata(f, 1.0, true, t, true)
+        f.bacaan = rak.cerdas.sisipkan(f.bacaan, pembaca.bagian(f.citra, x, y, w, h, keahlian.pilihan()) { f.batal }); kirimKata(f, 1.0, true, t, true)
     }
 
     // ---------- model yang diunduh terpisah
@@ -72,7 +79,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
     private fun unduh(id: String) {
         val henti = java.util.concurrent.atomic.AtomicBoolean(); if (!gudang.kenal(id) || sedangUnduh.putIfAbsent(id, henti) != null) return
         kerjaSuara.submit {
-            val sebab = try { if (gudang.unduh(id, { henti.get() }) { peristiwa("unduhan", json(mapOf("id" to id, "maju" to it))) }) { keahlian.pakai(id, true); null } else "" } catch (e: Gudang.Gagal) { e.pesan } catch (e: Throwable) { "Unduhannya gagal. Coba lagi nanti." }
+            val sebab = try { if (gudang.unduh(id, { henti.get() }) { peristiwa("unduhan", json(mapOf("id" to id, "maju" to it))) }) { keahlian.pakai(id, true); null } else "" } catch (e: Gagal) { e.pesan } catch (e: Throwable) { "Unduhannya gagal. Coba lagi nanti." }
             sedangUnduh.remove(id); peristiwa("unduhan", json(mapOf("id" to id, "selesai" to true, "gagal" to sebab?.takeIf { it.isNotEmpty() })))
         }
     }
@@ -93,7 +100,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
             "cari" -> json(kamus.cari(a("q")))
             "kata" -> (a("i").toIntOrNull()?.takeIf { it in 1..kamus.jumlah }?.let { kamus.halaman(it) } ?: kamus.tepat(a("k"), q["b"]) ?: kamus.tepat(a("k")) ?: kamus.sentuh(a("k")).firstOrNull()?.h)?.let { json(kamus.lengkap(it)) } ?: "null"
             "sentuh" -> json(kamus.sentuh(a("t").take(40)).take(8).map { kamus.baris(it) + mapOf("s" to it.cocok) })
-            "pecah" -> json(pemecah.pecah(a("t").take(300)).map { p -> mapOf("dari" to p.mulai, "sampai" to p.akhir, "e" to p.temuan.firstOrNull()?.h?.ringkas()) })
+            "pecah" -> json(rak.pemecah.pecah(a("t").take(300)).map { p -> mapOf("dari" to p.mulai, "sampai" to p.akhir, "e" to p.temuan.firstOrNull()?.h?.ringkas()) })
             "setel" -> { simpanan.setel(a("k"), q["v"]); "true" }
             "koleksi" -> { if (a("aksi") == "tambah") simpanan.tambah(a("k"), a("b")) else simpanan.lepas(a("k"), a("b")); json(simpanan.koleksi().size) }
             "suara" -> {
@@ -105,6 +112,8 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
             "bagian" -> foto?.takeIf { it.id == a("i").toIntOrNull() }?.let { bacaBagian(it, a("x").toInt(), a("y").toInt(), a("w").toInt(), a("h").toInt()); "true" } ?: "false"
             "manga" -> foto?.takeIf { it.id == a("i").toIntOrNull() }?.let { f -> f.manga = a("on") == "1"; kerjakan(f) { t -> kirimKata(f, 1.0, true, t) }; "true" } ?: "false"
             "pembaca" -> { q["mode"]?.let { keahlian.mode(it) }; q["pakai"]?.let { keahlian.pakai(it, a("on") == "1") }; q["unduh"]?.let { unduh(it) }; q["batal"]?.let { sedangUnduh[it]?.set(true) }; q["hapus"]?.let { hapusModel(it) }; json(daftarPembaca()) }
+            // Nomor kata berbeda di tiap edisi, jadi tampilan sendiri yang meminta kamus barunya dipakai, lalu memuat ulang semua katanya.
+            "pembaruan" -> { if (q["pakai"] == "1" && pembaruan.menunggu) rak = pembaruan.pakai { Rak(it, ::mesin) }; pembaruan.jawab(q) }
             "tutup-foto" -> { foto?.batal = true; foto = null; "true" }
             else -> null
         }

@@ -49,10 +49,11 @@ function bukaTentang(x = 60, y = 40) {
   dalam.innerHTML = `<div class="gulir"><header><button class="bulat kembali" aria-label="Kembali"></button><h1>PhiLook</h1></header>
 <section><h2>Bentuk huruf Jepang</h2><div class="pilihan">${HURUF.map(([i, n]) => `<button data-h="${i}" aria-pressed="${i === h}"><b lang="ja" class="h-${i}">永遠</b>${n}</button>`).join('')}</div></section>
 <section id="pembaca"></section>
+<section id="baru"></section>
 <section class="philia"><img src="${maskot('peace')}" alt="Maskot Philia Space"><div><h2><span lang="ja">愛間</span> Philia Space</h2><p>PhiLook dibuat komunitas belajar bahasa Jepang Philia Space. Gratis, tanpa iklan, dan kodenya terbuka.</p><p class="taut"><a href="https://philiaspace.my.id/">Web Philia Space</a><a href="https://philiaspace.my.id/join">Discord</a><a href="https://kamusjepang.id">Kamus versi web</a></p></div></section>
-<section><h2>Yang ada di dalam</h2><p>${angka(info.jumlah)} kata Jepang dengan arti bahasa Indonesia. Pencarian dan pembaca foto jalan tanpa internet, dan fotonya tidak keluar dari HP. Internet cuma dipakai buat mengambil suara dan mengunduh pembaca tambahan kalau diminta. <a href="https://github.com/philiaspaceai/philook/blob/main/PRIVASI.md">Kebijakan privasi</a></p>${setelan['dtk-foto'] ? `<p>Foto terakhir selesai dibaca dalam ${aman(setelan['dtk-foto'].replace('.', ','))} detik.</p>` : ''}<p><button class="pil" data-x="kenal">Ulangi perkenalan</button></p></section>
+<section><h2>Yang ada di dalam</h2><p><span id="jumlah-kata">${angka(info.jumlah)}</span> kata Jepang dengan arti bahasa Indonesia. Pencarian dan pembaca foto jalan tanpa internet, dan fotonya tidak keluar dari HP. Internet cuma dipakai buat mengambil suara, mengecek pembaruan, dan mengunduh yang kamu minta. <a href="https://github.com/philiaspaceai/philook/blob/main/PRIVASI.md">Kebijakan privasi</a></p>${setelan['dtk-foto'] ? `<p>Foto terakhir selesai dibaca dalam ${aman(setelan['dtk-foto'].replace('.', ','))} detik.</p>` : ''}<p><button class="pil" data-x="kenal">Ulangi perkenalan</button></p></section>
 <section><h2>Sumber dan lisensi</h2><ul>${SUMBER.map(([n, t, u]) => `<li><a href="${u}">${jepang(n)}</a><span>${aman(t)}</span></li>`).join('')}</ul><p>Foto dan ilustrasi di halaman kata: sumbernya tertulis di bawah tiap gambar.</p><p>Kode PhiLook berlisensi GPLv3 dan bisa dilihat di <a href="https://github.com/philiaspaceai/philook">GitHub</a>. Aplikasi komunitas ini tidak berafiliasi dengan Jitendex, EDRDG, Tatoeba, maupun JPDB.</p><p class="versi">${versi ? 'Versi ' + aman(versi) : ''}</p></section></div>`;
-  buka(dalam, x, y); bilah(); muatPembaca();
+  buka(dalam, x, y); bilah(); muatPembaca(); mintaBaru();
 }
 
 /* ---------- pembaca foto ---------- */
@@ -65,7 +66,7 @@ const AHLI = {
   kuno: ['Naskah kuno', 'Tulisan kuas dan cetakan kayu dari zaman Edo atau sebelumnya.'],
 };
 let pembaca = null; const turun = {}; // turun = kemajuan unduhan yang sedang berjalan
-const MB = (n) => Math.round(n / 1e6) + ' MB';
+const MB = (n) => Math.round(n / 1e6) + '\u00a0MB';
 function gambarPembaca() {
   const s = $('#pembaca'); if (!s || !pembaca) return; const kustom = pembaca.mode === 'kustom', turunkan = (x) => x.id in turun || pembaca.unduh.includes(x.id);
   s.innerHTML = `<h2>Pembaca foto</h2><div class="pilihan dua">${[['otomatis', 'Otomatis'], ['kustom', 'Kustom']].map(([i, n]) => `<button data-mode="${i}" aria-pressed="${i === pembaca.mode}">${n}</button>`).join('')}</div>
@@ -91,7 +92,7 @@ function ketukPembaca(b) {
 const tutupTentang = () => { tutup(dalam, ...asalDalam); setTimeout(bilah, 0); };
 dalam.onclick = (e) => {
   const b = e.target.closest('button'), a = e.target.closest('a'); if (a) { e.preventDefault(); tanya('hp/buka', { url: a.href }); return; } if (!b) return;
-  if (ketukPembaca(b)) return;
+  if (ketukPembaca(b) || ketukBaru(b)) return;
   if (b.classList.contains('kembali')) tutupTentang(); else if (b.dataset.x === 'kenal') { dalam.hidden = true; kenal(1); }
   else if (b.dataset.h) { setel('huruf', pakaiHuruf(b.dataset.h)); $$('[data-h]', dalam).forEach((x) => x.setAttribute('aria-pressed', x === b)); document.fonts.ready.then(() => { pas(); if (layar === 'beranda') beranda(); }); }
 };

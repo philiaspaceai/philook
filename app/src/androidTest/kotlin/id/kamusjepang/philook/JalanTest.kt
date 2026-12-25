@@ -41,8 +41,10 @@ class JalanTest {
 
     /** Tiap uji mulai seperti baru dipasang. */
     @Before fun kosongkan() {
-        for (k in listOf("kenal", "pertama", "riwayat", "pembaca", "keahlian")) paket.inti.jawab("setel", mapOf("k" to k))
+        for (k in listOf("kenal", "pertama", "riwayat", "pembaca", "keahlian", "nanti-kamus", "nanti-aplikasi")) paket.inti.jawab("setel", mapOf("k" to k))
         for (k in listOf("食べる" to "たべる", "猫" to "ねこ")) paket.inti.jawab("koleksi", mapOf("aksi" to "lepas", "k" to k.first, "b" to k.second))
+        // Pengecekan hariannya tidak boleh menghubungi server sungguhan di tengah uji.
+        paket.inti.jawab("setel", mapOf("k" to "cek-baru", "v" to System.currentTimeMillis().toString()))
     }
 
     private fun perintah(p: String) = ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(p)).use { it.readBytes().decodeToString() }
@@ -96,6 +98,44 @@ class JalanTest {
             alat.pressBack(); tunggu(s, "!P.id"); alat.pressBack(); tunggu(s, "layar==='beranda'"); js(s, "bukaKoleksi()"); Thread.sleep(3000); potret("12-koleksi"); js(s, "tutupKoleksi();bukaTentang()"); Thread.sleep(900); potret("13-tentang")
             println("PHILOOK WebView ${android.webkit.WebView.getCurrentWebViewPackage()?.versionName}, sambungan font Google: " + perintah("dumpsys activity providers com.google.android.gms/.fonts.provider.FontsProvider").lines().filter { "->" in it && paket.packageName in it }.joinToString { it.trim() })
         }
+    }
+
+    /**
+     * Pembaruan dari server kecil di HP ini. Kamusnya salinan kamus bawaan yang diberi edisi 2099, dan "versi baru"-nya APK ini sendiri.
+     * Kamus itu sengaja dibiarkan terpasang: setelah uji selesai, alat/periksa-kamus.sh membuka ulang aplikasinya dan memastikan kamus itu yang dipakai.
+     */
+    @Test fun pembaruan() {
+        val zip = File(paket.cacheDir, "kamus.zip"); val t = SystemClock.elapsedRealtime()
+        java.util.zip.ZipOutputStream(zip.outputStream().buffered()).use { z ->
+            z.setLevel(1); for (n in paket.assets.list("kamus")!!.filter { !it.startsWith(".") && it != "index.json" }) {
+                z.putNextEntry(java.util.zip.ZipEntry("kamus/$n")); if (n == "info.json") z.write(paket.assets.open("kamus/$n").readBytes().decodeToString().replace(Regex("\"revisi\":\"[^\"]+\""), "\"revisi\":\"2099.1.2.0\"").toByteArray()) else paket.assets.open("kamus/$n").use { it.copyTo(z) }
+            }
+        }
+        val jlpt = paket.inti.pembaruan.edisi.jlpt; println("PHILOOK paket kamus uji ${zip.length() / 1_000_000} MB, ${SystemClock.elapsedRealtime() - t} ms")
+        ServerUji().use { server ->
+            server.sajikan("kamus-1.txt", "revisi=2099.1.2.0\njlpt=$jlpt\n", "kamus.zip", zip); server.sajikan("versi.txt", "versi=99.0.0\nandroid=26\n", "PhiLook.apk", File(paket.applicationInfo.sourceDir))
+            val asal = paket.inti.pembaruan.run { alamatKamus to alamatVersi }; paket.inti.pembaruan.alamatKamus = server.rumah + "kamus-1.txt"; paket.inti.pembaruan.alamatVersi = server.rumah + "versi.txt"
+            try {
+                ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
+                    tunggu(s, "typeof info!=='undefined' && info.jumlah>0 && dimulai", 60); js(s, "lewatiKenal();pulang();mintaBaru({cek:'sekarang'})"); tunggu(s, "!kabar.hidden"); Thread.sleep(1200); potret("20-kabar")
+                    if (BuildConfig.TOKO) { assertEquals("Play Store yang memperbarui aplikasinya", "true", js(s, "baru.aplikasi===undefined")); assertEquals(listOf("kamus-1.txt"), server.minta) } else pasangAplikasi(s)
+                    tunggu(s, "kabarKini()==='kamus'"); val u = SystemClock.elapsedRealtime(); js(s, "document.querySelector('#kabar [data-baru=unduh]').click()"); tunggu(s, "baru.kamus.jalan"); potret("23-unduh-kamus")
+                    tunggu(s, "baru.kamus.kini==='2099.1.2.0'", 180); println("PHILOOK kamus berganti dalam ${SystemClock.elapsedRealtime() - u} ms"); Thread.sleep(700); potret("24-kamus-baru"); assertEquals("true", js(s, "kabar.hidden && KATA.length===5"))
+                    js(s, "bukaCari('飲みませんでした')"); tunggu(s, "document.querySelector('.utama')"); assertEquals("\"飲む\"", js(s, "PETA.get(document.querySelector('.utama').dataset.k).k")); js(s, "tutupCari();bukaTentang()"); Thread.sleep(900)
+                    js(s, "document.querySelector('#baru').scrollIntoView()"); Thread.sleep(400); potret("25-tentang-pembaruan"); js(s, "tutupTentang()")
+                }
+            } finally { paket.inti.pembaruan.alamatKamus = asal.first; paket.inti.pembaruan.alamatVersi = asal.second; zip.delete(); File(paket.filesDir, "pembaruan").listFiles { f -> f.extension in listOf("apk", "txt") }?.forEach { it.delete() } }
+        }
+    }
+
+    /** Sampai dialog pemasangan Android muncul. Tidak jadi dipasang, karena itu akan mematikan ujinya. */
+    private fun pasangAplikasi(s: ActivityScenario<MainActivity>) {
+        val pemasang = By.pkg(java.util.regex.Pattern.compile("com\\.(google\\.)?android\\.packageinstaller")); js(s, "document.querySelector('#kabar [data-baru=unduh][data-apa=aplikasi]').click()")
+        // Pertama kali: Android memberi tahu bahwa aplikasi ini belum boleh memasang aplikasi.
+        assertTrue("pemasang Android tidak terbuka", alat.wait(Until.hasObject(pemasang), 120_000)); Thread.sleep(1500); potret("21-izin-pasang"); alat.pressBack(); assertTrue(alat.wait(Until.gone(pemasang), 10_000))
+        tunggu(s, "document.querySelector('#kabar [data-baru=pasang]')"); perintah("appops set ${paket.packageName} REQUEST_INSTALL_PACKAGES allow"); js(s, "document.querySelector('#kabar [data-baru=pasang]').click()")
+        val tombol = alat.wait(Until.findObject(By.clickable(true).text(java.util.regex.Pattern.compile("(?i)update|install"))), 60_000); potret("22-pasang"); assertTrue("dialog pasang tidak muncul", tombol != null); println("PHILOOK dialog pasang: ${tombol.text}")
+        alat.pressBack(); alat.wait(Until.gone(pemasang), 10_000); js(s, "document.querySelector('#kabar [data-baru=nanti]').click()")
     }
 
     /** Pilihan Kustom di layar Tentang, sampai mengunduh model sungguhan. Kalau servernya sedang tidak bisa dihubungi, bagian itu dilewati. */

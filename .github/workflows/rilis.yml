@@ -58,5 +58,5 @@ jobs:
         run: |
           # GitHub menolak rilis kalau main sudah berubah selagi APK-nya dibangun.
           if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then echo "::error::Ada kode baru masuk selagi rilis berjalan. Tekan Run workflow sekali lagi."; exit 1; fi
-          gh release create "v$VERSI" "rilis/PhiLook-$VERSI.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PhiLook $VERSI" --notes-file CATATAN-RILIS.md
+          gh release create "v$VERSI" "rilis/PhiLook-$VERSI.apk" rilis/versi.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PhiLook $VERSI" --notes-file CATATAN-RILIS.md
           echo "PhiLook $VERSI terbit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSI" >> "$GITHUB_STEP_SUMMARY"

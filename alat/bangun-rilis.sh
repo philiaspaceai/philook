@@ -11,6 +11,7 @@ export PHILOOK_KUNCI="$sementara/philook.jks" PHILOOK_SANDI="${isi%.*}"
 if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::$PHILOOK_SANDI"; fi
 if [ "$isi" = "$PHILOOK_SANDI" ] || ! printf %s "${isi##*.}" | base64 -d > "$PHILOOK_KUNCI" 2> /dev/null; then echo "::error::Isi KUNCI_RILIS tidak lengkap. Salin ulang seluruh teksnya."; exit 1; fi
 
+bash alat/kamus-terbaru.sh
 ./gradlew --no-daemon :app:assembleRelease
 
 versi=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
@@ -21,4 +22,13 @@ alat="$ANDROID_HOME/build-tools/36.0.0"
 info=$("$alat/aapt2" dump badging "$apk")
 grep -q "^package: name='id.kamusjepang.philook' .*versionName='$versi'" <<< "$info" || { echo "::error::Nama atau versi APK tidak cocok."; exit 1; }
 if grep -q application-debuggable <<< "$info"; then echo "::error::APK masih mode uji."; exit 1; fi
-sha256sum "$apk"
+
+# Catatan yang dibaca aplikasi untuk mengetahui ada versi baru (Pembaruan.kt).
+cat > rilis/versi.txt <<ISI
+versi=$versi
+android=$(sed -nE "s/^(minSdkVersion|sdkVersion):'([0-9]+)'.*/\2/p" <<< "$info")
+ukuran=$(stat -c %s "$apk")
+sidik=$(sha256sum "$apk" | cut -d' ' -f1)
+alamat=https://github.com/philiaspaceai/philook/releases/download/v$versi/PhiLook-$versi.apk
+ISI
+cat rilis/versi.txt

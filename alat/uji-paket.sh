@@ -8,4 +8,5 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 bash alat/jalankan-uji.sh || exit 1
 adb shell pm path id.kamusjepang.philook; adb pull /sdcard/Android/data/id.kamusjepang.philook/files/layar/. layar/ || true
 grep -E 'PHILOOK|PhiLook *:|FATAL' layar/logcat.txt | tail -30
+bash alat/periksa-kamus.sh || exit 1
 grep -q '^OK (' layar/hasil.txt

@@ -1,0 +1,77 @@
+name: Kamus baru
+
+# Tiap hari membandingkan data kamus PhiLook yang terakhir diterbitkan dengan rilis Jitendex JP-ID dan JLPT. Kalau ada yang
+# baru, datanya dirakit, diuji, lalu diterbitkan di rilis "kamus". Aplikasi yang sudah terpasang menawarkannya ke pengguna.
+# Butuh secret KUNCI_WEB (kunci baca repo jitendex-jp-id-web). Tanpa itu tidak melakukan apa-apa.
+on:
+  schedule:
+    - cron: '37 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kamus
+  cancel-in-progress: false
+
+jobs:
+  rakit:
+    name: Rakit, uji, dan terbitkan data kamus
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ADA_KUNCI: ${{ secrets.KUNCI_WEB != '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { submodules: recursive, persist-credentials: false }
+      - name: Adakah data baru?
+        id: cek
+        run: |
+          if [ "$ADA_KUNCI" != true ]; then echo "::notice::KUNCI_WEB belum dipasang, jadi data kamus belum bisa diperbarui otomatis."; exit 0; fi
+          rilis() { curl -fsSL --retry 3 "https://github.com/philiaspaceai/$1/releases/latest/download/index.json" | jq -r .revision; }
+          format=$(sed -nE 's/.*const val FORMAT = ([0-9]+).*/\1/p' inti/src/main/kotlin/id/kamusjepang/philook/inti/Pembaruan.kt)
+          catatan=$(curl -fsSL "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/kamus/kamus-$format.txt" || true)
+          kini="$(sed -n 's/^revisi=//p' <<< "$catatan") $(sed -n 's/^jlpt=//p' <<< "$catatan")"; baru="$(rilis jitendex-jp-id) $(rilis jidict-frequency-yomitan)"
+          echo "Diterbitkan: $kini | Rilis: $baru"
+          if [ "$kini" != "$baru" ]; then echo "baru=ya" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v5
+        if: steps.cek.outputs.baru
+        with: { repository: philiaspaceai/jitendex-jp-id-web, ssh-key: '${{ secrets.KUNCI_WEB }}', path: web, persist-credentials: false }
+      - uses: actions/setup-node@v5
+        if: steps.cek.outputs.baru
+        with: { node-version: 22, package-manager-cache: false }
+      - uses: actions/setup-java@v5
+        if: steps.cek.outputs.baru
+        with: { distribution: temurin, java-version: 21 }
+      - name: Mesin kamus untuk komputer
+        if: steps.cek.outputs.baru
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq g++-14 ninja-build
+          cmake -S mesin -B /tmp/mesin -G Ninja -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/mesin --target philook impor
+          mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
+      - name: Rakit data
+        if: steps.cek.outputs.baru
+        run: |
+          (cd web && node --no-warnings scripts/data/bangun.mjs --baru)
+          npm install --silent --no-audit --no-fund --ignore-scripts --prefix /tmp/budoux budoux@0.11.0
+          bash alat/kamus-baru.sh web /tmp/budoux /tmp/mesin/impor /tmp/hasil
+      - name: Uji dengan data baru
+        if: steps.cek.outputs.baru
+        run: |
+          cp -r /tmp/hasil/aset/. bahan/aset/
+          PHILOOK_PAKET=/tmp/hasil ./gradlew --no-daemon :inti:test
+      - name: Terbitkan
+        if: steps.cek.outputs.baru
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view kamus > /dev/null 2>&1 || gh release create kamus --target "$GITHUB_SHA" --prerelease --latest=false --title "Data kamus" --notes "Data kamus terbaru untuk pembaruan di dalam aplikasi PhiLook. Tidak perlu diunduh sendiri: aplikasinya yang menawarkan. Datanya berlisensi CC BY-SA 4.0, sumbernya ada di PIHAK-KETIGA.md."
+          # Catatannya paling akhir, supaya aplikasi tidak pernah ditunjuk ke berkas yang belum ada.
+          gh release upload kamus /tmp/hasil/kamus-*.zip --clobber; gh release upload kamus /tmp/hasil/kamus-?.txt --clobber
+          # Data sebelumnya disimpan satu, untuk pengguna yang sedang di tengah unduhan.
+          gh release view kamus --json assets --jq '.assets[].name' | grep '\.zip$' | sort -V | head -n -2 | while read -r n; do gh release delete-asset kamus "$n" --yes; done
+          cat /tmp/hasil/kamus-?.txt >> "$GITHUB_STEP_SUMMARY"

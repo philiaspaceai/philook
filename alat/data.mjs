@@ -71,4 +71,4 @@ const kep = Buffer.alloc(8 + 4 * w.length), harga = Buffer.alloc(2 * w.length); 
 kep.writeUInt32LE(w.length, 0); w.forEach(([k, r], i) => { kep.writeUInt32LE(o, 4 + 4 * i); o += k.length; harga.writeUInt16LE(Math.round(r * 4000), 2 * i); }); kep.writeUInt32LE(o, 4 + 4 * w.length);
 writeFileSync(join(KE, 'katamata.bin'), Buffer.concat([kep, harga, Buffer.from(w.map((x) => x[0]).join(''), 'utf16le')]));
 console.log('kata mata', w.length);
-writeFileSync(join(KE, 'info.json'), JSON.stringify({revisi: info.revisi, halaman: H.length, entri: +info.jumlahEntri, perBlok: +info.perBlok}));
+writeFileSync(join(KE, 'info.json'), JSON.stringify({revisi: info.revisi, jlpt: info.revisiJlpt, halaman: H.length, entri: +info.jumlahEntri, perBlok: +info.perBlok}));

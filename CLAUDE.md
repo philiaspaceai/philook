@@ -22,7 +22,7 @@ mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
 ./gradlew :app:bundleRelease -Pphilook.toko=true      # AAB Play Store
 ```
 
-Uji yang memakai internet dilewati kecuali diminta: `PHILOOK_SUARA=1` (SuaraTest) dan `PHILOOK_UNDUH=1` (GudangTest).
+Uji yang memakai internet dilewati kecuali diminta: `PHILOOK_SUARA=1` (SuaraTest) dan `PHILOOK_UNDUH=1` (GudangTest). `PHILOOK_PAKET=<folder>` menguji paket kamus buatan `alat/kamus-baru.sh` (PembaruanTest).
 
 Uji di emulator ada di `JalanTest.kt`. Setelah kedua APK terpasang, satu uji dijalankan dengan:
 
@@ -37,7 +37,7 @@ adb shell am instrument -w -e class id.kamusjepang.philook.JalanTest#jalanLengka
 ./gradlew :meja:run --args="8123 /tmp/philook-data"        # Koleksi dan setelan disimpan
 ```
 
-Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulang di browser; perubahan Kotlin perlu dijalankan ulang. Kamera dan galeri ditiru dengan `/api/hp/pasang-foto?foto=<jpg>` lalu `/api/hp/galeri`. Tambahkan `?tgl=2026-12-25` untuk meniru tanggal (kata harian, maskot Natal).
+Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulang di browser; perubahan Kotlin perlu dijalankan ulang. Kamera dan galeri ditiru dengan `/api/hp/pasang-foto?foto=<jpg>` lalu `/api/hp/galeri`. Tambahkan `?tgl=2026-12-25` untuk meniru tanggal (kata harian, maskot Natal). Pembaruan dicoba dengan `-Dphilook.versi=1.0.0 -Dphilook.pembaruan=http://...`, yaitu versi aplikasi yang ditiru dan alamat folder berisi `kamus-1.txt` dan `versi.txt`.
 
 ### Menilai pembaca foto
 
@@ -68,6 +68,8 @@ Alamat `hp/` baru di `MainActivity` perlu tiruannya di `Meja.kt` supaya tampilan
 
 **Kamus.** Pencarian kata dan konjugasi dikerjakan hoshidicts (C++, submodul) lewat `mesin/jembatan.cpp` dan `Hoshi.kt`. Isi halaman kata berada di `bahan/aset/kamus/*.bin`, dibaca `Kamus.kt`. Kalimat dipecah menjadi kata oleh `Pemecah.kt`.
 
+**Pembaruan** (`Pembaruan.kt`, tampilannya `baru.js`). Aplikasi membaca dua catatan `kunci=nilai` di rilis GitHub: `kamus-<FORMAT>.txt` di rilis `kamus`, dan `versi.txt` di rilis terbaru (hanya APK GitHub). Paket kamus dibongkar ke folder sendiri, dicoba dulu, dan baru dipakai setelah tampilan meminta `pembaruan?pakai=1`. `Inti` memegang semua yang bergantung pada kamus dalam satu `Rak` yang diganti sekaligus. Nomor kata (`i`) berbeda di tiap edisi, jadi tampilan harus memuat ulang semua katanya setelah itu (`terapkanKamus`). Kamus unduhan yang dua kali gagal dibuka akan dibuang, dan kamus bawaan dipakai lagi.
+
 **Baca foto**, urut dari `Inti.bacaFoto`:
 
 1. `Mesin.kt`: semua model ONNX. Dua pencari letak, beberapa pembaca.
@@ -80,7 +82,7 @@ Hasil sementara dikirim beberapa kali sebelum `selesai`. Semua pekerjaan foto be
 
 Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan Otomatis/Kustom oleh `Keahlian.kt`.
 
-**Dua bentuk rilis.** APK di GitHub memuat semuanya. Dengan `-Pphilook.toko=true`, `bahan/aset` pindah ke paket aset `:paket` karena batas 200 MB Play Store, dan `BuildConfig.TOKO` mematikan suara Edge. Keduanya diuji terpisah di CI.
+**Dua bentuk rilis.** APK di GitHub memuat semuanya. Dengan `-Pphilook.toko=true`, `bahan/aset` pindah ke paket aset `:paket` karena batas 200 MB Play Store, dan `BuildConfig.TOKO` mematikan suara Edge serta pembaruan aplikasi (izin pasang APK hanya ada di `app/src/github`). Keduanya diuji terpisah di CI.
 
 ## Yang mudah terlewat
 
@@ -88,6 +90,8 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 - `bahan/aset/model/otak.txt` berisi bobot yang urutannya harus sama dengan urutan ciri di `Cerdas.kt`.
 - Nomor huruf di `Abjad` bertambah saat pembaca kedua dimuat. Panggil `mesin.panaskan(true)` dulu kalau memakai nomor huruf tanpa membaca foto.
 - `bahan/aset/kamus` dibuat oleh `alat/data.mjs` dari `kamus.db` milik Jitendex ID, yang tidak ada di repo ini. Jangan disunting langsung.
+- Kalau susunan `bahan/aset/kamus` berubah sampai aplikasi lama tidak bisa membacanya, naikkan `FORMAT` di `Pembaruan.kt`. Aplikasi lama tetap membaca catatan dengan nomor lamanya.
+- Rilis `kamus` tidak boleh dihapus atau dijadikan rilis terbaru: aplikasi yang terpasang mengunduh dari sana, dan `versi.txt` diambil dari rilis terbaru.
 - Berkas di `unduhan/` tidak boleh dipindah atau dihapus: aplikasi yang sudah terpasang mengunduh dari alamat itu.
 - Kalau data yang keluar dari HP berubah, `PRIVASI.md` dan `toko/formulir.md` harus ikut diperiksa.
 
@@ -95,5 +99,6 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 
 - `Uji` jalan di tiap push ke `main`: uji `:inti`, aplikasi di emulator, dan versi Play Store di emulator. Tangkapan layar dan catatannya ada di artefak `layar` dan `layar-toko`.
 - Mengubah `alat/hp-asli.env` memicu uji di HP sungguhan (jatah gratis 5 HP sehari). Mengubah `alat/uji-berulang.sh` atau `uji-berulang.yml` menyalakan 12 emulator.
+- `Kamus baru` (`kamus.yml`) jalan tiap hari. Kalau ada rilis Jitendex JP-ID atau JLPT yang belum diterbitkan, datanya dirakit, diuji, dan diunggah ke rilis `kamus`. Butuh secret `KUNCI_WEB`, yaitu deploy key baca-saja untuk repo `jitendex-jp-id-web`. GitHub mematikan jadwal di repo publik yang 60 hari tanpa kegiatan; nyalakan lagi dari tab Actions.
 - Untuk rilis: naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, dan tulis ulang `CATATAN-RILIS.md` karena isinya menjadi catatan rilis di GitHub. Pemilik repo lalu menjalankan `Rilis` sendiri dari tab Actions.
-- `Rilis` menolak kalau versinya sudah terbit, `Uji` untuk commit yang sama belum lulus, atau tanda tangannya bukan kunci PhiLook.
+- `Rilis` menolak kalau versinya sudah terbit, `Uji` untuk commit yang sama belum lulus, atau tanda tangannya bukan kunci PhiLook. APK-nya membawa kamus terbaru dari rilis `kamus`, bukan selalu yang ada di repo.
