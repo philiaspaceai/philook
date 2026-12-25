@@ -23,7 +23,7 @@ Butuh Android 8 ke atas. Versi web kamusnya: [kamusjepang.id](https://kamusjepan
 | `meja/` | Server kecil untuk mencoba tampilan di komputer |
 | `bahan/aset/` | Data kamus yang sudah diolah, gambar kamus, dan model pembaca foto |
 | `unduhan/` | Cadangan model tambahan yang diunduh dari dalam aplikasi |
-| `alat/` | Skrip pembuat isi `bahan/aset`, data kamus baru, dan APK rilis |
+| `alat/` | Perakit data kamus dari rilis [Jitendex JP-ID](https://github.com/philiaspaceai/jitendex-jp-id) dan [JLPT](https://github.com/philiaspaceai/jidict-frequency-yomitan), dan skrip APK rilis |
 
 ## Cara membaca foto
 

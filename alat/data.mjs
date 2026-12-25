@@ -1,12 +1,12 @@
-// Menyusun bahan kamus PhiLook dari kamus.db milik Jitendex ID.
-//   WEB=<folder jitendex-jp-id-web> BUDOUX=<folder berisi node_modules/budoux> node alat/data.mjs <folder hasil>
+// Menyusun bahan kamus PhiLook dari kamus.db buatan alat/rakit.mjs.
+//   BUDOUX=<folder berisi node_modules/budoux> node alat/data.mjs <kamus.db> <folder hasil>
 // Hasil: halaman.bin, isi.bin, urut-*.bin, katamata.bin, info.json, dan banku/ (bahan zip Yomitan untuk mesin hoshidicts).
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {siapkan, titikPatah, patahBaca, romaji, rom} from './baris.mjs';
 
-const KE = process.argv[2]; mkdirSync(join(KE, 'banku'), {recursive: true});
-const S = siapkan(), d = S.d;
+const [DB, KE] = process.argv.slice(2); mkdirSync(join(KE, 'banku'), {recursive: true});
+const S = siapkan(DB), d = S.d;
 const hira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
 // Ejaan romaji yang longgar (toukyou = tokyo, koohii = kohi), supaya orang tidak harus hafal vokal panjang.
 const lentur = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/ou/g, 'o').replace(/([aiueo])\1+/g, '$1');

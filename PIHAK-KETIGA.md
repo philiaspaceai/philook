@@ -16,6 +16,7 @@
 | [CharSpot](https://huggingface.co/muscgab/manga-ocr-charspot) oleh muscgab | Pembaca balon manga (versi kecil bawaan, versi presisi lewat unduhan) | Apache 2.0 |
 | [NDL Koten OCR-Lite](https://github.com/ndl-lab/ndlkotenocr-lite) oleh National Diet Library Jepang, versi `ede4283` | Pembaca naskah kuno (lewat unduhan) | CC BY 4.0 |
 | [ONNX Runtime](https://onnxruntime.ai) | Menjalankan model | MIT |
+| [Yomitan](https://github.com/yomidevs/yomitan) © Yomitan Authors | Aturan konjugasi (saat membuat bahan) | GPLv3 |
 | [BudouX](https://github.com/google/budoux) | Batas baris bahasa Jepang (saat membuat bahan) | Apache 2.0 |
 | [OkHttp](https://square.github.io/okhttp/), [jsoup](https://jsoup.org), AndroidX | Jaringan dan komponen Android | Apache 2.0, MIT |
 | Zen Kaku Gothic New, Zen Old Mincho, Klee One, Yuji Boku, Onest | Huruf | SIL OFL 1.1 |

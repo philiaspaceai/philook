@@ -4,9 +4,10 @@ import {DatabaseSync} from 'node:sqlite';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-const WEB = process.env.WEB ?? '../jitendex-jp-id-web'; // folder data Jitendex ID (berisi data/kamus.db)
-const L = resolve(WEB, 'src/lib') + '/';
-const {mesin, cocokAturan} = await import(L + 'konjugasi.ts');
+import {LanguageTransformer} from './yomitan/language/language-transformer.js';
+import {japaneseTransforms} from './yomitan/language/ja/japanese-transforms.js';
+const mesin = new LanguageTransformer(); mesin.addDescriptor(japaneseTransforms);
+const cocokAturan = (syarat, aturan) => syarat === 0 || (syarat & mesin.getConditionFlagsFromPartsOfSpeech((aturan ?? '').split(' '))) !== 0;
 const {loadDefaultJapaneseParser} = createRequire(resolve(process.env.BUDOUX ?? '.', 'x.js'))('budoux');
 const budoux = loadDefaultJapaneseParser();
 
@@ -35,8 +36,8 @@ const EKOR = new Set(('オオトカゲ スズメダイ チョウチョウウオ 
 // Potongan yang tampak seperti kata padahal cuma akhiran, jadi tidak boleh berdiri di awal baris.
 const SEMU = new Set('レーション リング シップ ライク ネーション ティック スティック ティー マチック ティーン メンタル メトリック スタント ピューター ジュール トリック スティング ション チュール カリスト クリスト ホリック ソニック ロジカル メンタリズム キュレーション トラクト クリティカル メトリックス テックス リアリズム ミッション フォーメーション ラッピング プレゼンス'.split(' '));
 
-export function siapkan({lipat = -1, dari = 5} = {}) {
-    const d = new DatabaseSync(resolve(WEB, 'data/kamus.db'), {readOnly: true});
+export function siapkan(db, {lipat = -1, dari = 5} = {}) {
+    const d = new DatabaseSync(db, {readOnly: true});
     const baris = d.prepare('select kata, baca, kelas, jpdb, umum, (select group_concat(aturan, \' \') from entri where hal = halaman.id) aturan from halaman').all();
     const kata = new Map(), baca = new Map(), titik = new Map(), bacaan = new Map();
     for (const x of baris) {

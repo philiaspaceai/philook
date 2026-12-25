@@ -2,6 +2,11 @@ package id.kamusjepang.philook.inti
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.LongAdder
+import java.util.stream.IntStream
+import java.util.zip.Inflater
+import java.util.zip.InflaterInputStream
 
 class KamusTest {
     private val k = Bahan.kamus
@@ -39,6 +44,19 @@ class KamusTest {
         val h = k.tepat("食べる", "たべる")!!; val j = json(k.lengkap(h))
         assertTrue(j.contains("memakan") || j.contains("makan")); assertTrue(j.contains("\"entri\"")); assertTrue(k.tulisan("生").size > 2)
         assertNull(k.tepat("食べる", "ngawur"))
+    }
+
+    /** Catatan yang menyebut kamus referensi dibuang saat data dirakit, jadi tidak boleh ada yang lolos. */
+    @Test fun kamusReferensiTidakBocor() {
+        val isi = Paket(Bahan.berkas.buka("kamus/isi.bin")); val teks = "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\""
+        val catatan = Regex("\"(?:catatan|penjelasan)\":\\[(?:$teks,?)*+]|\"konsep\":$teks")
+        val nama = Regex("k(?:ou|ō|o)jien|(?:ou|ō|o)bunsha|sankoku|sanseid(?:ou|ō|o)|shinmeikai|daijisen|daijirin|広辞苑|旺文社|新明解|三省堂|大辞泉|大辞林", RegexOption.IGNORE_CASE)
+        val banyak = LongAdder(); val bocor = ConcurrentLinkedQueue<String>()
+        IntStream.range(0, isi.jumlah).parallel().forEach { i ->
+            val blok = InflaterInputStream((isi.bita(i) + 0).inputStream(), Inflater(true)).reader().readText()
+            for (m in catatan.findAll(blok)) { banyak.increment(); if (nama.containsMatchIn(m.value)) bocor += m.value }
+        }
+        println("$banyak catatan diperiksa"); assertTrue("$banyak", banyak.sum() > 10_000); assertTrue(bocor.take(5).joinToString("\n"), bocor.isEmpty())
     }
 
     @Test fun kecepatan() {

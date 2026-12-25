@@ -1,16 +1,17 @@
 #!/bin/bash
-# Rakit data kamus dari Jitendex ID, lalu bungkus menjadi pembaruan yang bisa diunduh aplikasi.
-#   alat/kamus-baru.sh <folder jitendex-jp-id-web> <folder berisi node_modules/budoux> <program impor> <folder hasil>
+# Rakit data kamus dari rilis Jitendex JP-ID dan JLPT terbaru, lalu bungkus menjadi pembaruan yang bisa diunduh aplikasi.
+#   alat/kamus-baru.sh <folder berisi node_modules/budoux> <program impor> <folder hasil>
 # Hasil: aset/ (pengganti isi bahan/aset), kamus-<format>-<edisi>.zip, dan catatannya kamus-<format>.txt yang dibaca aplikasi.
 set -euo pipefail
-akar=$(cd "$(dirname "$0")/.." && pwd); web=$(realpath "$1"); budoux=$(realpath "$2"); impor=$(realpath "$3"); mkdir -p "$4"; hasil=$(realpath "$4")
+akar=$(cd "$(dirname "$0")/.." && pwd); budoux=$(realpath "$1"); impor=$(realpath "$2"); mkdir -p "$3"; hasil=$(realpath "$3")
 format=$(sed -nE 's/.*const val FORMAT = ([0-9]+).*/\1/p' "$akar/inti/src/main/kotlin/id/kamusjepang/philook/inti/Pembaruan.kt")
 
 mkdir -p "$hasil/rakit" "$hasil/aset/kamus" "$hasil/aset/gambar"
-WEB="$web" BUDOUX="$budoux" node --no-warnings "$akar/alat/data.mjs" "$hasil/rakit"
+node --no-warnings "$akar/alat/rakit.mjs" "$hasil/rakit/kamus.db" "$hasil/aset/gambar"
+BUDOUX="$budoux" node --no-warnings "$akar/alat/data.mjs" "$hasil/rakit/kamus.db" "$hasil/rakit"
 (cd "$hasil/rakit/banku" && zip -q -r ../banku.zip .); "$impor" "$hasil/rakit/banku.zip" "$hasil/rakit/mesin"
 cp "$hasil/rakit"/*.bin "$hasil/rakit/info.json" "$hasil/rakit/mesin/philook"/{blobs.bin,hash.table,bloom.filter} "$hasil/aset/kamus/"
-cp "$hasil/rakit/mesin/philook/index.json" "$hasil/aset/kamus/mesin.json"; cp "$web"/public/gambar/* "$hasil/aset/gambar/"
+cp "$hasil/rakit/mesin/philook/index.json" "$hasil/aset/kamus/mesin.json"
 
 # Data yang tiba-tiba menyusut hampir pasti rusak.
 isi() { jq -r ".$2" "$1/kamus/info.json"; }

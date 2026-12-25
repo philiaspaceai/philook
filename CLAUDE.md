@@ -89,7 +89,9 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 - Kamus dan model dipetakan ke memori langsung dari dalam APK. Jenis berkas baru di `bahan/aset` harus masuk `noCompress` di `app/build.gradle.kts`, kalau tidak `openFd` gagal di HP.
 - `bahan/aset/model/otak.txt` berisi bobot yang urutannya harus sama dengan urutan ciri di `Cerdas.kt`.
 - Nomor huruf di `Abjad` bertambah saat pembaca kedua dimuat. Panggil `mesin.panaskan(true)` dulu kalau memakai nomor huruf tanpa membaca foto.
-- `bahan/aset/kamus` dibuat oleh `alat/data.mjs` dari `kamus.db` milik Jitendex ID, yang tidak ada di repo ini. Jangan disunting langsung.
+- Repo ini berdiri sendiri. Jangan mengambil kode, data, atau kunci dari repo Philia Space lain. Yang dipakai dari luar hanya rilis publik `jitendex-jp-id` dan `jidict-frequency-yomitan`, dicari lewat `index.json` masing-masing seperti di Yomitan.
+- `bahan/aset/kamus` dan `bahan/aset/gambar` dibuat oleh `alat/kamus-baru.sh`: `rakit.mjs` mengunduh kedua rilis itu dan merakit `kamus.db`, lalu `data.mjs` mengubahnya menjadi berkas untuk aplikasi. Jangan disunting langsung. Nada dan kekerapan tidak ada di rilisnya, jadi disimpan di `alat/sumber`.
+- Bentuk isi entri di `isi.bin` ditulis `alat/ringkas-isi.mjs` dan dibaca `tampilan/web`. Catatan yang menyebut kamus referensi (Koujien, Shinmeikai, dan lainnya) sengaja dibuang di sana dan tidak boleh bocor; ada ujinya di `KamusTest`.
 - Kalau susunan `bahan/aset/kamus` berubah sampai aplikasi lama tidak bisa membacanya, naikkan `FORMAT` di `Pembaruan.kt`. Aplikasi lama tetap membaca catatan dengan nomor lamanya.
 - Rilis `kamus` tidak boleh dihapus atau dijadikan rilis terbaru: aplikasi yang terpasang mengunduh dari sana, dan `versi.txt` diambil dari rilis terbaru.
 - Berkas di `unduhan/` tidak boleh dipindah atau dihapus: aplikasi yang sudah terpasang mengunduh dari alamat itu.
@@ -99,6 +101,6 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 
 - `Uji` jalan di tiap push ke `main`: uji `:inti`, aplikasi di emulator, dan versi Play Store di emulator. Tangkapan layar dan catatannya ada di artefak `layar` dan `layar-toko`.
 - Mengubah `alat/hp-asli.env` memicu uji di HP sungguhan (jatah gratis 5 HP sehari). Mengubah `alat/uji-berulang.sh` atau `uji-berulang.yml` menyalakan 12 emulator.
-- `Kamus baru` (`kamus.yml`) jalan tiap hari. Kalau ada rilis Jitendex JP-ID atau JLPT yang belum diterbitkan, datanya dirakit, diuji, dan diunggah ke rilis `kamus`. Butuh secret `KUNCI_WEB`, yaitu deploy key baca-saja untuk repo `jitendex-jp-id-web`. GitHub mematikan jadwal di repo publik yang 60 hari tanpa kegiatan; nyalakan lagi dari tab Actions.
+- `Kamus baru` (`kamus.yml`) jalan tiap hari. Kalau ada rilis Jitendex JP-ID atau JLPT yang belum diterbitkan, datanya dirakit, diuji, dan diunggah ke rilis `kamus`. Tidak butuh kunci. GitHub mematikan jadwal di repo publik yang 60 hari tanpa kegiatan; nyalakan lagi dari tab Actions.
 - Untuk rilis: naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, dan tulis ulang `CATATAN-RILIS.md` karena isinya menjadi catatan rilis di GitHub. Pemilik repo lalu menjalankan `Rilis` sendiri dari tab Actions.
 - `Rilis` menolak kalau versinya sudah terbit, `Uji` untuk commit yang sama belum lulus, atau tanda tangannya bukan kunci PhiLook. APK-nya membawa kamus terbaru dari rilis `kamus`, bukan selalu yang ada di repo.
