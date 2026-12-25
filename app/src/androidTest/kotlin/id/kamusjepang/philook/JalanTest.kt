@@ -78,6 +78,11 @@ class JalanTest {
             js(s, "hidup()"); Thread.sleep(1500); js(s, "document.querySelector('#contoh').click()"); tunggu(s, "P.id && P.kata.length", 240); tunggu(s, "P.selesai", 240); Thread.sleep(1200); potret("10-foto-contoh")
             val kata = js(s, "P.kata.map(x=>x.s).join(' ')"); println("PHILOOK contoh $kata"); for (k in listOf("焼き鳥", "唐揚げ", "味噌汁", "餃子", "480 yen")) assertTrue("$k tidak terbaca: $kata", k in kata || js(s, "P.kata.some(x=>x.lb==='$k')") == "true")
             js(s, "terbangKe(P.kata.findIndex(x=>x.s==='焼き鳥'))"); Thread.sleep(1500); potret("11-lensa-foto")
+            // Lensanya harus tetap bisa digeser dengan jari setelah keluar-masuk Lengkapnya dan Betulkan.
+            geserLensa(s, "awal"); for ((x, layar) in listOf("buka" to "!halKata.hidden", "betulkan" to "layar==='cari'")) {
+                js(s, "terbangKe(P.kata.findIndex(x=>x.s==='焼き鳥'))"); tunggu(s, "P.aktif>=0"); Thread.sleep(900); js(s, "document.querySelector('#baki [data-x=$x]').click()"); tunggu(s, layar); Thread.sleep(900); alat.pressBack(); tunggu(s, "halKata.hidden && layar==='foto' && document.querySelector('#cari').hidden"); Thread.sleep(900); geserLensa(s, x)
+            }
+            js(s, "terbangKe(P.kata.findIndex(x=>x.s==='焼き鳥'))"); Thread.sleep(900)
             // Tombol Manga: papan menu bukan manga, jadi awalnya mati. Setelah dibalik dua kali, hasilnya harus kembali seperti semula.
             assertEquals("true", js(s, "!bManga.hidden && !P.manga")); for (nyala in listOf(true, false)) { js(s, "bManga.click()"); tunggu(s, "P.selesai && P.manga===$nyala", 120); Thread.sleep(600); potret(if (nyala) "14-manga" else "15-bukan-manga") }
             assertEquals(kata, js(s, "P.kata.map(x=>x.s).join(' ')"))
@@ -102,6 +107,14 @@ class JalanTest {
             } else println("PHILOOK model tambahan dilewati: " + js(s, "document.querySelector('#pesan').textContent"))
             js(s, "document.querySelector('[data-mode=otomatis]').click()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')")
         }
+    }
+
+    /** Tarik lensa dengan sentuhan sungguhan, dan pastikan ia ikut pindah. */
+    private fun geserLensa(s: ActivityScenario<MainActivity>, kapan: String) {
+        fun angka(k: String) = js(s, k).toDouble()
+        val d = angka("devicePixelRatio"); val x = angka("L.x"); val y = angka("L.y")
+        alat.swipe((x * d).toInt(), ((y + 40) * d).toInt(), ((x + 120) * d).toInt(), ((y + 130) * d).toInt(), 25); Thread.sleep(900)
+        val pindah = Math.hypot(angka("L.x") - x, angka("L.y") - y); println("PHILOOK lensa digeser ($kapan) ${pindah.toInt()}"); assertTrue("lensa tidak ikut jari setelah $kapan: $pindah", pindah > 60)
     }
 
     @Test fun teksDibagikan() {

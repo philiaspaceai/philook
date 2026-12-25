@@ -9,14 +9,14 @@ function kenal(n) {
   layar = 'kenal'; const s = kenalEl; if (s.hidden) buka(s, W / 2, H / 2);
   if (n === 1) {
     s.classList.remove('kanan'); $('#papan').innerHTML = '';
-    isiKenal.innerHTML = `<img src="${maskot('sambut')}" alt="Maskot Philia Space menyambut"><div class="ucap"><h1>Hai! Ini lensamu.</h1><p>Taruh di atas tulisan Jepang, artinya langsung kelihatan di dalam kaca.</p><div><button class="lewat" data-n="0">Lewati</button><button class="pil" data-n="2">Coba lensanya</button></div></div>`;
-    pasang(null); L.aktif = null; tulis(''); lup.classList.remove('dok'); lup.classList.add('kosong'); L.mode = 'diam'; L.kunci = true; const g = $('img', isiKenal);
+    isiKenal.innerHTML = `<img src="${maskot('sambut')}" alt="Maskot Philia Space menyambut"><div class="ucap"><h1>Hai! Ini lensamu.</h1><p>Taruh di atas tulisan Jepang, artinya langsung muncul.</p><div><button class="lewat" data-n="0">Lewati</button><button class="pil" data-n="2">Coba lensanya</button></div></div>`;
+    pasang(null); jadi('diam'); L.aktif = null; L.kunci = true; const g = $('img', isiKenal);
     const taruhLensa = () => { if (layar !== 'kenal' || !g.isConnected) return; const r = g.getBoundingClientRect(), k = hp.getBoundingClientRect(), sk = r.height / (H * .55) * H / 1250, d = 205 * sk; L.miring = -13; L.ts = sk; L.tx = r.left - k.left + r.width * TANGAN.x - d * .225; L.ty = r.top - k.top + r.height * TANGAN.y - d * .974; gerak(); };
     if (g.complete && g.naturalWidth) taruhLensa(); else g.onload = taruhLensa;
   } else if (n === 2) {
     s.classList.add('kanan'); $('#papan').innerHTML = PAPAN; isiKenal.innerHTML = '<div class="ucap"><h1>Geser lensa ke papan itu</h1><p>Pegang gagangnya, terus tarik.</p><div><button class="lewat" data-n="0">Lewati</button></div></div>';
     L.aktif = undefined; L.kunci = true; pasang($('#papan')); terbang(W * .84, H * .27); L.ts = .8;
-    L.saatKena = () => { tulis('sedang buka', 1); $('.ucap', isiKenal).innerHTML = `<h1>Nah, kedainya buka!</h1><p><span lang="ja">${EIGYO.k}</span> dibaca <span lang="ja">${EIGYO.b}</span>, artinya ${EIGYO.a}.</p><div><button class="pil" data-n="3">Lanjut</button></div>`; };
+    L.saatKena = () => { $('.ucap', isiKenal).innerHTML = `<h1>Nah, kedainya buka!</h1><p><span lang="ja">${EIGYO.k}</span> dibaca <span lang="ja">${EIGYO.b}</span>, artinya ${EIGYO.a}.</p><div><button class="pil" data-n="3">Lanjut</button></div>`; };
   } else { setel('kenal', 1); L.kunci = false; tutup(s); if (n === 3) { bukaCari('neko'); kotakCari.select(); } else pulang(); }
   bilah();
 }

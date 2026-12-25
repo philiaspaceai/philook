@@ -38,7 +38,7 @@ hasil.onclick = (e) => {
 $('#fcari').onsubmit = (e) => { e.preventDefault(); clearTimeout(jamCari); tampil().then(() => $('.utama,.kalimat button', hasil)?.click()); };
 function tutupCari() {
   kotakCari.blur(); ukur(); tutup($('#cari'), W / 2, H - 92); nomorCari++;
-  if (dariFoto && P.id) { dariFoto = false; layar = 'foto'; L.z = 2; lup.classList.remove('dok'); pasang(bidang); L.aktif = undefined; if (P.kata[P.aktif]) terbangKe(P.aktif); else terbang(W / 2, H * .4); bilah(); } else pulang();
+  if (dariFoto && P.id) { dariFoto = false; layar = 'foto'; L.z = 2; pasang(bidang); L.aktif = undefined; if (P.kata[P.aktif]) terbangKe(P.aktif); else terbang(W / 2, H * .4); bilah(); } else pulang();
 }
 $('#c-tutup').onclick = tutupCari;
 saat('teks', ({ teks }) => { if (layar === 'kenal') lewatiKenal(); if (!$('#kata').hidden) tutupSemuaKata(); $('#dalam').hidden = true; bukaCari(teks); });

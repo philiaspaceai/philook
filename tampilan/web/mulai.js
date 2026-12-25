@@ -31,7 +31,7 @@ addEventListener('resize', () => {
   // Halaman bisa jalan sebelum Android memberi ukuran layarnya.
   while (ukur(), W < 50 || H < 50) await new Promise((r) => setTimeout(r, 16));
   beranda(); L.z = Z;
-  L.kunci = false; lup.classList.add('kosong'); lup.style.visibility = 'visible'; diTempatPhi();
+  L.kunci = false; lup.style.visibility = 'visible'; diTempatPhi();
   document.fonts.addEventListener('loadingdone', () => { pas(); if (layar === 'beranda') pasang(poster); }); await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]);
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     const hilang = new Promise((r) => { saat('pembuka-hilang', r); setTimeout(r, 2000); }); await tanya('hp/siap'); if (diHp) await hilang; // layar pembukanya memudar dulu

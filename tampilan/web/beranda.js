@@ -24,7 +24,6 @@ function rumus() {
       : bag.map((b, i) => `<span ${dapat.has(i) ? '' : 'style="opacity:.45"'}>${i ? '+ ' : ''}${dapat.has(i) ? aman(b[1]) : '?'}</span>`).join('');
 }
 const temukan = (i) => { if (!dapat.has(i)) { dapat.add(i); rumus(); if (dapat.size === KATA[ke].bag.length) getar([12, 40, 22]); } };
-const kenaBeranda = (g) => { tulis(KATA[ke].bag[g][1], 1); temukan(g); };
 
 const ganti = (i) => {
   ke = (i + KATA.length) % KATA.length; beranda();
@@ -39,5 +38,5 @@ $('#beranda').addEventListener('pointerup', (e) => {
   else if (Math.hypot(d, v) < 8 && e.target.closest('.raksasa')) bukaKata(KATA[ke].e, ...titik(e));
 });
 
-const pulang = () => { layar = 'beranda'; L.saatKena = kenaBeranda; L.kunci = false; L.z = Z; pasang(poster); mode('dok'); bilah(); };
+const pulang = () => { layar = 'beranda'; L.saatKena = temukan; L.kunci = false; L.z = Z; pasang(poster); mode('dok'); bilah(); };
 $('#merek').onclick = (e) => bukaTentang(...titik(e));

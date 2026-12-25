@@ -67,14 +67,14 @@ saat('foto-siap', ({ i, w, h }) => {
   document.documentElement.classList.remove('tembus'); $('#bidik').hidden = $('#izin').hidden = true; tanya('hp/kamera', { on: 0 });
   bidang.style.width = w + 'px'; bidang.style.height = h + 'px'; const g = $('#gambar'); g.src = P.url; P.img = g; tanda.setAttribute('viewBox', `0 0 ${w} ${h}`); tanda.innerHTML = '';
   adegan.hidden = false; adegan.classList.add('membaca'); aturFoto(); L.z = 2; L.disentuh = false; L.aktif = undefined; pasang(bidang); baki();
-  L.x = W * .8; L.y = -160; L.s = 1; L.mode = 'sembunyi'; lup.classList.add('kosong'); lup.classList.remove('dok'); tulis(''); tanya('baca', { i });
+  jadi('sembunyi'); L.x = W * .8; L.y = -160; L.s = 1; tanya('baca', { i });
 });
 saat('foto-gagal', ({ i, sebab }) => { if (i !== P.id) return; console.error(sebab); P.selesai = true; P.ulang = false; adegan.classList.remove('membaca'); lup.classList.remove('baca'); pesan('Fotonya gagal dibaca. Coba foto lagi, ya.'); baki(); });
 
 // Tombol Manga: menyala sendiri kalau fotonya dikenali sebagai halaman manga, dan bisa dibalik kalau tebakannya salah.
 bManga.onclick = () => {
   if (!P.id || !P.selesai) return; getar(12); P.manga = !P.manga; P.selesai = false; P.ulang = true; P.maju = .5; P.aktif = -1; L.aktif = undefined; clearTimeout(P.tunggu?.jam); P.tunggu = null;
-  bManga.setAttribute('aria-pressed', P.manga); adegan.classList.add('membaca'); $('.on', tanda)?.classList.remove('on'); tulis(''); lup.classList.add('kosong', 'baca'); baki(); tanya('manga', { i: P.id, on: P.manga ? 1 : 0 });
+  bManga.setAttribute('aria-pressed', P.manga); adegan.classList.add('membaca'); $('.on', tanda)?.classList.remove('on'); sorot(); lup.classList.add('baca'); baki(); tanya('manga', { i: P.id, on: P.manga ? 1 : 0 });
 };
 
 const tengah = (q) => [(q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4];
@@ -92,7 +92,7 @@ saat('foto-kata', ({ i, kata, maju, selesai, bagian, manga }) => {
   if (pilih) { const j = P.kata.findIndex((x) => jati(x) === jati(pilih)); if (j < 0) baki(); else if (L.mode !== 'diam') { P.aktif = j; baki(); } }
   if (!L.disentuh && L.mode === 'sembunyi' && kata.some((x) => !x.kc)) terbangKe(paling()); else gerak();
   if (P.aktif < 0 && !pilih) baki();
-  if (bagian) { P.usai = [L.x, L.y]; setTimeout(() => { if (P.id === i && P.aktif < 0) { tulis(''); baki('kosong'); } }, 60); }
+  if (bagian) { P.usai = [L.x, L.y]; setTimeout(() => { if (P.id === i && P.aktif < 0) baki('kosong'); }, 60); }
 });
 // Garis tanda sedikit di luar hurufnya.
 const lebarkan = (q, d) => { const [cx, cy] = tengah(q); return [0, 1, 2, 3].map((i) => { const x = q[i * 2], y = q[i * 2 + 1], r = Math.hypot(x - cx, y - cy) || 1; return `${(x + (x - cx) / r * d).toFixed(1)} ${(y + (y - cy) / r * d).toFixed(1)}`; }); };
@@ -123,11 +123,13 @@ function diTitik(sx, sy, longgar = 9) {
   P.kata.forEach((k, j) => { for (const q of k.q) { const d = jarakKotak(q, x, y); if (d > maks) continue; const [a, b] = tengah(q), v = d * 1e4 + Math.hypot(a - x, b - y) + (k.kc ? 1 : 0); if (v < nilai) { nilai = v; best = j; } } });
   return best;
 }
+// Kacanya bening: hanya kata yang sedang dibahas kartu di bawah yang diberi garis tipis.
+function sorot() { const s = $('#sorot'), k = P.kata[P.aktif]; if (s) s.innerHTML = k ? k.q.map((q) => `<path stroke-width="${2.5 / P.s / L.z}" d="M${lebarkan(q, 3 / P.s).join(' ')}z"/>`).join('') : ''; }
 function kenaFoto() {
   if (!P.id) return; const j = diTitik(L.x, L.y);
   if (j !== L.aktif) {
-    L.aktif = P.aktif = j; lup.classList.toggle('kosong', j < 0); $('.on', tanda)?.classList.remove('on');
-    if (j >= 0) { getar(9); $(`[data-j="${j}"]`, tanda)?.classList.add('on'); tulis(P.kata[j].lb || singkat(P.kata[j].e), 1); baki(); } else tulis('');
+    L.aktif = P.aktif = j; $('.on', tanda)?.classList.remove('on'); sorot();
+    if (j >= 0) { getar(9); $(`[data-j="${j}"]`, tanda)?.classList.add('on'); baki(); }
   }
   if (j >= 0 || !P.selesai) { clearTimeout(P.tunggu?.jam); P.tunggu = null; return; }
   if (P.tunggu && Math.hypot(P.tunggu.x - L.x, P.tunggu.y - L.y) < 12) return;

@@ -36,8 +36,10 @@ h1,h2,h3,p{margin:0}
 .putaran{fill:none;stroke:var(--kaca);stroke-width:7;stroke-linecap:round;stroke-dasharray:110 481;opacity:0;transition:opacity .2s}#lup.baca .putaran{opacity:1;animation:putar .8s linear infinite}@keyframes putar{to{transform:rotate(360deg)}}
 #kaca{position:absolute;left:-84px;top:-84px;width:168px;height:168px;border-radius:50%;overflow:hidden;background:var(--kaca);transform:translateZ(0)}
 #putar{position:absolute;inset:0}#klon{position:absolute;left:84px;top:84px;width:0;height:0;transform-origin:0 0;will-change:transform}
-#warna{position:absolute;inset:0;background:var(--kaca);opacity:.94;transition:opacity .16s}#lup.kosong #warna{opacity:0}#lup.dok #warna{opacity:1}
-#label{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:14px;font:800 30px/1.02 Onest;letter-spacing:-.03em;color:#1d0b02}#label.pop{animation:pop .3s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:scale(.55)}}
+/* Kuning dan tulisannya hanya untuk lensa sebagai tombol Cari. Saat dipakai, kacanya bening. */
+#warna,#label{position:absolute;inset:0;opacity:0;transition:opacity .16s}#warna{background:var(--kaca)}#lup.dok :is(#warna,#label){opacity:1}#lup.foto:not(.dok) #kaca{background:#1d0b02}
+#label{display:grid;place-content:center;font:800 46px/1.02 Onest;letter-spacing:-.03em;color:#1d0b02}
+#klon img,#sorot{position:absolute;inset:0;width:100%;height:100%;display:block}#sorot{overflow:visible}#sorot path{fill:none;stroke:#ff7a2f;stroke-linejoin:round}
 .tepi{fill:none;stroke:#fff;stroke-width:3;opacity:.85}.sinar{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;opacity:.9}
 /* foto. Saat kamera hidup, halaman dibuat tembus pandang supaya gambar kamera di belakangnya kelihatan. */
 #foto{background:#1d0b02;color:#fff;touch-action:none}
@@ -59,7 +61,7 @@ h1,h2,h3,p{margin:0}
 .cuplik{border-radius:12px;box-shadow:0 0 0 3px #fff;background:#fff;flex:none;display:block}.maju{flex:1 1 100%;height:8px;border-radius:4px;background:rgba(29,11,2,.14);overflow:hidden}.maju i{display:block;height:100%;border-radius:4px;background:#ff7a2f;transition:width .4s}
 #izin{position:absolute;inset:0;background:var(--kaca);color:#1d0b02;overflow:hidden}#izin img{position:absolute;left:50%;translate:-50% 0;top:calc(var(--ta) + 3cqh);height:62cqh;width:auto}#izin .ucap,#raya .ucap{position:absolute;inset:auto 0 0}.tumpuk-tombol{flex-wrap:wrap}.ucap .pil.garis{background:none;color:#fff}
 /* cari */
-#cari.atas{z-index:24}#cari.atas~#lup{z-index:25}
+#cari.atas{z-index:24}#cari.atas:not([hidden])~#lup{z-index:25}
 #cari{background:var(--kaca);color:#1d0b02;--ink:#1d0b02;--bg:#ffe14d;display:flex;flex-direction:column;z-index:10}
 #hasil{flex:1;overflow-y:auto;padding:calc(22px + var(--ta)) 20px 10px;display:flex;flex-direction:column;overscroll-behavior:contain}
 .utama{display:block;text-align:left;width:100%;animation:muncul .28s cubic-bezier(.2,1.3,.4,1)}.utama b{display:block;font:var(--hb) 1em/1.05 var(--hk);white-space:nowrap}.utama i{font:500 17px Zen,Onest;display:block;margin-top:6px;overflow-wrap:anywhere}.utama i+i{margin-top:2px}.utama i[data-pas]{white-space:nowrap}.utama>span{display:block;font-weight:800;font-size:27px;line-height:1.14;letter-spacing:-.025em;margin-top:8px;text-wrap:balance;overflow-wrap:anywhere}.utama em{display:inline-block;font:700 14px/1.3 Onest,Zen;margin-top:12px;padding:6px 12px;border-radius:16px;background:#1d0b02;color:#ffe14d}

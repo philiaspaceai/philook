@@ -9,26 +9,20 @@ const pos = {
   diam: () => [L.tx, L.ty, 1],
 };
 
-function mode(m) {
-  L.mode = m; L.miring = 0; lup.classList.toggle('dok', m === 'dok' || m === 'ikon'); lup.classList.remove('baca');
-  [L.tx, L.ty, L.ts] = pos[m]();
-  if (m === 'dok' || m === 'ikon') { L.aktif = null; tulis(m === 'dok' ? 'Cari' : ''); }
+// Semua sifat lensa yang bergantung pada tempatnya diatur di sini, jadi tidak ada yang tertinggal saat pindah layar.
+function jadi(m) {
+  const tombol = m === 'dok' || m === 'ikon'; L.mode = m; L.miring = 0; lup.classList.toggle('dok', tombol); if (tombol) label.textContent = m === 'dok' ? 'Cari' : '';
   lup.style.pointerEvents = m === 'ikon' ? 'none' : ''; lup.setAttribute('aria-hidden', m === 'sembunyi'); lup.tabIndex = m === 'dok' ? 0 : -1;
-  gerak();
 }
-
-function tulis(t, pop) {
-  label.textContent = t; const p = Math.max(1, ...t.split(/[\s-]/).map((x) => x.length));
-  // Lensa yang terpotong tepi layar: tulisannya digeser ke bagian kaca yang masih kelihatan.
-  const kiri = L.mode === 'diam' ? Math.max(0, 80 - L.tx) : 0, kanan = L.mode === 'diam' ? Math.max(0, 80 - (W - L.tx)) : 0, sempit = (140 - kiri - kanan) / 140, atas = L.mode === 'diam' ? Math.max(0, 80 + TA - L.ty) : 0;
-  label.style.padding = `${14 + atas}px ${14 + kanan}px 14px ${14 + kiri}px`; label.style.fontSize = t === 'Cari' ? '46px' : Math.max(14, Math.min(38, 225 / p, t.length > 16 ? 25 : 38) * sempit) + 'px';
-  if (pop && !tenang) { label.classList.remove('pop'); void label.offsetWidth; label.classList.add('pop'); }
+function mode(m) {
+  jadi(m); lup.classList.remove('baca'); [L.tx, L.ty, L.ts] = pos[m](); if (m === 'dok' || m === 'ikon') L.aktif = null;
+  gerak();
 }
 
 // Isi kaca: salinan yang diperbesar dari apa pun yang ada di bawah lensa.
 function pasang(el) {
-  L.sumber = el; klon.innerHTML = ''; if (!el) return;
-  if (el === bidang) { klon.append(P.salin = Object.assign(new Image(), { src: P.url, draggable: false })); aturFoto(); return; }
+  L.sumber = el; klon.innerHTML = ''; lup.classList.toggle('foto', el === bidang); if (!el) return;
+  if (el === bidang) { klon.innerHTML = `<div><img src="${P.url}" alt="" draggable="false"><svg id="sorot" viewBox="0 0 ${P.w} ${P.h}"></svg></div>`; P.salin = klon.firstChild; aturFoto(); sorot(); return; }
   const c = el.cloneNode(true); c.removeAttribute('id');
   c.style.cssText = `position:absolute;inset:auto;left:0;top:0;width:${W}px;height:${H}px;animation:none;overflow:hidden;background:${el.id === 'poster' ? 'var(--bg)' : 'none'}`;
   klon.append(c);
@@ -43,8 +37,7 @@ function kena() {
     if (x > r.left - p && x < r.right + p && y > r.top - p && y < r.bottom + p) { const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2); if (d < jr) { jr = d; ter = w; } }
   }
   const kini = ter ? ter.dataset.g : null; if (kini === L.aktif) return;
-  L.aktif = kini; lup.classList.toggle('kosong', !ter);
-  if (ter) { getar(9); L.saatKena?.(+kini); } else tulis('');
+  L.aktif = kini; if (ter) { getar(9); L.saatKena?.(+kini); }
 }
 
 let akhir = 0;
@@ -66,7 +59,8 @@ function tik(t) {
 
 let mulaiTarik = null;
 lup.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); if (mulaiTarik) return; const [x, y] = titik(e);
+  // Sentuhan utama yang baru berarti jari sebelumnya sudah lepas, walaupun HP-nya tidak sempat memberi tahu.
+  e.preventDefault(); if (mulaiTarik && !e.isPrimary) return; const [x, y] = titik(e);
   mulaiTarik = { x: e.clientX, y: e.clientY, id: e.pointerId, geser: false, dok: L.mode === 'dok', ox: L.x - x, oy: L.y - y }; lup.setPointerCapture(e.pointerId);
 });
 lup.addEventListener('pointermove', (e) => {
@@ -74,7 +68,7 @@ lup.addEventListener('pointermove', (e) => {
   if (!m.geser && Math.hypot(e.clientX - m.x, e.clientY - m.y) < 7) return;
   if (!m.geser) {
     m.geser = true; L.tarik = true; L.kunci = false; L.disentuh = true;
-    if (L.mode === 'dok') { L.mode = 'diam'; L.aktif = undefined; lup.classList.remove('dok'); lup.classList.add('kosong'); }
+    if (L.mode === 'dok') { jadi('diam'); L.aktif = undefined; }
   }
   // Lensa selalu di atas jari, jadi tulisannya tidak tertutup tangan.
   const [x, y] = titik(e), oy = m.dok ? -JARI : Math.min(m.oy, -70), ox = m.dok ? 0 : m.ox;
@@ -87,4 +81,4 @@ const lepasTarik = (e) => {
 };
 lup.addEventListener('pointerup', lepasTarik); lup.addEventListener('pointercancel', lepasTarik);
 lup.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && L.mode === 'dok') { e.preventDefault(); bukaCari(); } });
-const terbang = (x, y) => { L.miring = 0; L.mode = 'diam'; lup.classList.remove('dok'); L.tx = x; L.ty = y; L.ts = 1; gerak(); };
+const terbang = (x, y) => { jadi('diam'); L.tx = x; L.ty = y; L.ts = 1; gerak(); };

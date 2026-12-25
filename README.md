@@ -1,6 +1,6 @@
 # PhiLook
 
-Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://philiaspace.my.id/). Satu lensa untuk semuanya: arahkan ke tulisan Jepang, artinya muncul di dalam kaca.
+Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://philiaspace.my.id/). Satu lensa untuk semuanya: arahkan ke tulisan Jepang, tulisannya diperbesar dan artinya langsung muncul.
 
 - 296 ribu kata, dicari dengan kanji, kana, romaji, bentuk konjugasi, atau satu kalimat utuh.
 - Foto menu, papan, atau buku, lalu sentuh katanya. Bagian yang terlewat dibaca ulang begitu lensa diam di atasnya.
