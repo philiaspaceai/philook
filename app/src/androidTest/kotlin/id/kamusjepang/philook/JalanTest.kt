@@ -141,8 +141,8 @@ class JalanTest {
     /** Pilihan Kustom di layar Tentang, sampai mengunduh model sungguhan. Kalau servernya sedang tidak bisa dihubungi, bagian itu dilewati. */
     @Test fun pembacaKustom() {
         ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
-            tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();bukaTentang()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')"); assertEquals("0", js(s, "document.querySelectorAll('.ahli li').length"))
-            js(s, "document.querySelector('[data-mode=kustom]').click()"); tunggu(s, "document.querySelectorAll('.ahli li').length===6"); js(s, "document.querySelector('#pembaca').scrollIntoView()"); Thread.sleep(700); potret("16-kustom")
+            tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();bukaTentang()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')"); assertEquals("0", js(s, "document.querySelectorAll('#pembaca .ahli li').length"))
+            js(s, "document.querySelector('[data-mode=kustom]').click()"); tunggu(s, "document.querySelectorAll('#pembaca .ahli li').length===6"); js(s, "document.querySelector('#pembaca').scrollIntoView()"); Thread.sleep(700); potret("16-kustom")
             js(s, "document.querySelector('[data-pakai=teliti]').click()"); tunggu(s, "document.querySelector('[data-pakai=teliti][aria-checked=false]')"); js(s, "document.querySelector('[data-pakai=teliti]').click()"); tunggu(s, "document.querySelector('[data-pakai=teliti][aria-checked=true]')")
             js(s, "document.querySelector('[data-unduh=kuno]').click()"); val batas = SystemClock.elapsedRealtime() + 120_000; tunggu(s, "'kuno' in turun")
             while (js(s, "!document.querySelector('[data-pakai=kuno]')") == "true" && js(s, "'kuno' in turun") == "true" && SystemClock.elapsedRealtime() < batas) Thread.sleep(300); Thread.sleep(700)
