@@ -50,7 +50,7 @@ class JalanTest {
     /** Tiap uji mulai seperti baru dipasang. */
     @Before fun kosongkan() {
         for (k in listOf("kenal", "pertama", "riwayat", "pembaca", "keahlian", "nanti-kamus", "nanti-aplikasi")) paket.inti.jawab("setel", mapOf("k" to k))
-        for (k in listOf("食べる" to "たべる", "猫" to "ねこ")) paket.inti.jawab("koleksi", mapOf("aksi" to "lepas", "k" to k.first, "b" to k.second))
+        for (k in listOf("食べる" to "たべる", "猫" to "ねこ", "唐揚げ" to "からあげ")) paket.inti.jawab("koleksi", mapOf("aksi" to "lepas", "k" to k.first, "b" to k.second))
         // Pengecekan hariannya tidak boleh menghubungi server sungguhan di tengah uji.
         paket.inti.jawab("setel", mapOf("k" to "cek-baru", "v" to System.currentTimeMillis().toString()))
     }
@@ -188,6 +188,21 @@ class JalanTest {
                 js(s, "tutupFoto();bukaTentang()"); tunggu(s, "document.querySelector('[data-hapus=kuno]')"); js(s, "document.querySelector('[data-hapus=kuno]').click()"); tunggu(s, "document.querySelector('[data-unduh=kuno]')")
             } else println("PHILOOK model tambahan dilewati: " + js(s, "document.querySelector('#pesan').textContent"))
             js(s, "document.querySelector('[data-mode=otomatis]').click()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')")
+        }
+    }
+
+    /** Perkenalan dari sapaan sampai rangkuman, dikerjakan seperti pengguna baru. Tidak boleh butuh izin kamera. */
+    @Test fun perkenalan() {
+        perluTampilan()
+        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
+            fun tekan(pilih: String, sampai: String) { js(s, "document.querySelector('$pilih').click()"); tunggu(s, sampai); Thread.sleep(900) }
+            tunggu(s, "typeof layar!=='undefined' && layar==='kenal' && dimulai", 60); Thread.sleep(1500); tekan("#k-isi .pil", "tur.n===1"); potret("30-potret")
+            tekan("#rana", "tur.n===2 && P.kata.length"); Thread.sleep(700); potret("31-lensa"); geserLensa(s, "perkenalan"); potret("32-kena")
+            tekan("#baki [data-x=buka]", "tur.n===3 && !halKata.hidden"); tekan(".simpan", "document.querySelector('.simpan').dataset.t==='4'"); potret("33-simpan"); assertEquals(1, paket.inti.simpanan.koleksi().size)
+            // Tombol kembali HP mundur satu langkah, dan kata yang sudah disimpan tidak terlepas lagi.
+            alat.pressBack(); tunggu(s, "tur.n===2 && halKata.hidden"); Thread.sleep(600); tekan("#baki [data-x=buka]", "tur.n===3 && document.querySelector('.simpan').dataset.t==='4'"); tekan(".simpan", "tur.n===4")
+            tekan("#t-saran .pil", "!document.querySelector('#t-lanjut').hidden"); potret("34-cari"); tekan("#t-lanjut", "tur.n===0 && layar==='kenal'"); potret("35-siap"); tekan("[data-t=beranda]", "layar==='beranda' && !tipEl.hidden"); potret("36-beranda")
+            assertEquals("\"2\"", js(s, "setelan.kenal")); assertEquals(1, paket.inti.simpanan.koleksi().size)
         }
     }
 

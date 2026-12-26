@@ -19,17 +19,15 @@ const setelan = {};
 const setel = (k, v) => { setelan[k] = String(v); return tanya('setel', { k, v }); };
 
 /* ---------- ukuran layar ---------- */
-let W = 0, H = 0, TA = 0, TB = 0; // TA dan TB: tinggi bilah status dan bilah navigasi HP
+let W = 0, H = 0, TA = 0, TB = 0, TEPI = 0, GESER = 0; // TA dan TB: bagian atas dan bawah layar yang tidak boleh ditempati. TEPI: tinggi bilah status HP. GESER: tinggi pemandu selama perkenalan
 const ukur = () => { W = hp.clientWidth; H = hp.clientHeight; };
-const pakaiTepi = (a, b) => { TA = a; TB = b; const s = document.documentElement.style; s.setProperty('--ta', a + 'px'); s.setProperty('--tb', b + 'px'); };
+const pakaiTepi = (a, b) => { TEPI = a; TA = a + GESER; TB = b; const s = document.documentElement.style; s.setProperty('--tepi', a + 'px'); s.setProperty('--ta', TA + 'px'); s.setProperty('--tb', b + 'px'); };
 saat('tepi', ({ a, b }) => { pakaiTepi(a, b); dispatchEvent(new Event('resize')); });
 const titik = (e) => { const k = hp.getBoundingClientRect(); return [e.clientX - k.left, e.clientY - k.top]; };
 
 /* ---------- tanggal ---------- */
 const kini = uji.get('tgl') ? new Date(uji.get('tgl') + 'T10:00') : new Date();
 const hariKe = Math.floor(Date.UTC(kini.getFullYear(), kini.getMonth(), kini.getDate()) / 864e5);
-const natal = kini.getMonth() === 11 && kini.getDate() >= 24 && kini.getDate() <= 26;
-const maskot = (n) => `img/${natal ? 'natal/' : ''}maskot-${n}.webp`;
 
 /* ---------- kata ---------- */
 // e = {i:nomor, k:tulisan, b:cara baca, r:romaji, a:arti, p:[nada], j:JLPT, f:peringkat, c:kelas, t:patah tulisan, u:patah cara baca, nm:nama}
@@ -121,11 +119,11 @@ const pesan = (t, lama = 2200) => { const p = $('#pesan'); p.textContent = t; p.
 /* ---------- pindah layar ---------- */
 let layar = 'beranda';
 const buka = (el, x = W / 2, y = H / 2) => {
-  el.getAnimations().forEach((a) => a.cancel()); el.hidden = false; delete el.dataset.menutup;
+  tutupTip(); el.getAnimations().forEach((a) => a.cancel()); el.hidden = false; delete el.dataset.menutup;
   if (!tenang) el.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(W, H)}px at ${x}px ${y}px)` }], { duration: 430, easing: 'cubic-bezier(.3,.1,.2,1)' });
 };
 const tutup = (el, x = W / 2, y = H / 2) => {
-  if (tenang || el.hidden) { el.hidden = true; return; }
+  tutupTip(); if (tenang || el.hidden) { el.hidden = true; return; }
   el.dataset.menutup = 1; const a = el.animate([{ clipPath: `circle(${Math.hypot(W, H)}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: 320, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
   a.onfinish = () => { el.hidden = true; delete el.dataset.menutup; a.cancel(); };
 };
@@ -133,7 +131,7 @@ const terbuka = (el) => !el.hidden && !el.dataset.menutup; // yang sedang menutu
 // Warna ikon di bilah status HP mengikuti halaman yang sedang terbuka.
 let bilahLama = null;
 const bilah = () => {
-  const gelap = $('#kata').hidden && $('#dalam').hidden && (layar === 'foto' || layar === 'koleksi' || (layar === 'kenal' && $('#kenal').classList.contains('kanan')));
+  const gelap = !tur.n && $('#kata').hidden && $('#dalam').hidden && (layar === 'foto' || layar === 'koleksi');
   if (gelap !== bilahLama) { bilahLama = gelap; if (diHp) tanya('hp/bilah', { gelap: gelap ? 1 : 0 }); }
 };
 

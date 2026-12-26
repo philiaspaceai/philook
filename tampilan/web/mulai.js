@@ -8,7 +8,8 @@ window.mundur = () => {
   if (terbuka($('#raya'))) { tutup($('#raya'), W / 2, H - 60); return true; }
   if (!halKata.hidden && jejak.length) { mundurKata(); return true; }
   if (terbuka(dalam)) { tutupTentang(); return true; }
-  if (layar === 'kenal') { if (kenalEl.classList.contains('kanan')) kenal(1); else kenal(0); return true; }
+  if (tur.n) { mundurTur(); return true; }
+  if (layar === 'kenal') { selesaiTur(!kenalEl.classList.contains('siap')); return true; }
   if (layar === 'cari') { tutupCari(); return true; }
   if (layar === 'koleksi') { if (!$('#daftar').hidden) $('#k-mode').click(); else tutupKoleksi(); return true; }
   if (layar === 'foto') { if (P.id) hidup(); else tutupFoto(); return true; }
@@ -20,10 +21,11 @@ addEventListener('resize', () => {
   if (!dimulai) { if (KATA.length) { beranda(); diTempatPhi(); } return; }
   if (layar === 'cari') { [L.tx, L.ty, L.ts] = pos.ikon(); gerak(); return; }
   if (layar === 'beranda') { beranda(); mode('dok'); }
-  if (layar === 'foto' && P.id) { Object.assign(P, muatkan(P.w, P.h)); P.s0 = P.s; aturFoto(); }
+  if (layar === 'foto' && P.id) { Object.assign(P, muatkan(P.w, P.h)); P.s0 = P.s; aturFoto(); if (tur.n === 1) letakJendela(); }
+  if (layar === 'kenal') lensaDiTangan();
 });
 
-const muatAwal = (a) => { info = a; PETA.clear(); KATA = a.harian.map((x) => ({ e: kenali(x.e), bag: x.bag })); koleksi = a.koleksi.map((x) => kenali(x.e)); };
+const muatAwal = (a) => { info = a; isiKata = null; PETA.clear(); KATA = a.harian.map((x) => ({ e: kenali(x.e), bag: x.bag })); koleksi = a.koleksi.map((x) => kenali(x.e)); };
 
 (async () => {
   ukur(); const a = await tanya('awal', { hari: hariKe }); Object.assign(setelan, a.setelan); versi = a.versi || (await tanya('hp/versi'))?.versi || '';
@@ -38,6 +40,6 @@ const muatAwal = (a) => { info = a; PETA.clear(); KATA = a.harian.map((x) => ({ 
   requestAnimationFrame(() => requestAnimationFrame(async () => {
     const hilang = new Promise((r) => { saat('pembuka-hilang', r); setTimeout(r, 2000); }); await tanya('hp/siap'); if (diHp) await hilang; // layar pembukanya memudar dulu
     dimulai = true; setTimeout(cekHarian, 2500); if (layar !== 'beranda') return;
-    if (setelan.kenal) pulang(); else kenal(1);
+    if (setelan.kenal) pulang(); else kenal();
   }));
 })();

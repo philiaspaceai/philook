@@ -22,7 +22,7 @@ function gambarKabar() {
     : [apa === 'kamus' ? 'Ada kamus baru' : `PhiLook ${x.baru}`, x.siap ? 'Tinggal dipasang' : x.maju > 0 ? kemajuan(x) : (apa === 'kamus' ? '' : 'Versi baru, ') + MB(x.ukuran)];
   const bentuk = [apa, x.baru, x.jalan, x.memasang, x.siap].join(), [aksi, tulisan] = tombolBaru(apa, x);
   if (bentuk === kabarLama) { $('small', kabar).textContent = isi; $('circle + circle', kabar).setAttribute('stroke-dasharray', `${x.maju * 100} 100`); return; }
-  const muncul = kabar.hidden; kabarLama = bentuk; kabar.hidden = false; kabar.classList.toggle('memasang', x.memasang);
+  const muncul = kabar.hidden; kabarLama = bentuk; kabar.hidden = false; if (tipEl.classList.contains('beranda')) tutupTip(); kabar.classList.toggle('memasang', x.memasang);
   kabar.innerHTML = `${CINCIN(x.siap ? 1 : x.maju)}<p><b>${aman(judul)}</b><small>${isi}</small></p>${x.memasang ? '' : x.jalan ? `<button class="pil garis" data-baru="batal" data-apa="${apa}">Berhenti</button>` : `<button class="pil" data-baru="${aksi}" data-apa="${apa}">${tulisan}</button><button class="silang" data-baru="nanti" data-apa="${apa}" aria-label="Nanti saja"></button>`}`;
   if (muncul) { beranda(); if (!tenang) kabar.animate([{ transform: 'translateY(-140%) rotate(-3deg)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.35,.4,1)' }); }
 }

@@ -12,15 +12,16 @@ const imbuhan = (x) => { const n = x.n?.find((n) => n === 'harus' || n.startsWit
 const barisKata = (x) => { const e = kenali(x.e), c = asalBentuk(x); return `<li><button class="${panjang(e.k) ? 'panjang' : ''}" data-k="${aman(kunci(e))}"><b ${PAS(e, 20, 2)}>${aman(e.k)}</b><span>${e.k === e.b ? '' : `<small lang="ja">${aman(e.b)}</small>`}${aman(e.nm ? ringkasNama(e, true) : e.a)}${c ? `<small>${c}</small>` : ''}</span></button></li>`; };
 const utamaKata = (x) => {
   const e = kenali(x.e), c = asalBentuk(x), i = e.k === e.b ? `<i>${aman(e.r)}</i>` : panjang(e.b) ? `<i ${PAS(e, 17, 3, 'b')}>${aman(e.b)}</i><i>${aman(e.r)}</i>` : `<i lang="ja">${aman(e.b)} · ${aman(e.r)}</i>`;
-  return `<button class="utama" data-k="${aman(kunci(e))}"><b ${PAS(e, Math.round(Math.min(270, H * .34)))}>${aman(e.k)}</b>${i}<span>${aman(e.nm ? besarkan(ringkasNama(e, true)) : e.a.split(';').slice(0, 3).join(';'))}</span>${c ? `<em>${c}</em>` : ''}</button>`;
+  return `<button class="utama" data-k="${aman(kunci(e))}"><b ${PAS(e, Math.round(tur.n ? Math.min(200, (H - TA - TB) * .27) : Math.min(270, H * .34)))}>${aman(e.k)}</b>${i}<span>${aman(e.nm ? besarkan(ringkasNama(e, true)) : e.a.split(';').slice(0, 3).join(';'))}</span>${c ? `<em>${c}</em>` : ''}</button>`;
 };
 
 async function tampil() {
   const n = ++nomorCari, q = kotakCari.value.trim();
+  if (!q && tur.n) { hasil.innerHTML = '<div class="sepi"><h2>neko, ねこ, 猫. Sama tidak, ya?</h2></div>'; turHasil(false); return; }
   if (!q) {
     hasil.innerHTML = `<div class="sepi"><h2>Mau cari kata apa?</h2>${riwayat.length ? `<h3>Terakhir dicari</h3><div class="saran">${riwayat.map((r) => `<button class="pil garis" data-q="${aman(r)}">${aman(r)}</button>`).join('')}</div>` : ''}<h3>${riwayat.length ? 'Atau coba ini' : 'Coba ini'}</h3><div class="saran">${['taberu', '木漏れ日', 'おいしかった', '日本語を勉強しています'].filter((r) => !riwayat.includes(r)).map((r) => `<button class="pil garis" data-q="${r}">${r}</button>`).join('')}</div></div>`; return;
   }
-  const r = await tanya('cari', { q }); if (n !== nomorCari) return; hasil.scrollTop = 0;
+  const r = await tanya('cari', { q }); if (n !== nomorCari) return; hasil.scrollTop = 0; turHasil(!!(r.kalimat || r.hasil.length || r.nama.length));
   if (r.kalimat) {
     hasil.innerHTML = `<h2 class="judul-kalimat">Dibaca kata demi kata</h2><div class="kalimat">${r.kalimat.map((x) => { const e = kenali(x.e); return `<button data-k="${aman(kunci(e))}" style="--pw:${warna(e)}"><b lang="ja">${aman(x.s)}</b><span>${aman(imbuhan(x) + singkat(e))}</span></button>`; }).join('')}</div>${r.hasil.length ? `<ul class="lain">${r.hasil.map(barisKata).join('')}</ul>` : ''}`; pas(hasil); return;
   }
@@ -35,7 +36,7 @@ async function tampil() {
   pas(hasil);
 }
 let jamCari; kotakCari.oninput = () => { clearTimeout(jamCari); jamCari = setTimeout(tampil, 60); };
-const ingat = (q) => { if (!q) return; riwayat = [q, ...riwayat.filter((x) => x !== q)].slice(0, 6); setel('riwayat', JSON.stringify(riwayat)); };
+const ingat = (q) => { if (!q || tur.n) return; riwayat = [q, ...riwayat.filter((x) => x !== q)].slice(0, 6); setel('riwayat', JSON.stringify(riwayat)); };
 
 hasil.onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -49,4 +50,4 @@ function tutupCari() {
   if (dariFoto && P.id) { dariFoto = false; layar = 'foto'; L.z = 2; pasang(bidang); L.aktif = undefined; if (P.kata[P.aktif]) terbangKe(P.aktif); else terbang(W / 2, H * .4); bilah(); } else pulang();
 }
 $('#c-tutup').onclick = tutupCari;
-saat('teks', ({ teks }) => { if (layar === 'kenal') lewatiKenal(); if (!$('#kata').hidden) tutupSemuaKata(); $('#dalam').hidden = true; bukaCari(teks); });
+saat('teks', ({ teks }) => { if (tur.n || layar === 'kenal') lewatiKenal(); if (!$('#kata').hidden) tutupSemuaKata(); $('#dalam').hidden = true; bukaCari(teks); });

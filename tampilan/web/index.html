@@ -27,7 +27,8 @@
   </section>
   <section class="layar" id="cari" hidden>
     <div id="hasil"></div>
-    <form id="fcari"><i></i><input id="q" type="text" lang="ja" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="kanji, kana, atau romaji" aria-label="Cari kata Jepang"><button type="button" id="c-tutup" class="bulat" aria-label="Tutup pencarian"></button></form>
+    <div id="t-saran" class="saran" hidden><button class="pil">neko</button><button class="pil" lang="ja">ねこ</button><button class="pil" lang="ja">猫</button></div>
+    <form id="fcari"><i></i><input id="q" type="text" lang="ja" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="kanji, kana, atau romaji" aria-label="Cari kata Jepang"><button type="button" id="t-lanjut" class="pil" data-t="5" hidden>Lanjut</button><button type="button" id="c-tutup" class="bulat" aria-label="Tutup pencarian"></button></form>
   </section>
   <section class="layar" id="koleksi" hidden>
     <header><div><h1>Koleksi</h1><p id="k-sisa"></p></div><button id="k-mode" class="pil">Daftar</button></header>
@@ -35,7 +36,7 @@
     <div id="k-kosong" hidden><h2>Masih kosong</h2><p>Buka halaman sebuah kata, lalu tekan Simpan. Katanya bakal jatuh ke sini jadi stiker.</p></div>
     <button id="k-tutup" class="bulat bawah" aria-label="Kembali ke beranda"></button>
   </section>
-  <section class="layar" id="kenal" hidden><div class="lapis" id="papan"></div><div id="k-isi"></div></section>
+  <section class="layar" id="kenal" hidden><div id="k-isi"></div></section>
   <div id="lup" role="button" tabindex="0" aria-label="Lensa: sentuh untuk mencari, geser untuk memperbesar tulisan" style="visibility:hidden">
     <svg viewBox="-110 -120 220 370" width="220" height="370" aria-hidden="true"><rect x="-11" y="-118" width="22" height="34" rx="6" class="gagang"/><rect x="-15" y="92" width="30" height="26" class="cincin2"/><path d="M-19 114h38l5 118a14 14 0 0 1-14 14h-20a14 14 0 0 1-14-14z" class="gagang"/><path d="M-11 126l-3 104" class="kilap"/><circle r="94" class="cincin"/><circle r="94" class="putaran"/></svg>
     <div id="kaca"><div id="putar"><div id="klon"></div><div id="warna"></div><b id="label">Cari</b></div></div>
@@ -44,8 +45,10 @@
   <section class="layar" id="kata" hidden></section>
   <section class="layar" id="dalam" hidden></section>
   <section class="layar" id="raya" hidden></section>
+  <div id="pandu" inert><div class="garis-maju"><i></i><i></i><i></i><i></i></div><button class="lewat" data-t="lewati">Lewati</button><img src="img/pandu/menunjuk-ke-kamera.webp" alt=""><p aria-live="polite"><b></b><span></span></p></div>
+  <div id="tip" role="status" hidden></div>
   <div id="stiker" aria-hidden="true"></div>
   <p id="pesan" role="status"></p>
 </main>
-<script src="dasar.js"></script><script src="lensa.js"></script><script src="beranda.js"></script><script src="foto.js"></script><script src="cari.js"></script><script src="kata.js"></script><script src="koleksi.js"></script><script src="kenal.js"></script><script src="baru.js"></script><script src="mulai.js"></script>
+<script src="dasar.js"></script><script src="acara.js"></script><script src="lensa.js"></script><script src="beranda.js"></script><script src="foto.js"></script><script src="cari.js"></script><script src="kata.js"></script><script src="koleksi.js"></script><script src="tur.js"></script><script src="kenal.js"></script><script src="baru.js"></script><script src="mulai.js"></script>
 </body></html>

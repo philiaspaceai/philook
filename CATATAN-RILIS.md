@@ -1,10 +1,13 @@
 Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
-**Baru di 1.8.1: bentuk hormat tidak lagi salah arti**
+**Baru di 1.9.0: perkenalan baru bersama Ayumu**
 
-- シートベルトをおしめ下さい sekarang terbaca sebagai 締める (mengencangkan), bukan おしめ (popok bayi).
-- Begitu juga pengumuman lain dengan pola お…ください: おもちください (持つ, membawa), お下がりください (下がる, mundur), お使いください (使う, memakai).
-- Pola お…になる, お…します, dan お…の方 ikut diperbaiki. おもち dan おしめ yang memang berarti mochi dan popok tetap terbaca seperti biasa.
+- Pengguna baru sekarang diajak mencoba semuanya sendiri: memotret papan menu, menggeser lensa, menyimpan kata, lalu mencari dengan ketikan. Ayumu memandu di atas layar, dan bisa dilewati kapan saja.
+- Izin kamera baru diminta setelah perkenalannya selesai, waktu kameranya memang mau dipakai.
+- Garis putus-putus, tombol Manga, dan kanji yang bisa disentuh dijelaskan sekali, waktu pertama kali ditemui.
+- Ayumu berganti kostum di hari-hari tertentu: Tahun Baru, Setsubun, Hinamatsuri, musim sakura, Tanabata, festival musim panas, Tsukimi, Halloween, dan Natal.
+
+Sudah lama pakai PhiLook dan mau mencobanya? Sentuh logo PhiLook di beranda, lalu Ulangi perkenalan.
 
 **Cara pasang:** unduh berkas `.apk` di bawah (sekitar 358 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau yang lebih baru, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas.
 

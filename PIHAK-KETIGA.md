@@ -24,7 +24,7 @@
 | [Yomitan](https://github.com/yomidevs/yomitan) © Yomitan Authors | Aturan konjugasi (saat membuat bahan) | GPLv3 |
 | [BudouX](https://github.com/google/budoux) | Batas baris bahasa Jepang (saat membuat bahan) | Apache 2.0 |
 | [OkHttp](https://square.github.io/okhttp/), [jsoup](https://jsoup.org), AndroidX | Jaringan dan komponen Android | Apache 2.0, MIT |
-| Zen Kaku Gothic New, Zen Old Mincho, Klee One, Yuji Boku, Onest | Huruf | SIL OFL 1.1 |
+| Zen Kaku Gothic New, Zen Old Mincho, Klee One, Onest | Huruf | SIL OFL 1.1 |
 
 Semua model dipakai tanpa diubah isinya. Hanya nama berkasnya yang diganti.
 

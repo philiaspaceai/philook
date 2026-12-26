@@ -70,10 +70,11 @@ async function bukaKata(e, x = W / 2, y = H / 2, balik) {
   kataKini = d; const sudah = tersimpan(d);
   const fakta = [aman(d.r), d.j && 'JLPT N' + d.j, d.f && 'Frekuensi #' + angka(d.f), nadaKe(d) != null && NADA[pola(d)][1]].filter(Boolean).join(' · ');
   pasangHalaman({ e: d }, x, y, balik, warna(d), `<div class="gulir"><h1 aria-label="${aman(d.k)}" ${PAS(d, besar())}>${aman(d.k)}</h1>${grafik(d) || (d.k === d.b ? '' : `<p class="baca" ${PAS(d, 24, 3, 'b')}>${aman(d.b)}</p>`)}<div class="badan"><p class="asal">${d.nm ? '<b>Nama</b> dari JMnedict' : '<b>Kosakata</b> dari Jitendex'}</p><h2>${aman(inti(d))}</h2><p class="fakta">${fakta}</p>${kepingKanji(d.kanji)}${kepingBagian(d.bagian)}${d.utama ? `<p class="rujuk">Ejaan lain dari <button data-rk="${aman(d.utama.k)}" data-rb="${aman(d.utama.b)}" lang="ja">${aman(d.utama.k)}</button></p>` : ''}${d.nm ? badanNama(d) : badan(d) + daftarBaca(`<span lang="ja">${aman(d.k)}</span> sebagai nama`, d.jadiNama)}</div></div>${tuas(`<button class="bulat bunyi" aria-label="Dengarkan pengucapan">${SPK}</button><button class="pil simpan ${sudah ? 'sudah' : ''}">${sudah ? 'Tersimpan' : 'Simpan'}</button>`)}`);
+  turKata(d); if (!tur.n && d.kanji?.length) { if (setelan['pernah-kata']) sekali('kanji', 'bawah', 'intip-penasaran', 'Kanjinya juga bisa disentuh, lho. Arti dan bacaannya ada di sana.'); else setel('pernah-kata', 1); }
 }
 function mundurKata() {
   const j = jejak.pop(); if (jejak.length) { bukaJejak(jejak.at(-1)); return; }
-  tutup(halKata, ...(j?.asal || [])); setTimeout(bilah, 0); if (layar === 'koleksi') bukaKoleksi(true);
+  tutup(halKata, ...(j?.asal || [])); setTimeout(bilah, 0); if (tur.n === 3) turLensa(); if (layar === 'koleksi') bukaKoleksi(true);
 }
 const tutupSemuaKata = () => { jejak = []; halKata.hidden = true; };
 
@@ -81,7 +82,8 @@ halKata.onclick = async (ev) => {
   const b = ev.target.closest('button'), a = ev.target.closest('a');
   if (a) { ev.preventDefault(); tanya('hp/buka', { url: a.href }); return; }
   if (!b) { sentuhKalimat(ev); return; }
-  if (b.classList.contains('kembali')) mundurKata();
+  if (b.dataset.t) pindahTur(b.dataset.t);
+  else if (b.classList.contains('kembali')) mundurKata();
   else if (b.classList.contains('bunyi')) ucap(kataKini, b);
   else if (b.classList.contains('simpan')) simpan(b);
   else if (b.dataset.kj) bukaKanji(b.dataset.kj, ...titik(ev));

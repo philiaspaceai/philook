@@ -5,7 +5,7 @@ function simpan(b) {
   const e = kataKini, q = { k: e.k, b: e.b };
   if (tersimpan(e)) { koleksi = koleksi.filter((x) => x.k !== e.k || x.b !== e.b); tanya('koleksi', { aksi: 'lepas', ...q }); b.classList.remove('sudah'); b.textContent = 'Simpan'; pesan('Dilepas dari Koleksi'); return; }
   const pertama = !setelan.pertama; koleksi.push(e); tanya('koleksi', { aksi: 'tambah', ...q }); b.classList.add('sudah'); b.textContent = 'Tersimpan'; getar([14, 60, 30]);
-  if (pertama) { setel('pertama', 1); setTimeout(rayakan, tenang ? 0 : 700, e); }
+  if (pertama) setel('pertama', 1); if (tur.n === 3) turTersimpan(); else if (pertama) { setTimeout(rayakan, tenang ? 0 : 700, e); }
   const s = $('#stiker'); s.innerHTML = TEMPEL(e); const t = s.firstChild; pas(s); if (tenang) { s.innerHTML = ''; return; }
   const w = t.offsetWidth, h = t.offsetHeight, z = Math.min(1, W * .4 / w), a = `translate(${W / 2 - w / 2}px,${H * .28 - h / 2}px)`; t.style.display = 'block';
   t.animate([

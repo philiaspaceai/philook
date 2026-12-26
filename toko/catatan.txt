@@ -1,2 +1,4 @@
-1.8.1
-Pengumuman dan papan dengan bentuk hormat sekarang terbaca benar. シートベルトをおしめ下さい berarti mengencangkan sabuk pengaman, bukan "popok bayi", dan お下がりください berarti mundur, bukan "baju bekas".
+1.9.0
+Perkenalan baru bersama Ayumu: coba sendiri memotret, menggeser lensa, menyimpan kata, dan mencari. Izin kamera baru diminta setelahnya.
+Ayumu juga berganti kostum di hari tertentu, mulai Tahun Baru, sakura, Tanabata, sampai Halloween dan Natal.
+Mau mencobanya lagi? Sentuh logo PhiLook, lalu Ulangi perkenalan.
