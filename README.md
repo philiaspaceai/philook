@@ -2,7 +2,7 @@
 
 Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://philiaspace.my.id/). Satu lensa untuk semuanya: arahkan ke tulisan Jepang, tulisannya diperbesar dan artinya langsung muncul.
 
-- 296 ribu kata, dicari dengan kanji, kana, romaji, bentuk konjugasi, atau satu kalimat utuh.
+- 296 ribu kata dan 745 ribu nama (orang, tempat, perusahaan), dicari dengan kanji, kana, romaji, bentuk konjugasi, atau satu kalimat utuh.
 - Kalimat dipotong oleh Yomiwake, model kecil yang memilih arti dan bacaan dari kata di sekitarnya: 辛い dibaca からい di depan カレー, つらい di 別れが辛い.
 - Foto menu, papan, atau buku, lalu sentuh katanya. Bagian yang terlewat dibaca ulang begitu lensa diam di atasnya.
 - Papan, struk, tulisan tangan, dan manga dibaca oleh beberapa model yang saling memeriksa. Huruf yang masih meragukan ditandai.
@@ -28,7 +28,7 @@ Unduh `.apk` terbaru dari [Releases](https://github.com/philiaspaceai/philook/re
 | `meja/` | Server kecil untuk mencoba tampilan di komputer |
 | `bahan/aset/` | Data kamus yang sudah diolah, gambar kamus, dan model pembaca foto |
 | `unduhan/` | Cadangan model tambahan yang diunduh dari dalam aplikasi |
-| `alat/` | Perakit data kamus dari rilis [Jitendex JP-ID](https://github.com/philiaspaceai/jitendex-jp-id) dan [JLPT](https://github.com/philiaspaceai/jidict-frequency-yomitan), dan skrip APK rilis |
+| `alat/` | Perakit data kamus dari rilis [Jitendex JP-ID](https://github.com/philiaspaceai/jitendex-jp-id), [JMnedict JP-ID](https://github.com/philiaspaceai/jmnedict-jp-id), dan [JLPT](https://github.com/philiaspaceai/jidict-frequency-yomitan), dan skrip APK rilis |
 
 ## Cara membaca foto
 

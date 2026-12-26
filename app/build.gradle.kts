@@ -16,8 +16,8 @@ android {
         applicationId = "id.my.philiaspace.philook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.4.0"
+        versionCode = 8
+        versionName = "1.5.0"
         buildConfigField("boolean", "TOKO", "$toko")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += abi }

@@ -18,12 +18,16 @@ class Halaman(val id: Int, rekaman: String) {
     val romaji get() = f[8]
     val isi get() = f[11].split('|').filter { it.isNotEmpty() }.map { x -> x.split(':').let { it[0].toInt() to it[1].toInt() } }
     val utama get() = f[12].toIntOrNull()
+    /** Dari kamus nama (JMnedict), bukan kosakata (Jitendex). */
+    val nama get() = id >= KamusNama.DASAR
+    /** Seberapa dikenal sebuah nama (0 ke atas), menurut banyaknya nama lain yang memuatnya. */
+    val kenal get() = f.getOrNull(13)?.toIntOrNull() ?: 0
     private fun patah(s: String) = if (s.isEmpty()) null else s.split(' ').map { x -> x.split(':').let { listOf(it[0].toInt(), it[1].toDouble()) } }
 
     /** Bentuk ringkas untuk tampilan. Nama kolomnya sama dengan yang dipakai web/app.js. */
     fun ringkas(): Map<String, Any?> = linkedMapOf(
         "i" to id, "k" to kata, "b" to baca, "r" to romaji, "a" to arti, "p" to pitch.takeIf { it.isNotEmpty() }, "j" to jlpt, "f" to jpdb,
-        "c" to kelas.replace("|", ", ").ifEmpty { null }, "t" to patah(f[9]), "u" to patah(f[10]),
+        "c" to kelas.replace("|", ", ").ifEmpty { null }, "t" to patah(f[9]), "u" to patah(f[10]), "nm" to nama.takeIf { it },
     )
 }
 
@@ -40,6 +44,8 @@ class Kamus(berkas: Berkas) {
     private val urutRomaji = Angka(berkas.buka("kamus/urut-romaji.bin"))
     private val peringkat = Angka(berkas.buka("kamus/peringkat.bin"))
     private val sesi: Long
+    val nama = KamusNama(berkas)
+    /** Banyaknya halaman kosakata, tanpa nama. */
     val jumlah get() = halaman.jumlah
 
     init {
@@ -48,8 +54,8 @@ class Kamus(berkas: Berkas) {
         check(sesi != 0L) { "mesin kamus gagal dibuka" }
     }
 
-    fun halaman(id: Int) = Halaman(id, halaman.teks(id - 1))
-    fun peringkat(id: Int) = peringkat[id - 1]
+    fun halaman(id: Int) = if (id >= KamusNama.DASAR) nama.halaman(id) else Halaman(id, halaman.teks(id - 1))
+    fun peringkat(id: Int) = if (id >= KamusNama.DASAR) Int.MAX_VALUE else peringkat[id - 1]
 
     /* ---------- mesin ---------- */
 
@@ -93,7 +99,7 @@ class Kamus(berkas: Berkas) {
     fun sentuh(teks: String): List<Temuan> = rapikan(diAwal(teks).groupBy { it.cocok.length }.toSortedMap(reverseOrder()).values.flatMap { it.sortedWith(urutan) })
 
     /** Halaman dengan tulisan persis `kata`. Kalau `baca` kosong, yang paling umum. */
-    fun tepat(kata: String, baca: String? = null): Halaman? = tulisan(kata).let { l -> if (baca == null) l.firstOrNull() else l.firstOrNull { it.baca == baca } }
+    fun tepat(kata: String, baca: String? = null): Halaman? = (tulisan(kata).let { l -> if (baca == null) l.firstOrNull() else l.firstOrNull { it.baca == baca } }) ?: nama.tulisan(kata).firstOrNull { baca == null || it.baca == baca }
 
     /** Semua cara baca sebuah tulisan, dari yang paling umum. */
     fun tulisan(kata: String): List<Halaman> =
@@ -155,7 +161,7 @@ class Kamus(berkas: Berkas) {
 
     fun cari(mentah: String): Map<String, Any?> {
         val q = Normalizer.normalize(mentah, Normalizer.Form.NFC).trim().replace(Regex("\\s+"), " ").take(200)
-        if (q.isEmpty()) return mapOf("q" to q, "hasil" to emptyList<Any>())
+        if (q.isEmpty()) return mapOf("q" to q, "hasil" to emptyList<Any>(), "nama" to emptyList<Any>())
         val latin = q.all { it.code < 128 || it in "āīūēō’" } && q.any { it.isLetter() }
         val sumber = if (latin) varian(q.replace(" ", "")) + Kana.kemungkinan(q) else varian(q)
         val penuh = ArrayList<Temuan>()
@@ -169,14 +175,23 @@ class Kamus(berkas: Berkas) {
             for ((h, _) in campur.sortedBy { it.second }) if (h.utama == null || h.utama !in hasil) hasil[h.id] = mapOf("e" to h.ringkas())
             for (t in rapi) if (t.h.id !in hasil) hasil[t.h.id] = baris(t)
         }
-        val tepat = hasil.size
+        val tepat = hasil.size; val n = cariNama(q, latin, sumber)
         for (h in saran(if (latin) q else sumber.first(), latin, 40)) if (h.id !in hasil && (h.utama == null || h.utama !in hasil)) hasil[h.id] = mapOf("e" to h.ringkas())
         // Tidak ada yang cocok seutuhnya: anggap kalimat, tampilkan kata demi kata.
         if (tepat == 0 && !latin) {
             val k = Pemecah(this).pecah(q).filter { it.temuan != null }
-            if (k.isNotEmpty() && (hasil.isEmpty() || k.size > 1)) return mapOf("q" to q, "kalimat" to k.map { baris(it.temuan!!) + mapOf("s" to it.teks) }, "hasil" to hasil.values.take(12))
+            if (k.isNotEmpty() && (hasil.isEmpty() || k.size > 1) && n.none { it.kata == q }) return mapOf("q" to q, "kalimat" to k.map { baris(it.temuan!!) + mapOf("s" to it.teks) }, "hasil" to hasil.values.take(12), "nama" to emptyList<Any>())
         }
-        return mapOf("q" to q, "tepat" to tepat, "hasil" to hasil.values.take(48))
+        return mapOf("q" to q, "tepat" to tepat, "hasil" to hasil.values.take(48), "nama" to n.map { mapOf("e" to it.ringkas()) }, "namaTepat" to n.firstOrNull()?.let { it.kata == q || latin || Kana.hira(it.baca) == Kana.hira(q) })
+    }
+
+    /** Nama yang cocok, selalu terpisah dari kosakata. Yang persis di depan, lalu yang tulisannya diawali ketikan itu. */
+    private fun cariNama(q: String, latin: Boolean, sumber: List<String>): List<Halaman> {
+        val o = LinkedHashMap<Int, Halaman>(); fun taruh(l: List<Halaman>) = l.forEach { o[it.id] = it }
+        if (latin) for (s in sumber) { if (s.all { Kana.jepang(it) }) taruh(if (s.length < 2) emptyList() else nama.bacaan(s, 24)) else taruh(nama.tulisan(s).take(8)) } else {
+            if (q.length > 1 || Kana.kanji(q[0])) for (s in sumber.take(3)) taruh(nama.tulisan(s).take(8)); if (q.none { Kana.kanji(it) } && q.length > 1) taruh(nama.bacaan(q, 24)); if (q.length > 1 || Kana.kanji(q[0])) taruh(nama.awalan(q, 12))
+        }
+        return o.values.take(24)
     }
 
     fun baris(t: Temuan): Map<String, Any?> = linkedMapOf(
@@ -194,10 +209,11 @@ class Kamus(berkas: Berkas) {
         return String(o.toByteArray(), Charsets.UTF_8).split('\n')[id % perBlok]
     }
 
-    fun lengkap(h: Halaman): Map<String, Any?> = h.ringkas() + mapOf(
+    fun lengkap(h: Halaman): Map<String, Any?> = if (h.nama) h.ringkas() + mapOf("entri" to emptyList<Any>(), "lain" to nama.tulisan(h.kata).filter { it.id != h.id }.take(12).map { it.ringkas() }, "kosakata" to tulisan(h.kata).take(4).map { it.ringkas() }) else h.ringkas() + mapOf(
         "entri" to h.isi.map { (id, tanda) -> mapOf("tanda" to TANDA.filterIndexed { i, _ -> tanda and (1 shl i) != 0 }, "isi" to Mentah(barisIsi(id))) },
         "utama" to h.utama?.let { halaman(it).let { u -> mapOf("k" to u.kata, "b" to u.baca) } },
         "lain" to tulisan(h.kata).filter { it.id != h.id }.take(8).map { it.ringkas() },
+        "jadiNama" to nama.tulisan(h.kata).take(6).map { it.ringkas() },
     )
 
     companion object {

@@ -32,8 +32,9 @@ const natal = kini.getMonth() === 11 && kini.getDate() >= 24 && kini.getDate() <
 const maskot = (n) => `img/${natal ? 'natal/' : ''}maskot-${n}.webp`;
 
 /* ---------- kata ---------- */
-// e = {i:nomor, k:tulisan, b:cara baca, r:romaji, a:arti, p:[nada], j:JLPT, f:peringkat, c:kelas, t:patah tulisan, u:patah cara baca}
-const PETA = new Map(), kunci = (e) => e.k + '|' + e.b;
+// e = {i:nomor, k:tulisan, b:cara baca, r:romaji, a:arti, p:[nada], j:JLPT, f:peringkat, c:kelas, t:patah tulisan, u:patah cara baca, nm:nama}
+// Tulisan dan bacaan yang sama bisa ada dua kali: sebagai kosakata (Jitendex) dan sebagai nama (JMnedict).
+const PETA = new Map(), kunci = (e) => e.k + '|' + e.b + (e.nm ? '|nama' : '');
 const kenali = (e) => { PETA.set(kunci(e), e); return e; };
 const mora = (b) => b.match(/.[ゃゅょぁぃぅぇぉャュョァィゥェォ]?/g) || [];
 // Warna halaman mengikuti pola nada katanya, jadi warnanya punya arti.
@@ -43,7 +44,17 @@ const NADA = {
 };
 const nadaKe = (e) => e.p?.[0];
 const pola = (e) => { const p = nadaKe(e); return p == null ? 'kosong' : p === 0 ? 'heiban' : p === 1 ? 'atamadaka' : p >= mora(e.b).length ? 'odaka' : 'nakadaka'; };
-const warna = (e) => NADA[pola(e)][0];
+const WARNA_NAMA = '#c9b4ff'; // khusus nama, tidak dipakai pola nada mana pun
+const warna = (e) => e.nm ? WARNA_NAMA : NADA[pola(e)][0];
+const CAP_NAMA = '<span class="cap">Nama</span>';
+// Arti nama: 'nama tempat; nama lengkap orang: Shohei Ohtani (1994.06.05-; pemain bisbol)' menjadi [jenis, isi].
+const artiNama = (a) => a.split(/;\s*(?![^()]*\))/).map((x) => { const n = x.indexOf(': '); return n < 0 ? [x, ''] : [x.slice(0, n), x.slice(n + 2)]; });
+// Ringkasnya: isinya kalau ada ('Stasiun Tsudanuma', 'Shohei Ohtani'), selain itu jenisnya ('nama tempat, keluarga').
+const ringkasNama = (e, kurung) => {
+  const a = artiNama(e.a), x = a.map(([, x]) => kurung ? x : x.replace(/\s*\([^)]*\)/g, '').trim()).find(Boolean);
+  return x || [...new Set(a.map(([j]) => j))].map((j, i) => i ? j.replace(/^nama /, '') : j).join(', ');
+};
+const besarkan = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const rata = (s) => s.toLowerCase().replace(/([aiueo])\1/g, '$1').replace(/ou/g, 'o');
 // Partikel punya banyak arti di kamus. Di dalam lensa cukup tugasnya yang paling sering.
 const PARTIKEL = {
@@ -52,6 +63,7 @@ const PARTIKEL = {
 };
 // Arti pendek buat di dalam lensa: lewati arti yang cuma mengulang bunyi Jepangnya.
 const singkat = (e) => {
+  if (e.nm) return ringkasNama(e);
   if (e.k === e.b && PARTIKEL[e.k]) return PARTIKEL[e.k];
   const a = e.a.replace(/\([^)]*\)/g, '').split(';').map((x) => x.trim()).filter((x) => /\p{L}/u.test(x));
   return a.find((x) => rata(x) !== rata(e.r) && x.length < 27) || a[0] || e.a;

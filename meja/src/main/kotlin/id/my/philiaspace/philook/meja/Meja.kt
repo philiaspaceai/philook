@@ -13,7 +13,7 @@ import java.util.concurrent.Executors
 /**
  * Server uji: menyajikan folder tampilan/web dan menjawab /api seperti aplikasi aslinya.
  * Pakai: Meja [port] [folder data]. Kamera ditiru dengan foto dari -Dphilook.foto=<berkas jpg>.
- * Pembaruan ditiru dengan -Dphilook.pembaruan=<alamat folder berisi kamus-1.txt dan versi.txt> dan -Dphilook.versi=<versi aplikasi>.
+ * Pembaruan ditiru dengan -Dphilook.pembaruan=<alamat folder berisi kamus-<FORMAT>.txt dan versi.txt> dan -Dphilook.versi=<versi aplikasi>.
  */
 fun main(a: Array<String>) {
     siapkanMesin(); val port = a.getOrNull(0)?.toInt() ?: 8123; val data = File(a.getOrNull(1) ?: Files.createTempDirectory("philook").toString())

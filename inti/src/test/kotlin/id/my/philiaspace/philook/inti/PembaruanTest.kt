@@ -33,7 +33,7 @@ class PembaruanTest {
     private class Server { val isi = HashMap<String, () -> ByteArray>(); val minta = ArrayList<String>(); @Volatile var putus = false }
     private fun Server.catatan(nama: String, vararg k: Pair<String, Any>) { isi["/$nama"] = { k.joinToString("\n") { "${it.first}=${it.second}" }.toByteArray() } }
     private fun Server.kamus(zip: File, e: Edisi = nanti, sidik: String? = null, alamat: String = "$RUMAH/k.zip") {
-        catatan("kamus-1.txt", "revisi" to e.revisi, "jlpt" to e.jlpt, "ukuran" to zip.length(), "bentang" to 1000, "sidik" to (sidik ?: Suara.sha256(zip.readBytes())), "alamat" to alamat); isi["/k.zip"] = { zip.readBytes() }
+        catatan("kamus-${Pembaruan.FORMAT}.txt", "revisi" to e.revisi, "jlpt" to e.jlpt, "ukuran" to zip.length(), "bentang" to 1000, "sidik" to (sidik ?: Suara.sha256(zip.readBytes())), "alamat" to alamat); isi["/k.zip"] = { zip.readBytes() }
     }
     private fun Server.aplikasi(versi: String, b: ByteArray, android: Int = 26) { catatan("versi.txt", "versi" to versi, "android" to android, "ukuran" to b.size, "sidik" to Suara.sha256(b), "alamat" to "$RUMAH/a.apk"); isi["/a.apk"] = { b } }
 
@@ -43,7 +43,7 @@ class PembaruanTest {
             if (server.putus) throw IOException("putus"); val p = c.request().url.encodedPath; synchronized(server.minta) { server.minta += p }; val awal = c.request().header("Range")?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
             val b = server.isi[p]?.invoke(); Response.Builder().request(c.request()).protocol(Protocol.HTTP_1_1).code(if (b == null) 404 else if (awal > 0) 206 else 200).message("").body((b?.copyOfRange(awal, b.size) ?: ByteArray(0)).toResponseBody()).build()
         }.build()
-        val p = Pembaruan(File(folder, "pembaruan"), bawaan, simpanan, versi, 34, Pengunduh(klien), { jam }, "$RUMAH/kamus-1.txt", "$RUMAH/versi.txt") { pesan.add(it) }
+        val p = Pembaruan(File(folder, "pembaruan"), bawaan, simpanan, versi, 34, Pengunduh(klien), { jam }, "$RUMAH/kamus-${Pembaruan.FORMAT}.txt", "$RUMAH/versi.txt") { pesan.add(it) }
         val isi get() = File(folder, "pembaruan").list()!!.toSet()
         fun suruh(vararg q: Pair<String, String>) = p.jawab(mapOf(*q))
         /** Tunggu sampai pekerjaannya selesai, lalu kembalikan kabar terakhirnya. */
@@ -66,7 +66,7 @@ class PembaruanTest {
         assertTrue(h.cek().let { kamusBaru(it) && "\"siap\":false" in it }); val s = h.unduh("kamus"); assertTrue(s, "\"siap\":true" in s && "\"pesan\"" !in s)
         assertEquals("kamus lama tetap dipakai sampai diminta", kini, h.p.edisi); assertTrue(h.p.menunggu); assertNull(h.p.gambar("baru.avif"))
         assertEquals("飲む", h.kata()); assertEquals(nanti, h.p.edisi); assertFalse(h.p.menunggu); assertEquals(3L, h.p.gambar("baru.avif")!!.length()); assertNull(h.p.gambar("../kamus/info.json"))
-        assertFalse(kamusBaru(h.suruh())); assertEquals(setOf("kamus-1-2099.1.2.0-${kini.jlpt}", "kamus.txt"), h.isi)
+        assertFalse(kamusBaru(h.suruh())); assertEquals(setOf("kamus-${Pembaruan.FORMAT}-2099.1.2.0-${kini.jlpt}", "kamus.txt"), h.isi)
         val lagi = Hp(h.server, h.folder); assertEquals("飲む", lagi.kata()); assertEquals(nanti, lagi.p.edisi)
         // Aplikasi versi berikutnya sudah membawa kamus yang sama: hasil unduhannya tidak dibutuhkan lagi.
         val setara = object : Berkas by Bahan.berkas { override fun baca(nama: String) = if (nama == "kamus/info.json") info(nanti) else Bahan.berkas.baca(nama) }
@@ -75,7 +75,7 @@ class PembaruanTest {
 
     /** Kamus unduhan yang membuat aplikasi mati saat dibuka hanya dicoba dua kali, lalu kembali ke bawaan. */
     @Test fun kamusBermasalah() {
-        val h = Hp(); h.server.kamus(paket); h.cek(); h.unduh("kamus"); val f = File(h.folder, "pembaruan/kamus-1-2099.1.2.0-${kini.jlpt}")
+        val h = Hp(); h.server.kamus(paket); h.cek(); h.unduh("kamus"); val f = File(h.folder, "pembaruan/kamus-${Pembaruan.FORMAT}-2099.1.2.0-${kini.jlpt}")
         File(f, "mencoba").writeText("1"); assertEquals("飲む", Hp(h.server, h.folder).kata()); assertFalse(File(f, "mencoba").exists()); assertTrue(f.exists())
         File(f, "mencoba").writeText("2"); val g = Hp(h.server, h.folder); assertEquals("飲む", g.kata()); assertEquals(kini, g.p.edisi); assertFalse(f.exists())
         // Rusak setelah terpasang, misalnya penyimpanan HP bermasalah.
@@ -95,7 +95,7 @@ class PembaruanTest {
         for (e in listOf(kini, Edisi("2020.1.1.0", kini.jlpt), Edisi(kini.revisi, "2020.1.1"))) { h.server.kamus(paket, e); assertFalse("$e", "\"baru\"" in h.cek()) }
         h.server.kamus(paket, alamat = "https://orang.lain/k.zip"); assertFalse("alamat di server lain ditolak", "\"baru\"" in h.cek()); h.server.kamus(paket, alamat = "http://server.contoh/k.zip"); assertFalse("harus terenkripsi", "\"baru\"" in h.cek())
         h.server.kamus(paket, Edisi(kini.revisi, "2099.1.1")); assertTrue(h.cek().let { "\"jlptSaja\":true" in it && "\"baru\":\"${kini.revisi}\"" in it })
-        h.server.catatan("kamus-1.txt", "revisi" to "2099.1.2.0/../x", "jlpt" to "1"); assertFalse("\"baru\"" in h.cek())
+        h.server.catatan("kamus-${Pembaruan.FORMAT}.txt", "revisi" to "2099.1.2.0/../x", "jlpt" to "1"); assertFalse("\"baru\"" in h.cek())
     }
 
     @Test fun sekaliSehari() {
@@ -112,13 +112,13 @@ class PembaruanTest {
         assertTrue("\"siap\":true" in h.unduh("aplikasi")); assertEquals("PhiLook-1.3.0.apk", h.p.apkSiap()!!.name); assertEquals("PhiLook-1.3.0.apk", Hp(h.server, h.folder).p.apkSiap()!!.name)
         Hp(h.server, h.folder, versi = "1.3.0").let { assertNull(it.p.apkSiap()); assertFalse("APK yang sudah terpasang dihapus", "PhiLook-1.3.0.apk" in it.isi) }
         for ((v, a) in listOf("1.2.0" to 26, "1.1.9" to 26, "1.3.0" to 40)) { val g = Hp(); g.server.aplikasi(v, b, a); assertFalse("$v $a", "\"baru\"" in g.cek()) }
-        val toko = Hp(versi = null); toko.server.aplikasi("1.3.0", b); assertFalse(toko.cek().let { "\"aplikasi\"" in it }); assertEquals("versi Play Store tidak menanyakan versi aplikasi", listOf("/kamus-1.txt"), toko.server.minta); toko.suruh("unduh" to "aplikasi"); assertNull(toko.p.apkSiap())
+        val toko = Hp(versi = null); toko.server.aplikasi("1.3.0", b); assertFalse(toko.cek().let { "\"aplikasi\"" in it }); assertEquals("versi Play Store tidak menanyakan versi aplikasi", listOf("/kamus-${Pembaruan.FORMAT}.txt"), toko.server.minta); toko.suruh("unduh" to "aplikasi"); assertNull(toko.p.apkSiap())
     }
 
     /** Paket yang akan diterbitkan, dipasang persis seperti di HP. Foldernya dari PHILOOK_PAKET (lihat alat/kamus-baru.sh). */
     @Test fun paketTerbitan() {
         val dari = System.getenv("PHILOOK_PAKET"); assumeTrue(dari != null); val h = Hp(bawaan = object : Berkas by Bahan.berkas { override fun baca(nama: String) = if (nama == "kamus/info.json") info(Edisi("2000.1.1.0", kini.jlpt)) else Bahan.berkas.baca(nama) }); val f = File(dari)
-        h.p.alamatKamus = "https://github.com/kamus-1.txt"; h.server.isi["/kamus-1.txt"] = { File(f, "kamus-${Pembaruan.FORMAT}.txt").readBytes() }; f.listFiles()!!.filter { it.extension == "zip" }.forEach { z -> h.server.isi["/philiaspaceai/philook/releases/download/kamus/${z.name}"] = { z.readBytes() } }
+        h.p.alamatKamus = "https://github.com/kamus-${Pembaruan.FORMAT}.txt"; h.server.isi["/kamus-${Pembaruan.FORMAT}.txt"] = { File(f, "kamus-${Pembaruan.FORMAT}.txt").readBytes() }; f.listFiles()!!.filter { it.extension == "zip" }.forEach { z -> h.server.isi["/philiaspaceai/philook/releases/download/kamus/${z.name}"] = { z.readBytes() } }
         assertEquals("飲む", h.kata()); assertTrue("\"baru\"" in h.cek()); val s = h.unduh("kamus"); assertTrue(s, "\"siap\":true" in s); assertEquals("飲む", h.kata()); assertEquals(Edisi.dari(File(f, "aset/kamus/info.json").readBytes()), h.p.edisi); assertTrue(h.p.gambar(File(f, "aset/gambar").list()!!.first())!!.isFile)
     }
 }

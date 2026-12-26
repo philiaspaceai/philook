@@ -1,17 +1,14 @@
 Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
-**Penting: versi ini terpasang sebagai aplikasi baru**
+**Baru di 1.5.0: kamus nama**
 
-Nama paket PhiLook diganti dari `id.kamusjepang.philook` menjadi `id.my.philiaspace.philook`, karena PhiLook akan masuk Play Store dan nama itu tidak bisa diganti lagi sesudahnya. Akibatnya, sekali ini saja:
+- **745 ribu nama Jepang** ikut masuk: tempat, stasiun, nama keluarga, nama depan, tokoh, perusahaan, sampai judul karya. 津田沼, 田中, 大谷翔平, dan スタバ sekarang ketemu
+- **Jelas bedanya.** Nama selalu di bagian sendiri di bawah kosakata, warnanya ungu, dan ada tanda "Nama dari JMnedict". Kosakata tetap dari Jitendex
+- **Nama di foto dan kalimat dibaca utuh.** 津田沼駅 tidak lagi dipecah per kanji, dan 田中さん dibaca たなか
+- Di halaman kosakata seperti 桜, terlihat juga bacaannya kalau dipakai sebagai nama
 
-1. Versi ini tidak menimpa PhiLook yang lama. Setelah dipasang, ikonnya ada dua
-2. Koleksi dan setelan tidak ikut pindah. Kalau perlu, buka yang lama dan simpan ulang katanya di yang baru
-3. Setelah itu, hapus PhiLook yang lama
+Bacaan yang paling umum ditaruh paling atas. Untuk nama orang, bacaan yang benar tetap tergantung orangnya.
 
-Pembaruan berikutnya kembali seperti biasa: tinggal timpa, dan Koleksimu tetap ada.
-
-Isi aplikasinya sama dengan 1.3.0.
-
-**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 326 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Untuk Android 8 ke atas, HP 64-bit (arm64).
+**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 340 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas, HP 64-bit (arm64).
 
 **Muncul "package appears to be invalid"?** Unduhannya rusak di jalan. Hapus berkasnya, unduh sekali lagi, lalu pasang.

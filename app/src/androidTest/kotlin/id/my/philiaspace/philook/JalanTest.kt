@@ -1,5 +1,6 @@
 package id.my.philiaspace.philook
 
+import id.my.philiaspace.philook.inti.Pembaruan
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
@@ -113,12 +114,12 @@ class JalanTest {
         }
         val jlpt = paket.inti.pembaruan.edisi.jlpt; println("PHILOOK paket kamus uji ${zip.length() / 1_000_000} MB, ${SystemClock.elapsedRealtime() - t} ms")
         ServerUji().use { server ->
-            server.sajikan("kamus-1.txt", "revisi=2099.1.2.0\njlpt=$jlpt\n", "kamus.zip", zip); server.sajikan("versi.txt", "versi=99.0.0\nandroid=26\n", "PhiLook.apk", File(paket.applicationInfo.sourceDir))
-            val asal = paket.inti.pembaruan.run { alamatKamus to alamatVersi }; paket.inti.pembaruan.alamatKamus = server.rumah + "kamus-1.txt"; paket.inti.pembaruan.alamatVersi = server.rumah + "versi.txt"
+            server.sajikan("kamus-${Pembaruan.FORMAT}.txt", "revisi=2099.1.2.0\njlpt=$jlpt\n", "kamus.zip", zip); server.sajikan("versi.txt", "versi=99.0.0\nandroid=26\n", "PhiLook.apk", File(paket.applicationInfo.sourceDir))
+            val asal = paket.inti.pembaruan.run { alamatKamus to alamatVersi }; paket.inti.pembaruan.alamatKamus = server.rumah + "kamus-${Pembaruan.FORMAT}.txt"; paket.inti.pembaruan.alamatVersi = server.rumah + "versi.txt"
             try {
                 ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
                     tunggu(s, "typeof info!=='undefined' && info.jumlah>0 && dimulai", 60); js(s, "lewatiKenal();pulang();mintaBaru({cek:'sekarang'})"); tunggu(s, "!kabar.hidden"); Thread.sleep(1200); potret("20-kabar")
-                    if (BuildConfig.TOKO) { assertEquals("Play Store yang memperbarui aplikasinya", "true", js(s, "baru.aplikasi===undefined")); assertEquals(listOf("kamus-1.txt"), server.minta) } else pasangAplikasi(s)
+                    if (BuildConfig.TOKO) { assertEquals("Play Store yang memperbarui aplikasinya", "true", js(s, "baru.aplikasi===undefined")); assertEquals(listOf("kamus-${Pembaruan.FORMAT}.txt"), server.minta) } else pasangAplikasi(s)
                     tunggu(s, "kabarKini()==='kamus'"); val u = SystemClock.elapsedRealtime(); js(s, "document.querySelector('#kabar [data-baru=unduh]').click()"); tunggu(s, "baru.kamus.jalan"); potret("23-unduh-kamus")
                     tunggu(s, "baru.kamus.kini==='2099.1.2.0'", 180); println("PHILOOK kamus berganti dalam ${SystemClock.elapsedRealtime() - u} ms"); Thread.sleep(700); potret("24-kamus-baru"); assertEquals("true", js(s, "kabar.hidden && KATA.length===5"))
                     js(s, "bukaCari('飲みませんでした')"); tunggu(s, "document.querySelector('.utama')"); assertEquals("\"飲む\"", js(s, "PETA.get(document.querySelector('.utama').dataset.k).k")); js(s, "tutupCari();bukaTentang()"); Thread.sleep(900)

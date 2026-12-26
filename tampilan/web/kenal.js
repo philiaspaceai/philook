@@ -31,6 +31,8 @@ const SUMBER = [
   ['Jitendex JP-ID', 'Arti, penjelasan, dan terjemahan contoh kalimat bahasa Indonesia oleh Philia Space. CC BY-SA 4.0.', 'https://github.com/philiaspaceai/jitendex-jp-id'],
   ['Jitendex', '© Stephen Kraus, CC BY-SA 4.0. Struktur entrinya.', 'https://jitendex.org'],
   ['JMdict', '© Electronic Dictionary Research and Development Group, CC BY-SA 4.0.', 'https://www.edrdg.org/jmdict/j_jmdict.html'],
+  ['JMnedict JP-ID', 'Nama orang, tempat, dan perusahaan, dengan keterangan bahasa Indonesia oleh Philia Space. CC BY-SA 4.0.', 'https://github.com/philiaspaceai/jmnedict-jp-id'],
+  ['JMnedict', '© Electronic Dictionary Research and Development Group, CC BY-SA 4.0. Data namanya.', 'https://www.edrdg.org/enamdict/enamdict_doc.html'],
   ['Tatoeba', 'Kalimat contoh bahasa Jepang, CC BY 2.0 FR.', 'https://tatoeba.org'],
   ['大辞泉 lewat kotu.io', 'Nada pengucapan (pitch accent).', 'https://kotu.io'],
   ['JPDB', 'Peringkat frekuensi v2.2, disusun Kuuube.', 'https://jpdb.io'],

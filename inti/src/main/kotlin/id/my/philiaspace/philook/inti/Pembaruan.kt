@@ -24,11 +24,12 @@ data class Edisi(val revisi: String, val jlpt: String) : Comparable<Edisi> {
     }
 }
 
-/** Bahan bawaan, kecuali kamusnya yang diambil dari folder hasil unduhan. */
+/** Bahan bawaan, kecuali kamus kosakata dan kamus namanya yang diambil dari folder hasil unduhan. */
 class BerkasPembaruan(private val bawaan: Berkas, folder: File) : Berkas {
-    private val baru = BerkasFolder(folder)
-    override fun buka(nama: String) = if (nama.startsWith("kamus/")) baru.buka(nama) else bawaan.buka(nama)
-    override fun baca(nama: String) = if (nama.startsWith("kamus/")) baru.baca(nama) else bawaan.baca(nama)
+    private val baru = BerkasFolder(folder); private val adaNama = File(folder, "nama/info.json").isFile
+    private fun unduhan(nama: String) = nama.startsWith("kamus/") || adaNama && nama.startsWith("nama/")
+    override fun buka(nama: String) = if (unduhan(nama)) baru.buka(nama) else bawaan.buka(nama)
+    override fun baca(nama: String) = if (unduhan(nama)) baru.baca(nama) else bawaan.baca(nama)
     override fun folderMesin() = baru.folderMesin()
 }
 
@@ -112,7 +113,7 @@ class Pembaruan(
     /** Dibuka dan dipakai mencari beberapa kata yang pasti ada, sebelum menggantikan kamus lama. */
     private fun periksa(b: Berkas) {
         val k = Kamus(b); val harap = Regex("\"halaman\":(\\d+)").find(String(b.baca("kamus/info.json")))?.groupValues?.get(1)?.toInt()
-        if (k.jumlah != harap || k.diAwal("食べました").firstOrNull()?.h?.kata != "食べる" || k.tepat("猫", "ねこ")?.let { k.lengkap(it) } == null) throw IOException("kamusnya tidak bisa dipakai"); b.buka("kamus/katamata.bin")
+        if (k.jumlah != harap || k.diAwal("食べました").firstOrNull()?.h?.kata != "食べる" || k.tepat("猫", "ねこ")?.let { k.lengkap(it) } == null || k.nama.tulisan("新宿").none { it.baca == "しんじゅく" } || k.nama.bacaan("たなか", 9).none { it.kata == "田中" }) throw IOException("kamusnya tidak bisa dipakai"); b.buka("kamus/katamata.bin")
     }
 
     /* ---------- tawaran dari server ---------- */
@@ -195,11 +196,11 @@ class Pembaruan(
     }
 
     companion object {
-        /** Naikkan kalau susunan berkas di bahan/aset/kamus berubah, supaya aplikasi lama tidak menerima data yang tidak dikenalnya. */
-        const val FORMAT = 1
+        /** Naikkan kalau susunan berkas di bahan/aset/kamus atau bahan/aset/nama berubah, supaya aplikasi lama tidak menerima data yang tidak dikenalnya. */
+        const val FORMAT = 2
         private const val RILIS = "https://github.com/philiaspaceai/philook/releases"
         private const val SIAP = "siap"
         private const val SEHARI = 86_400_000L
-        private val NAMA = Regex("(kamus|gambar)/[\\w.-]+")
+        private val NAMA = Regex("(kamus|gambar|nama)/[\\w.-]+")
     }
 }

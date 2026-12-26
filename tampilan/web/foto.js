@@ -190,7 +190,7 @@ function baki(keadaan) {
   const n = P.kata.filter((k) => !k.kc).length, tombol = `<button class="pil garis" data-x="ulang">Foto lagi</button>`;
   if (e) {
     const c = [x.lb ? `${aman(x.s)} = ${aman(x.lb)}` : asalBentuk(x), x.rg ? 'Ada huruf yang kurang yakin. Cocokkan dengan fotonya, ya.' : ''].filter(Boolean).join('<br>');
-    b.innerHTML = `<div class="isi"><h2 ${PAS(e, 27, 2)}>${aman(e.k)}</h2>${e.k === e.b ? '' : `<small ${PAS(e, 15, 2, 'b')}>${aman(e.b)}</small>`}<p>${aman(e.a)}</p>${c ? `<em>${c}</em>` : ''}</div><button class="bulat bunyi" aria-label="Dengarkan">${SPK}</button><div class="aksi">${tombol}<button class="pil garis" data-x="betulkan">Betulkan</button><button class="pil lebar" data-x="buka">Lengkapnya</button></div>`;
+    b.innerHTML = `<div class="isi">${e.nm ? CAP_NAMA : ''}<h2 ${PAS(e, 27, 2)}>${aman(e.k)}</h2>${e.k === e.b ? '' : `<small ${PAS(e, 15, 2, 'b')}>${aman(e.b)}</small>`}<p>${aman(e.nm ? besarkan(ringkasNama(e, true)) : e.a)}</p>${c ? `<em>${c}</em>` : ''}</div><button class="bulat bunyi" aria-label="Dengarkan">${SPK}</button><div class="aksi">${tombol}<button class="pil garis" data-x="betulkan">Betulkan</button><button class="pil lebar" data-x="buka">Lengkapnya</button></div>`;
     b.prepend(cuplik(x)); pas(b); return;
   }
   const t = keadaan === 'sini' ? 'Bagian ini belum terbaca. Diperbesar dulu, lalu dibaca lagi…'

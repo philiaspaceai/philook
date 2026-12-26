@@ -28,16 +28,24 @@ function badan(d) {
   }).join('') + (d.lain.length ? `<h3>Cara baca lain untuk <span lang="ja">${aman(d.k)}</span></h3><ul class="lain">${d.lain.map((e) => { kenali(e); return `<li><button data-k="${aman(kunci(e))}"><b lang="ja">${aman(e.b)}</b><span>${aman(e.a)}</span></button></li>`; }).join('')}</ul>` : '');
 }
 // Judul arti cukup dua yang utama; selengkapnya ada di daftar bernomor di bawahnya.
-const inti = (d) => { const a = d.entri[0]?.isi.grup[0]?.makna[0]?.arti; return (a ? a.join(';').replace(/\s*\([^)]*\)/g, '').split(';').map((x) => x.trim()).filter(Boolean).slice(0, 2).join('; ') : '') || d.a; };
+const inti = (d) => { if (d.nm) return besarkan(ringkasNama(d)); const a = d.entri[0]?.isi.grup[0]?.makna[0]?.arti; return (a ? a.join(';').replace(/\s*\([^)]*\)/g, '').split(';').map((x) => x.trim()).filter(Boolean).slice(0, 2).join('; ') : '') || d.a; };
 
 let jejak = [], kataKini = null, koleksi = [];
-const tersimpan = (e) => koleksi.some((x) => kunci(x) === kunci(e));
+const tersimpan = (e) => koleksi.some((x) => x.k === e.k && x.b === e.b);
+const daftarBaca = (judul, l, isi = (e) => e.b) => l?.length ? `<h3>${judul}</h3><ul class="lain">${l.map((e) => { kenali(e); return `<li><button data-k="${aman(kunci(e))}"><b lang="ja">${aman(isi(e))}</b><span>${aman(e.a)}</span></button></li>`; }).join('')}</ul>` : '';
+// Halaman nama: jenis namanya, keterangannya kalau ada, lalu bacaan lain dan kosakata dengan tulisan yang sama.
+function badanNama(d) {
+  const ket = artiNama(d.a).filter(([, x]) => x), tulisan = `<span lang="ja">${aman(d.k)}</span>`;
+  return ket.map(([j, x]) => keping([besarkan(j)]) + (besarkan(x) === inti(d) ? '' : `<p class="ket">${jepang(x)}</p>`)).join('') +
+    daftarBaca(`${tulisan} sebagai kosakata`, d.kosakata) + daftarBaca(`Bacaan nama lain untuk ${tulisan}`, d.lain) +
+    (d.lain.length ? '<p class="catat">Satu nama bisa punya banyak bacaan. Yang paling umum ditampilkan lebih dulu, tapi untuk nama orang bacaan yang benar tergantung orangnya.</p>' : '');
+}
 async function bukaKata(e, x = W / 2, y = H / 2, balik) {
   if (!e) return; const d = await tanya('kata', { i: e.i }); if (!d) return; kenali(d);
   const s = halKata, baru = s.hidden || !jejak.length; if (!balik) { if (jejak.length) jejak.at(-1).gulir = s.scrollTop; jejak.push({ e: d, asal: [x, y], gulir: 0 }); }
   kataKini = d; s.style.setProperty('--pw', warna(d)); const sudah = tersimpan(d);
   const fakta = [aman(d.r), d.j && 'JLPT N' + d.j, d.f && 'Frekuensi #' + angka(d.f), nadaKe(d) != null && NADA[pola(d)][1]].filter(Boolean).join(' · ');
-  s.innerHTML = `<div class="gulir"><h1 aria-label="${aman(d.k)}" ${PAS(d, besar())}>${aman(d.k)}</h1>${grafik(d) || (d.k === d.b ? '' : `<p class="baca" ${PAS(d, 24, 3, 'b')}>${aman(d.b)}</p>`)}<div class="badan"><h2>${aman(inti(d))}</h2><p class="fakta">${fakta}</p>${d.utama ? `<p class="rujuk">Ejaan lain dari <button data-rk="${aman(d.utama.k)}" data-rb="${aman(d.utama.b)}" lang="ja">${aman(d.utama.k)}</button></p>` : ''}${badan(d)}</div></div><div class="tuas"><button class="bulat kembali" aria-label="Kembali"></button><button class="bulat bunyi" aria-label="Dengarkan pengucapan">${SPK}</button><button class="pil simpan ${sudah ? 'sudah' : ''}">${sudah ? 'Tersimpan' : 'Simpan'}</button></div>`;
+  s.innerHTML = `<div class="gulir"><h1 aria-label="${aman(d.k)}" ${PAS(d, besar())}>${aman(d.k)}</h1>${grafik(d) || (d.k === d.b ? '' : `<p class="baca" ${PAS(d, 24, 3, 'b')}>${aman(d.b)}</p>`)}<div class="badan"><p class="asal">${d.nm ? '<b>Nama</b> dari JMnedict' : '<b>Kosakata</b> dari Jitendex'}</p><h2>${aman(inti(d))}</h2><p class="fakta">${fakta}</p>${d.utama ? `<p class="rujuk">Ejaan lain dari <button data-rk="${aman(d.utama.k)}" data-rb="${aman(d.utama.b)}" lang="ja">${aman(d.utama.k)}</button></p>` : ''}${d.nm ? badanNama(d) : badan(d) + daftarBaca(`<span lang="ja">${aman(d.k)}</span> sebagai nama`, d.jadiNama)}</div></div><div class="tuas"><button class="bulat kembali" aria-label="Kembali"></button><button class="bulat bunyi" aria-label="Dengarkan pengucapan">${SPK}</button><button class="pil simpan ${sudah ? 'sudah' : ''}">${sudah ? 'Tersimpan' : 'Simpan'}</button></div>`;
   getar(12); if (baru) buka(s, x, y); else if (!tenang) $('.gulir', s).animate([{ opacity: 0, transform: `translateX(${balik ? -26 : 26}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
   pas(s); $('.gulir', s).scrollTop = s.scrollTop = balik ? jejak.at(-1).gulir : 0; bilah();
 }

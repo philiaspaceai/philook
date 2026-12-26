@@ -5,6 +5,8 @@
 | [Jitendex JP-ID](https://github.com/philiaspaceai/jitendex-jp-id) oleh Philia Space | Arti, penjelasan, terjemahan contoh | CC BY-SA 4.0 |
 | [Jitendex](https://jitendex.org) © Stephen Kraus | Struktur entri | CC BY-SA 4.0 |
 | [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) © Electronic Dictionary Research and Development Group | Data kata | CC BY-SA 4.0 |
+| [JMnedict JP-ID](https://github.com/philiaspaceai/jmnedict-jp-id) oleh Philia Space | Keterangan nama dalam bahasa Indonesia dan urutan bacaannya | CC BY-SA 4.0 |
+| [JMnedict](https://www.edrdg.org/enamdict/enamdict_doc.html) © Electronic Dictionary Research and Development Group | Data nama orang, tempat, dan lainnya | CC BY-SA 4.0 |
 | [Tatoeba](https://tatoeba.org) | Kalimat contoh bahasa Jepang | CC BY 2.0 FR |
 | 大辞泉 lewat [kotu.io](https://kotu.io) | Nada pengucapan | |
 | [JPDB](https://jpdb.io) v2.2, disusun Kuuube | Peringkat frekuensi | |

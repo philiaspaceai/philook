@@ -2,7 +2,8 @@ name: Kamus baru
 
 # Tiap hari membandingkan data kamus PhiLook yang terakhir diterbitkan dengan rilis Jitendex JP-ID dan JLPT. Kalau ada yang
 # baru, datanya dirakit, diuji, lalu diterbitkan di rilis "kamus". Aplikasi yang sudah terpasang menawarkannya ke pengguna.
-# Semua yang dibutuhkan ada di repo ini dan di dua rilis publik itu, jadi tidak perlu kunci apa pun.
+# Kamus nama (JMnedict JP-ID) ikut diperbarui saat itu juga, tapi tidak memicu
+# unduhan sendiri. Semua yang dibutuhkan ada di repo ini dan di rilis publik itu, jadi tidak perlu kunci apa pun.
 on:
   schedule:
     - cron: '37 21 * * *'
@@ -65,6 +66,7 @@ jobs:
           gh release view kamus > /dev/null 2>&1 || gh release create kamus --target "$GITHUB_SHA" --prerelease --latest=false --title "Data kamus" --notes "Data kamus terbaru untuk pembaruan di dalam aplikasi PhiLook. Tidak perlu diunduh sendiri: aplikasinya yang menawarkan. Datanya berlisensi CC BY-SA 4.0, sumbernya ada di PIHAK-KETIGA.md."
           # Catatannya paling akhir, supaya aplikasi tidak pernah ditunjuk ke berkas yang belum ada.
           gh release upload kamus /tmp/hasil/kamus-*.zip --clobber; gh release upload kamus /tmp/hasil/kamus-?.txt --clobber
-          # Data sebelumnya disimpan satu, untuk pengguna yang sedang di tengah unduhan.
-          gh release view kamus --json assets --jq '.assets[].name' | grep '\.zip$' | sort -V | head -n -2 | while read -r n; do gh release delete-asset kamus "$n" --yes; done
+          format=$(ls /tmp/hasil/kamus-?.txt | sed -E 's/.*kamus-([0-9]+)\.txt/\1/')
+          # Data untuk format lama tidak disentuh, karena masih dipakai aplikasi versi lama. Data sebelumnya disimpan satu, untuk pengguna yang sedang di tengah unduhan.
+          gh release view kamus --json assets --jq '.assets[].name' | grep "^kamus-$format-.*\.zip$" | sort -V | head -n -2 | while read -r n; do gh release delete-asset kamus "$n" --yes; done
           cat /tmp/hasil/kamus-?.txt >> "$GITHUB_STEP_SUMMARY"

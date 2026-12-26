@@ -98,7 +98,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
                 "harian" to Harian.untuk(a("hari").toLongOrNull() ?: (System.currentTimeMillis() / 86400000)).mapNotNull { h -> kamus.tepat(h.kata, h.baca)?.let { e -> mapOf("e" to e.ringkas(), "bag" to h.bagian.map { listOf(it.first, it.second) }) } },
             ))
             "cari" -> json(kamus.cari(a("q")))
-            "kata" -> (a("i").toIntOrNull()?.takeIf { it in 1..kamus.jumlah }?.let { kamus.halaman(it) } ?: kamus.tepat(a("k"), q["b"]) ?: kamus.tepat(a("k")) ?: kamus.sentuh(a("k")).firstOrNull()?.h)?.let { json(kamus.lengkap(it)) } ?: "null"
+            "kata" -> (a("i").toIntOrNull()?.takeIf { it in 1..kamus.jumlah || it - KamusNama.DASAR in 0 until kamus.nama.jumlah }?.let { kamus.halaman(it) } ?: kamus.tepat(a("k"), q["b"]) ?: kamus.tepat(a("k")) ?: kamus.sentuh(a("k")).firstOrNull()?.h)?.let { json(kamus.lengkap(it)) } ?: "null"
             "sentuh" -> json(kamus.sentuh(a("t").take(40)).take(8).map { kamus.baris(it) + mapOf("s" to it.cocok) })
             "pecah" -> json(rak.pemecah.pecah(a("t").take(300)).map { p -> mapOf("dari" to p.mulai, "sampai" to p.akhir, "e" to p.temuan?.h?.ringkas()) })
             "setel" -> { simpanan.setel(a("k"), q["v"]); "true" }

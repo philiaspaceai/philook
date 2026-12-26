@@ -3,7 +3,7 @@ const TEMPEL = (e, m = 34) => `<span class="tempel" ${PAS(e, m, m > 30 ? 3 : 2)}
 
 function simpan(b) {
   const e = kataKini, q = { k: e.k, b: e.b };
-  if (tersimpan(e)) { koleksi = koleksi.filter((x) => kunci(x) !== kunci(e)); tanya('koleksi', { aksi: 'lepas', ...q }); b.classList.remove('sudah'); b.textContent = 'Simpan'; pesan('Dilepas dari Koleksi'); return; }
+  if (tersimpan(e)) { koleksi = koleksi.filter((x) => x.k !== e.k || x.b !== e.b); tanya('koleksi', { aksi: 'lepas', ...q }); b.classList.remove('sudah'); b.textContent = 'Simpan'; pesan('Dilepas dari Koleksi'); return; }
   const pertama = !setelan.pertama; koleksi.push(e); tanya('koleksi', { aksi: 'tambah', ...q }); b.classList.add('sudah'); b.textContent = 'Tersimpan'; getar([14, 60, 30]);
   if (pertama) { setel('pertama', 1); setTimeout(rayakan, tenang ? 0 : 700, e); }
   const s = $('#stiker'); s.innerHTML = TEMPEL(e); const t = s.firstChild; pas(s); if (tenang) { s.innerHTML = ''; return; }
@@ -36,7 +36,7 @@ function bukaKoleksi(diam) {
     benda.push({ el, e: daftarKata[i], w, h, m: Math.max(1, Math.round(w / h)), x: w / 2 + 20 + Math.random() * Math.max(0, W - w - 40), y: -60 - i * 95, a: (Math.random() - .5) * .8, vx: 0, vy: 0, va: (Math.random() - .5) * 2 });
   });
   const sisa = koleksi.length - benda.length; $('#k-sisa').textContent = sisa > 0 && d.hidden ? `${angka(koleksi.length)} kata, ${angka(benda.length)} yang terbaru ditumpuk di sini` : koleksi.length ? `${angka(koleksi.length)} kata` : '';
-  d.innerHTML = [...koleksi].reverse().map((e) => `<li><button class="${panjang(e.k) ? 'panjang' : ''}" data-k="${aman(kunci(e))}">${TEMPEL(e, 21)}<span>${aman(e.a)}</span></button></li>`).join(''); pas(d);
+  d.innerHTML = [...koleksi].reverse().map((e) => `<li><button class="${panjang(e.k) ? 'panjang' : ''}" data-k="${aman(kunci(e))}">${TEMPEL(e, 21)}<span>${aman(e.nm ? ringkasNama(e, true) : e.a)}</span></button></li>`).join(''); pas(d);
   if (tenang) { let y = H - 90 - TB, x = 20, b0 = 0; for (const b of benda) { if (x > 20 && x + b.w > W - 20) { x = 20; y -= b0 + 22; b0 = 0; } b.x = x + b.w / 2; b.y = y - b.h / 2; b.a = 0; x += b.w + 18; b0 = Math.max(b0, b.h); taruh(b); } } else if (!fisik) { t0 = performance.now(); fisik = requestAnimationFrame(jatuh); }
 }
 const taruh = (b) => { b.el.style.transform = `translate(${b.x - b.w / 2}px,${b.y - b.h / 2}px) rotate(${b.a}rad)`; };
