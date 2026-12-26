@@ -1,10 +1,10 @@
 Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
-**Baru di 1.8.0: kata majemuk terbaca utuh**
+**Baru di 1.8.1: bentuk hormat tidak lagi salah arti**
 
-- 使いきれる sekarang terbaca sebagai 使いきる (menghabiskan), bukan 使い + 切れる (putus). Begitu juga 乗り切れる, 言い切れる, 数えきれない, dan kata kerja majemuk lain yang ada di kamus.
-- Halaman katanya menunjukkan **Terdiri dari** apa saja, misalnya 使う + 切る. Keduanya bisa disentuh.
-- Kalau gabungannya tidak ada di kamus, bagian keduanya dijelaskan dengan arti yang pas: きる di 食べきる berarti "melakukan sampai tuntas", bukan "memotong".
+- シートベルトをおしめ下さい sekarang terbaca sebagai 締める (mengencangkan), bukan おしめ (popok bayi).
+- Begitu juga pengumuman lain dengan pola お…ください: おもちください (持つ, membawa), お下がりください (下がる, mundur), お使いください (使う, memakai).
+- Pola お…になる, お…します, dan お…の方 ikut diperbaiki. おもち dan おしめ yang memang berarti mochi dan popok tetap terbaca seperti biasa.
 
 **Cara pasang:** unduh berkas `.apk` di bawah (sekitar 358 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau yang lebih baru, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas.
 

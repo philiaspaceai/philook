@@ -1,2 +1,2 @@
-1.8.0
-Kata majemuk seperti 使いきれる sekarang terbaca utuh dengan arti yang benar: menghabiskan, bukan "memakai" dan "putus". Halaman katanya juga menunjukkan terdiri dari kata apa saja, dan tiap bagiannya bisa disentuh.
+1.8.1
+Pengumuman dan papan dengan bentuk hormat sekarang terbaca benar. シートベルトをおしめ下さい berarti mengencangkan sabuk pengaman, bukan "popok bayi", dan お下がりください berarti mundur, bukan "baju bekas".

@@ -22,7 +22,7 @@ class Majemuk(private val kamus: Kamus) {
     fun utuh(teks: String, awal: String, pilihan: Halaman): Temuan? = kamus.sentuh(teks).firstOrNull { it.cocok == teks && it.dasar.length > awal.length && it.dasar.startsWith(awal) && berubah(it.h) && (awal.any { c -> Kana.kanji(c) } || (bagian(it.h).firstOrNull()?.first?.kata ?: pilihan.kata) == pilihan.kata) }
 
     /** Kata kerja yang bentuk sambungnya persis [s], dari yang paling lazim: 使い -> 使う. */
-    fun sambung(s: String): List<Halaman> = kamus.diAwal(s).filter { it.cocok == s && it.langkah == SAMBUNG && kerja(it.h) }.map { it.h }.sortedBy { kamus.peringkat(it.id) }
+    fun sambung(s: String): List<Halaman> = kamus.diAwal(s, 200).filter { it.cocok == s && it.langkah == SAMBUNG && kerja(it.h) }.map { it.h }.sortedBy { kamus.peringkat(it.id) }
 
     /** Dua kata penyusun sebuah kata majemuk, kalau tulisan dan cara bacanya sama-sama pas: 使いきる = 使う + 切る. */
     fun bagian(h: Halaman): List<Pair<Halaman, String?>> {
@@ -51,6 +51,8 @@ class Majemuk(private val kamus: Kamus) {
         val SETELAH_BENDA = setOf("切る", "切れる", "続ける", "始める", "終わる", "終える", "合う")
         private val KURUNG = Regex("\\s*\\([^)]*\\)")
         fun kerja(h: Halaman) = "verba godan" in h.kelas || "verba ichidan" in h.kelas
+        /** Bentuk kamus dari bentuk sambung [s] milik [h], dengan tulisan yang sama: しめ -> しめる, おし -> おす. */
+        fun kamusnya(h: Halaman, s: String) = if ("ichidan" in h.kelas) s + "る" else s.dropLast(1) + (U.getOrNull(I.indexOf(s.last())) ?: s.last())
         /** Kata yang bisa berubah bentuk: kata kerja dan kata sifat-i. */
         fun berubah(h: Halaman) = kerja(h) || "adjektiva-i" in h.kelas
     }

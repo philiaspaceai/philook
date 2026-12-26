@@ -11,10 +11,9 @@ class Pemecah(private val kamus: Kamus) {
     /** Satu kata utuh, yang paling umum. */
     fun kata(s: String): Temuan? = kamus.sentuh(s).firstOrNull { it.cocok == s }
 
-    fun pecah(teks: String): List<Potong> = synchronized(simpan) { simpan[teks] } ?: kamus.yomiwake.baca(teks).map { p ->
-        val s = teks.substring(p.mulai, p.akhir)
-        Potong(p.mulai, p.akhir, s, p.kata.firstOrNull()?.let { val h = lazim(it.h, s); Temuan(h, s, h.kata, 0, it.langkah, it.dari.takeIf { _ -> h === it.h }) })
-    }.let { nama(teks, majemuk(teks, it)) }.also { synchronized(simpan) { simpan[teks] = it } }
+    private val hormat = Hormat(kamus)
+
+    fun pecah(teks: String): List<Potong> = synchronized(simpan) { simpan[teks] } ?: potong(kamus, teks).let { nama(teks, majemuk(teks, hormat.rapikan(teks, it))) }.also { synchronized(simpan) { simpan[teks] = it } }
 
     /**
      * Kata kerja majemuk yang dipecah Yomiwake disatukan lagi kalau ada di kamus, karena arti potongannya menyesatkan: 使いきれる berarti
@@ -26,7 +25,7 @@ class Pemecah(private val kamus: Kamus) {
             val x = p[i]; var pakai = 1; var jadi = x
             if (sambung(x) && i + 1 < p.size) for (j in minOf(p.size, i + 3) downTo i + 2) {
                 if (!(i + 1 until j).all { ekor(p[it]) } || !(i + 1 until j - 1).all { sambung(p[it]) }) continue; val s = teks.substring(x.mulai, p[j - 1].akhir)
-                val t = m.utuh(s, x.teks, x.temuan!!.h) ?: continue; val h = lazim(t.h, s); jadi = Potong(x.mulai, p[j - 1].akhir, s, Temuan(h, s, t.dasar, 0, t.langkah, t.dari.takeIf { _ -> h === t.h })); pakai = j - i; break
+                val t = m.utuh(s, x.teks, x.temuan!!.h) ?: continue; val h = lazim(kamus, t.h, s); jadi = Potong(x.mulai, p[j - 1].akhir, s, Temuan(h, s, t.dasar, 0, t.langkah, t.dari.takeIf { _ -> h === t.h })); pakai = j - i; break
             }
             val d = o.lastOrNull(); val t = x.temuan
             if (pakai == 1 && t != null && d != null && ekor(x) && sambung(d) && (d.temuan!!.langkah.isNotEmpty() || t.h.kata in Majemuk.SETELAH_BENDA)) m.sufiks(t.h)?.let { jadi = Potong(x.mulai, x.akhir, x.teks, Temuan(t.h, t.cocok, t.dasar, t.olah, t.langkah, t.dari, t.aturan, it)) }
@@ -76,9 +75,6 @@ class Pemecah(private val kamus: Kamus) {
     }
     private val Halaman.jenis get() = kelas.split('|')
 
-    /** Yomiwake tidak membedakan ejaan kata yang ditulis dengan kana (ある = 有る atau 在る), jadi yang ditampilkan ejaan utamanya. */
-    private fun lazim(h: Halaman, s: String) = h.utama?.takeIf { s.none { c -> Kana.kanji(c) } }?.let { kamus.halaman(it) }?.takeIf { it.baca == h.baca } ?: h
-
     /** Potongan yang tidak berarti sendirian: di luar kosakata, atau satu kanji lepas (termasuk ノ di 虎ノ門). */
     private fun lepas(x: Potong) = x.temuan == null || x.teks.length == 1 && (Kana.kanji(x.teks[0]) || x.teks == "ノ") && x.temuan.langkah.isEmpty()
 
@@ -100,6 +96,13 @@ class Pemecah(private val kamus: Kamus) {
     }
 
     companion object {
+        /** Potongan seperti yang dipilih Yomiwake. [geser] ditambahkan ke letaknya. */
+        internal fun potong(kamus: Kamus, teks: String, geser: Int = 0): List<Potong> = kamus.yomiwake.baca(teks).map { p ->
+            val s = teks.substring(p.mulai, p.akhir)
+            Potong(p.mulai + geser, p.akhir + geser, s, p.kata.firstOrNull()?.let { val h = lazim(kamus, it.h, s); Temuan(h, s, h.kata, 0, it.langkah, it.dari.takeIf { _ -> h === it.h }) })
+        }
+        /** Yomiwake tidak membedakan ejaan kata yang ditulis dengan kana (ある = 有る atau 在る), jadi yang ditampilkan ejaan utamanya. */
+        private fun lazim(kamus: Kamus, h: Halaman, s: String) = h.utama?.takeIf { s.none { c -> Kana.kanji(c) } }?.let { kamus.halaman(it) }?.takeIf { it.baca == h.baca } ?: h
         private const val MAKS_NAMA = 8
         private val KHUSUS = setOf("tokoh", "stasiun", "perusahaan", "lembaga", "karya", "produk", "karakter")
         private val DEPAN = setOf("depan", "perempuan", "laki-laki")
