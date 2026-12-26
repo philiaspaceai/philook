@@ -27,7 +27,9 @@ data class Edisi(val revisi: String, val jlpt: String) : Comparable<Edisi> {
 /** Bahan bawaan, kecuali kamus kosakata dan kamus namanya yang diambil dari folder hasil unduhan. */
 class BerkasPembaruan(private val bawaan: Berkas, folder: File) : Berkas {
     private val baru = BerkasFolder(folder); private val adaNama = File(folder, "nama/info.json").isFile
-    private fun unduhan(nama: String) = nama.startsWith("kamus/") || adaNama && nama.startsWith("nama/")
+    /** Data kanji baru ada sejak 1.6.0, jadi kamus unduhan yang lebih lama memakai yang bawaan. */
+    private val adaKanji = File(folder, "kamus/kanji.bin").isFile
+    private fun unduhan(nama: String) = nama.startsWith("kamus/") && (adaKanji || nama != "kamus/kanji.bin") || adaNama && nama.startsWith("nama/")
     override fun buka(nama: String) = if (unduhan(nama)) baru.buka(nama) else bawaan.buka(nama)
     override fun baca(nama: String) = if (unduhan(nama)) baru.baca(nama) else bawaan.baca(nama)
     override fun folderMesin() = baru.folderMesin()
@@ -113,7 +115,7 @@ class Pembaruan(
     /** Dibuka dan dipakai mencari beberapa kata yang pasti ada, sebelum menggantikan kamus lama. */
     private fun periksa(b: Berkas) {
         val k = Kamus(b); val harap = Regex("\"halaman\":(\\d+)").find(String(b.baca("kamus/info.json")))?.groupValues?.get(1)?.toInt()
-        if (k.jumlah != harap || k.diAwal("食べました").firstOrNull()?.h?.kata != "食べる" || k.tepat("猫", "ねこ")?.let { k.lengkap(it) } == null || k.nama.tulisan("新宿").none { it.baca == "しんじゅく" } || k.nama.bacaan("たなか", 9).none { it.kata == "田中" }) throw IOException("kamusnya tidak bisa dipakai"); b.buka("kamus/katamata.bin")
+        if (k.jumlah != harap || k.diAwal("食べました").firstOrNull()?.h?.kata != "食べる" || k.tepat("猫", "ねこ")?.let { k.lengkap(it) } == null || k.nama.tulisan("新宿").none { it.baca == "しんじゅく" } || k.nama.bacaan("たなか", 9).none { it.kata == "田中" } || k.kanji.ringkas("食") == null) throw IOException("kamusnya tidak bisa dipakai"); b.buka("kamus/katamata.bin")
     }
 
     /* ---------- tawaran dari server ---------- */

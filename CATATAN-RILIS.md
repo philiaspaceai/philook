@@ -1,14 +1,13 @@
 Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
-**Baru di 1.5.0: kamus nama**
+**Baru di 1.6.0: tiap kanji bisa disentuh**
 
-- **745 ribu nama Jepang** ikut masuk: tempat, stasiun, nama keluarga, nama depan, tokoh, perusahaan, sampai judul karya. 津田沼, 田中, 大谷翔平, dan スタバ sekarang ketemu
-- **Jelas bedanya.** Nama selalu di bagian sendiri di bawah kosakata, warnanya ungu, dan ada tanda "Nama dari JMnedict". Kosakata tetap dari Jitendex
-- **Nama di foto dan kalimat dibaca utuh.** 津田沼駅 tidak lagi dipecah per kanji, dan 田中さん dibaca たなか
-- Di halaman kosakata seperti 桜, terlihat juga bacaannya kalau dipakai sebagai nama
+- **Kanji penyusun kata** tampil di halaman kata dan nama, lengkap dengan arti singkatnya. 沼地 terlihat sebagai 沼 rawa + 地 tanah
+- **Halaman kanji.** Sentuh salah satunya untuk melihat arti, bacaan kun dan on, jumlah goresan, kapan diajarkan di sekolah, dan kata-kata lazim yang memakainya
+- **Cari satu kanji**, dan kartu kanjinya muncul paling atas
 
-Bacaan yang paling umum ditaruh paling atas. Untuk nama orang, bacaan yang benar tetap tergantung orangnya.
+Isinya 10.384 kanji dari KANJIDIC, dengan arti bahasa Indonesia. Semuanya jalan tanpa internet.
 
-**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 340 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas, HP 64-bit (arm64).
+**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 341 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau 1.5.0, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas, HP 64-bit (arm64).
 
 **Muncul "package appears to be invalid"?** Unduhannya rusak di jalan. Hapus berkasnya, unduh sekali lagi, lalu pasang.

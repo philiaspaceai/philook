@@ -29,7 +29,7 @@ FOTOMU TETAP DI HP
 Foto dibaca di HP dan tidak dikirim ke mana pun. Tidak perlu akun, dan tidak ada iklan. Internet hanya dipakai untuk suara, mengecek pembaruan kamus, dan mengunduh yang kamu minta.
 
 DARI KOMUNITAS
-PhiLook dibuat oleh Philia Space, komunitas belajar bahasa Jepang. Kodenya terbuka dengan lisensi GPLv3. Data kamusnya dari Jitendex JP-ID, turunan Jitendex dan JMdict, dan kamus namanya dari JMnedict JP-ID, turunan JMnedict (CC BY-SA 4.0).
+PhiLook dibuat oleh Philia Space, komunitas belajar bahasa Jepang. Kodenya terbuka dengan lisensi GPLv3. Data kamusnya dari Jitendex JP-ID, turunan Jitendex dan JMdict, kamus namanya dari JMnedict JP-ID, turunan JMnedict, dan data kanjinya dari KANJIDIC JP-ID, turunan KANJIDIC2 (CC BY-SA 4.0).
 
 **Kategori:** Buku & Referensi
 

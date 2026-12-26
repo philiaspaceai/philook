@@ -45,6 +45,7 @@ class Kamus(berkas: Berkas) {
     private val peringkat = Angka(berkas.buka("kamus/peringkat.bin"))
     private val sesi: Long
     val nama = KamusNama(berkas)
+    val kanji = KamusKanji(berkas)
     /** Banyaknya halaman kosakata, tanpa nama. */
     val jumlah get() = halaman.jumlah
 
@@ -182,7 +183,7 @@ class Kamus(berkas: Berkas) {
             val k = Pemecah(this).pecah(q).filter { it.temuan != null }
             if (k.isNotEmpty() && (hasil.isEmpty() || k.size > 1) && n.none { it.kata == q }) return mapOf("q" to q, "kalimat" to k.map { baris(it.temuan!!) + mapOf("s" to it.teks) }, "hasil" to hasil.values.take(12), "nama" to emptyList<Any>())
         }
-        return mapOf("q" to q, "tepat" to tepat, "hasil" to hasil.values.take(48), "nama" to n.map { mapOf("e" to it.ringkas()) }, "namaTepat" to n.firstOrNull()?.let { it.kata == q || latin || Kana.hira(it.baca) == Kana.hira(q) })
+        return mapOf("q" to q, "tepat" to tepat, "hasil" to hasil.values.take(48), "nama" to n.map { mapOf("e" to it.ringkas()) }, "kanji" to if (q.length == 1) kanji.ringkas(q) else null, "namaTepat" to n.firstOrNull()?.let { it.kata == q || latin || Kana.hira(it.baca) == Kana.hira(q) })
     }
 
     /** Nama yang cocok, selalu terpisah dari kosakata. Yang persis di depan, lalu yang tulisannya diawali ketikan itu. */
@@ -209,10 +210,11 @@ class Kamus(berkas: Berkas) {
         return String(o.toByteArray(), Charsets.UTF_8).split('\n')[id % perBlok]
     }
 
-    fun lengkap(h: Halaman): Map<String, Any?> = if (h.nama) h.ringkas() + mapOf("entri" to emptyList<Any>(), "lain" to nama.tulisan(h.kata).filter { it.id != h.id }.take(12).map { it.ringkas() }, "kosakata" to tulisan(h.kata).take(4).map { it.ringkas() }) else h.ringkas() + mapOf(
+    fun lengkap(h: Halaman): Map<String, Any?> = if (h.nama) h.ringkas() + mapOf("kanji" to kanji.dalam(h.kata), "entri" to emptyList<Any>(), "lain" to nama.tulisan(h.kata).filter { it.id != h.id }.take(12).map { it.ringkas() }, "kosakata" to tulisan(h.kata).take(4).map { it.ringkas() }) else h.ringkas() + mapOf(
         "entri" to h.isi.map { (id, tanda) -> mapOf("tanda" to TANDA.filterIndexed { i, _ -> tanda and (1 shl i) != 0 }, "isi" to Mentah(barisIsi(id))) },
         "utama" to h.utama?.let { halaman(it).let { u -> mapOf("k" to u.kata, "b" to u.baca) } },
         "lain" to tulisan(h.kata).filter { it.id != h.id }.take(8).map { it.ringkas() },
+        "kanji" to kanji.dalam(h.kata),
         "jadiNama" to nama.tulisan(h.kata).take(6).map { it.ringkas() },
     )
 

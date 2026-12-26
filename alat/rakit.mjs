@@ -6,7 +6,7 @@ import {existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync} from 'no
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {deflateRawSync, gunzipSync} from 'node:zlib';
-import {bukaZip} from './zip.mjs';
+import {ambil, bukaZip} from './zip.mjs';
 import {pembuatIsi} from './ringkas-isi.mjs';
 
 const [DB, GAMBAR] = process.argv.slice(2), PER_BLOK = 32;
@@ -16,18 +16,6 @@ const kunci = (kata, baca) => `${kata}\t${hira(baca || kata)}`;
 const tambahKe = (peta, k, v) => { const s = peta.get(k); if (s) s.push(v); else peta.set(k, [v]); };
 
 /* ---------- unduh ---------- */
-async function ambil(url) {
-    for (let coba = 1; ; coba++) {
-        try {
-            const r = await fetch(url, {signal: AbortSignal.timeout(120_000)});
-            if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            return Buffer.from(await r.arrayBuffer());
-        } catch (e) {
-            if (coba === 4) throw new Error(`Gagal mengunduh ${url}: ${e.message}`);
-            await new Promise((s) => { setTimeout(s, 2000 * coba); });
-        }
-    }
-}
 async function rilis(repo) {
     const indeks = JSON.parse(await ambil(`https://github.com/philiaspaceai/${repo}/releases/latest/download/index.json`));
     const zip = bukaZip(await ambil(indeks.downloadUrl)), isi = zip.json('index.json');

@@ -1,5 +1,19 @@
 import {crc32, inflateRawSync} from 'node:zlib';
 
+/** Unduh sebuah alamat, dicoba sampai empat kali. */
+export async function ambil(url) {
+    for (let coba = 1; ; coba++) {
+        try {
+            const r = await fetch(url, {signal: AbortSignal.timeout(120_000)});
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return Buffer.from(await r.arrayBuffer());
+        } catch (e) {
+            if (coba === 4) throw new Error(`Gagal mengunduh ${url}: ${e.message}`);
+            await new Promise((s) => { setTimeout(s, 2000 * coba); });
+        }
+    }
+}
+
 // Pembaca zip kecil: cukup untuk zip kamus Yomitan (stored/deflate, tanpa zip64).
 export function bukaZip(buf) {
     let akhir = buf.length - 22;

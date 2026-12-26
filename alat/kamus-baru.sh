@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rakit data kamus dari rilis Jitendex JP-ID, JLPT, dan JMnedict JP-ID terbaru, lalu bungkus menjadi pembaruan yang bisa diunduh aplikasi.
+# Rakit data kamus dari rilis Jitendex JP-ID, JLPT, JMnedict JP-ID, dan KANJIDIC JP-ID terbaru, lalu bungkus menjadi pembaruan yang bisa diunduh aplikasi.
 #   alat/kamus-baru.sh <folder berisi node_modules/budoux> <program impor> <folder hasil>
 # Hasil: aset/ (pengganti isi bahan/aset), kamus-<format>-<edisi>.zip, dan catatannya kamus-<format>.txt yang dibaca aplikasi.
 set -euo pipefail
@@ -11,6 +11,7 @@ node "$akar/alat/nama.mjs" "$hasil/aset/nama"
 node --no-warnings "$akar/alat/rakit.mjs" "$hasil/rakit/kamus.db" "$hasil/aset/gambar"
 BUDOUX="$budoux" node --no-warnings "$akar/alat/data.mjs" "$hasil/rakit/kamus.db" "$hasil/rakit"
 (cd "$hasil/rakit/banku" && zip -q -r ../banku.zip .); "$impor" "$hasil/rakit/banku.zip" "$hasil/rakit/mesin"
+node "$akar/alat/kanji.mjs" "$hasil/rakit"
 cp "$hasil/rakit"/*.bin "$hasil/rakit/info.json" "$hasil/rakit/mesin/philook"/{blobs.bin,hash.table,bloom.filter} "$hasil/aset/kamus/"
 cp "$hasil/rakit/mesin/philook/index.json" "$hasil/aset/kamus/mesin.json"
 

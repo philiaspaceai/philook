@@ -1,2 +1,2 @@
-1.5.0
-Baru: kamus nama. 745 ribu nama tempat, orang, stasiun, dan perusahaan sekarang bisa dicari dan dibaca dari foto, misalnya 津田沼, 田中, dan 大谷翔平. Nama selalu terpisah dari kosakata, warnanya ungu, dan ada tandanya, jadi tidak tertukar.
+1.6.0
+Baru: tiap kanji bisa disentuh. Di halaman kata, lihat arti kanji penyusunnya, lalu sentuh untuk membuka bacaan, jumlah goresan, dan kata lain yang memakai kanji itu. Isinya 10.384 kanji dengan arti bahasa Indonesia, dan bisa dipakai tanpa internet.

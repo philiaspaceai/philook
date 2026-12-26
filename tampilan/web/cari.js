@@ -30,7 +30,9 @@ async function tampil() {
   // Kosakata selalu di depan. Nama baru menjadi hasil utama kalau tidak ada kosakata yang cocok persis.
   const namaDulu = r.nama.length && !r.tepat && r.namaTepat, kosakata = r.hasil.length ? `<ul class="lain">${r.hasil.slice(namaDulu ? 0 : 1).map(barisKata).join('')}</ul>` : '', nama = r.nama.slice(namaDulu ? 1 : 0);
   const judulKata = '<h2 class="bagian">Kosakata <small>dari Jitendex</small></h2>', judulNama = '<h2 class="bagian nm">Nama <small>orang, tempat, dan lainnya, dari JMnedict</small></h2>', daftarNama = nama.length ? `<ul class="lain">${nama.map(barisKata).join('')}</ul>` : '';
-  hasil.innerHTML = namaDulu ? judulNama + utamaKata(r.nama[0]) + daftarNama + (kosakata && judulKata + kosakata) : (r.hasil.length ? judulKata + utamaKata(r.hasil[0]) + kosakata : '') + (daftarNama && judulNama + daftarNama); pas(hasil);
+  hasil.innerHTML = namaDulu ? judulNama + utamaKata(r.nama[0]) + daftarNama + (kosakata && judulKata + kosakata) : (r.hasil.length ? judulKata + utamaKata(r.hasil[0]) + kosakata : '') + (daftarNama && judulNama + daftarNama);
+  if (r.kanji) hasil.insertAdjacentHTML('afterbegin', `<button class="kartu-kanji" data-kj="${aman(r.kanji.k)}"><b lang="ja">${aman(r.kanji.k)}</b><span>Kanji ini sendiri: ${aman(r.kanji.a.split(';').slice(0, 3).join(','))}</span></button>`);
+  pas(hasil);
 }
 let jamCari; kotakCari.oninput = () => { clearTimeout(jamCari); jamCari = setTimeout(tampil, 60); };
 const ingat = (q) => { if (!q) return; riwayat = [q, ...riwayat.filter((x) => x !== q)].slice(0, 6); setel('riwayat', JSON.stringify(riwayat)); };
@@ -38,6 +40,7 @@ const ingat = (q) => { if (!q) return; riwayat = [q, ...riwayat.filter((x) => x 
 hasil.onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.q) { kotakCari.value = b.dataset.q; tampil(); return; }
+  if (b.dataset.kj) { kotakCari.blur(); bukaKanji(b.dataset.kj, ...titik(e)); return; }
   ingat(kotakCari.value.trim()); kotakCari.blur(); bukaKata(PETA.get(b.dataset.k), ...titik(e));
 };
 $('#fcari').onsubmit = (e) => { e.preventDefault(); clearTimeout(jamCari); tampil().then(() => $('.utama,.kalimat button', hasil)?.click()); };

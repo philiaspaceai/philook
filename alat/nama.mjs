@@ -4,19 +4,12 @@
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {deflateRawSync} from 'node:zlib';
-import {bukaZip} from './zip.mjs';
+import {ambil, bukaZip} from './zip.mjs';
 
 const [KE, LOKAL] = process.argv.slice(2), PER_BLOK = 64, RILIS = 'https://github.com/philiaspaceai/jmnedict-jp-id/releases/latest/download/index.json';
 const pastikan = (syarat, pesan) => { if (!syarat) throw new Error(`Data nama ditolak: ${pesan}`); };
 const hira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
 const banding = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-async function ambil(url) {
-    for (let coba = 1; ; coba++) {
-        try { const r = await fetch(url, {signal: AbortSignal.timeout(120_000)}); if (!r.ok) throw new Error(`HTTP ${r.status}`); return Buffer.from(await r.arrayBuffer()); } catch (e) {
-            if (coba === 4) throw new Error(`Gagal mengunduh ${url}: ${e.message}`); await new Promise((s) => { setTimeout(s, 2000 * coba); });
-        }
-    }
-}
 const zip = bukaZip(LOKAL ? readFileSync(LOKAL) : await ambil(JSON.parse(await ambil(RILIS)).downloadUrl)), indeks = zip.json('index.json');
 
 const N = [];

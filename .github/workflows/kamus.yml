@@ -2,7 +2,7 @@ name: Kamus baru
 
 # Tiap hari membandingkan data kamus PhiLook yang terakhir diterbitkan dengan rilis Jitendex JP-ID dan JLPT. Kalau ada yang
 # baru, datanya dirakit, diuji, lalu diterbitkan di rilis "kamus". Aplikasi yang sudah terpasang menawarkannya ke pengguna.
-# Kamus nama (JMnedict JP-ID) ikut diperbarui saat itu juga, tapi tidak memicu
+# Kamus nama (JMnedict JP-ID) dan kanji (KANJIDIC JP-ID) ikut diperbarui saat itu juga, tapi tidak memicu
 # unduhan sendiri. Semua yang dibutuhkan ada di repo ini dan di rilis publik itu, jadi tidak perlu kunci apa pun.
 on:
   schedule:
