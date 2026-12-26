@@ -1,11 +1,16 @@
 package id.my.philiaspace.philook
 
+import id.my.philiaspace.philook.inti.Citra
+import id.my.philiaspace.philook.inti.Inti
 import id.my.philiaspace.philook.inti.Pembaruan
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
+import android.os.Debug
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,9 +20,11 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +39,7 @@ class JalanTest {
     private val folder = File(paket.getExternalFilesDir(null), "layar").apply { mkdirs() }
 
     /** Kalau ada yang macet, ujinya gagal dan menunjukkan baris mana yang menunggu, bukan diam selamanya. */
-    @get:Rule val batasWaktu: Timeout = Timeout.seconds(330)
+    @get:Rule val batasWaktu: Timeout = Timeout.seconds(if (android.os.Process.is64Bit()) 330 else 900)
 
     /** Xiaomi melarang aplikasi dibuka oleh alat uji, kecuali diberi izin "buka jendela saat di latar belakang". Pengguna biasa tidak butuh izin ini. */
     @Before fun izinkanXiaomi() {
@@ -48,6 +55,10 @@ class JalanTest {
         paket.inti.jawab("setel", mapOf("k" to "cek-baru", "v" to System.currentTimeMillis().toString()))
     }
 
+    /** Emulator 32-bit terakhir (Android 11) membawa WebView tahun 2020, jadi tampilannya tidak bisa diuji di sana. Di Android lain wajib bisa. */
+    private val webBaru = MainActivity.versiWeb(WebView.getCurrentWebViewPackage()) >= MainActivity.WEBVIEW
+    private fun perluTampilan() { if (Build.VERSION.SDK_INT <= 30) assumeTrue("WebView-nya terlalu lama", webBaru) }
+
     private fun perintah(p: String) = ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(p)).use { it.readBytes().decodeToString() }
     private fun potret(nama: String) { InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { b -> File(folder, "$nama.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
     private fun js(s: ActivityScenario<MainActivity>, kode: String): String {
@@ -57,7 +68,30 @@ class JalanTest {
         val batas = SystemClock.elapsedRealtime() + detik * 1000; while (js(s, "!!($kode)") != "true") { if (SystemClock.elapsedRealtime() > batas) { potret("macet"); throw AssertionError("tidak pernah terpenuhi: $kode") }; Thread.sleep(200) }
     }
 
+    /** WebView yang terlalu lama harus dijelaskan, bukan menampilkan layar kosong. */
+    @Test fun webViewLamaDijelaskan() {
+        assumeTrue("WebView-nya sudah baru", !webBaru)
+        ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { val ada = alat.wait(Until.hasObject(By.text(java.util.regex.Pattern.compile("Buka Play Store", java.util.regex.Pattern.CASE_INSENSITIVE))), 20000); potret("00-webview-lama"); assertTrue("pesannya tidak muncul", ada) }
+    }
+
+    /** Kamus dan pembaca foto tanpa tampilan, supaya bisa diuji juga di HP 32-bit: mesin C++, ONNX, dan memorinya. */
+    @Test fun mesinTanpaTampilan() {
+        val kabar = LinkedBlockingQueue<Pair<String, String>>(); val folder = File(paket.cacheDir, "uji-mesin").apply { deleteRecursively(); mkdirs() }
+        val inti = Inti(BerkasApk(paket), File(folder, "data"), File(folder, "cache"), suaraEdge = false, sdk = Build.VERSION.SDK_INT) { n, i -> kabar.add(n to i) }
+        for ((q, harap) in listOf("食べませんでした" to "食べる", "tsudanuma" to "津田沼", "田中さんは東京に住んでいる" to "たなか", "沼" to "rawa")) { val t = SystemClock.elapsedRealtime(); val j = inti.jawab("cari", mapOf("q" to q))!!; println("PHILOOK cari $q ${SystemClock.elapsedRealtime() - t} ms"); assertTrue("$q: ${j.take(300)}", harap in j) }
+        val m = paket.assets.open("contoh/warung.jpg").use { BitmapFactory.decodeStream(it) }; val p = IntArray(m.width * m.height); m.getPixels(p, 0, m.width, 0, 0, m.width, m.height); val bgr = ByteArray(p.size * 3); var i = 0
+        for (x in p) { bgr[i++] = x.toByte(); bgr[i++] = (x shr 8).toByte(); bgr[i++] = (x shr 16).toByte() }
+        // Dua kali: yang pertama ikut memuat modelnya, yang kedua menunjukkan memorinya tidak terus bertambah.
+        for (n in 1..2) {
+            val id = inti.nomorFoto(); val t = SystemClock.elapsedRealtime(); inti.fotoBaru(id, Citra(m.width, m.height, bgr)); inti.jawab("baca", mapOf("i" to "$id"))
+            var akhir: String? = null; while (akhir == null) { val (nama, isi) = kabar.poll(400, TimeUnit.SECONDS) ?: throw AssertionError("fotonya tidak selesai dibaca"); assertTrue(isi, nama != "foto-gagal"); if (nama == "foto-kata" && "\"selesai\":true" in isi) akhir = isi }
+            val info = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }; println("PHILOOK mesin ${if (android.os.Process.is64Bit()) 64 else 32}-bit, foto $n: ${(SystemClock.elapsedRealtime() - t) / 1000.0} dtk, memori ${info.totalPss / 1024} MB")
+            for (k in listOf("焼き鳥", "唐揚げ", "味噌汁", "餃子")) assertTrue("$k tidak terbaca", k in akhir)
+        }
+    }
+
     @Test fun jalanLengkap() {
+        perluTampilan()
         val mulai = SystemClock.elapsedRealtime()
         ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
             tunggu(s, "typeof layar!=='undefined' && layar==='kenal'", 60); println("PHILOOK buka ${SystemClock.elapsedRealtime() - mulai} ms"); Thread.sleep(1500); potret("01-kenal")
@@ -106,6 +140,7 @@ class JalanTest {
      * Kamus itu sengaja dibiarkan terpasang: setelah uji selesai, alat/periksa-kamus.sh membuka ulang aplikasinya dan memastikan kamus itu yang dipakai.
      */
     @Test fun pembaruan() {
+        perluTampilan()
         val zip = File(paket.cacheDir, "kamus.zip"); val t = SystemClock.elapsedRealtime()
         java.util.zip.ZipOutputStream(zip.outputStream().buffered()).use { z ->
             z.setLevel(1); for (n in paket.assets.list("kamus")!!.filter { !it.startsWith(".") && it != "index.json" }) {
@@ -141,6 +176,7 @@ class JalanTest {
 
     /** Pilihan Kustom di layar Tentang, sampai mengunduh model sungguhan. Kalau servernya sedang tidak bisa dihubungi, bagian itu dilewati. */
     @Test fun pembacaKustom() {
+        perluTampilan()
         ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
             tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();bukaTentang()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')"); assertEquals("0", js(s, "document.querySelectorAll('#pembaca .ahli li').length"))
             js(s, "document.querySelector('[data-mode=kustom]').click()"); tunggu(s, "document.querySelectorAll('#pembaca .ahli li').length===6"); js(s, "document.querySelector('#pembaca').scrollIntoView()"); Thread.sleep(700); potret("16-kustom")
@@ -164,11 +200,13 @@ class JalanTest {
     }
 
     @Test fun teksDibagikan() {
+        perluTampilan()
         val i = Intent(paket, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "木漏れ日")
         ActivityScenario.launch<MainActivity>(i).use { s -> tunggu(s, "typeof layar!=='undefined' && layar==='cari' && document.querySelector('.utama')", 60); assertEquals("\"木漏れ日|こもれび\"", js(s, "document.querySelector('.utama').dataset.k")); Thread.sleep(900); potret("20-dibagikan") }
     }
 
     @Test fun suaraHpTidakMembuatMacet() {
+        perluTampilan()
         ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s -> tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();tanya('kata',{k:'猫'}).then(e=>bukaKata(e))"); tunggu(s, "!halKata.hidden"); js(s, "document.querySelector('.tuas .bunyi').click()"); tunggu(s, "tungguSuara.size===0", 25); for (n in 1..20) { if (js(s, "!!window.suaraTerakhir") == "true") break; Thread.sleep(500) }; println("PHILOOK suara ${js(s, "window.suaraTerakhir||'suara HP'")}") }
     }
 }

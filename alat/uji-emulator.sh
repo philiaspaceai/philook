@@ -12,7 +12,8 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 bash alat/jalankan-uji.sh || exit 1
 adb pull /sdcard/Android/data/id.my.philiaspace.philook/files/layar/. layar/ || true
 grep -E 'PHILOOK|PhiLookWeb.*E |FATAL' layar/logcat.txt | tail -40
-bash alat/periksa-kamus.sh || exit 1
+# Hanya kalau uji pembaruannya jalan (dilewati di emulator 32-bit yang WebView-nya terlalu lama).
+if grep -q 'PHILOOK paket kamus uji' layar/logcat.txt; then bash alat/periksa-kamus.sh || exit 1; fi
 # Layar pembuka: buka seperti pengguna biasa dan rekam. Variannya bergantian tiap kali dibuka.
 adb shell am force-stop id.my.philiaspace.philook
 for n in 1 2 3 4 5; do

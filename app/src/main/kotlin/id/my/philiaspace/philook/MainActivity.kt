@@ -2,7 +2,9 @@ package id.my.philiaspace.philook
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Outline
@@ -70,7 +72,7 @@ class MainActivity : ComponentActivity() {
         val pembuka = installSplashScreen(); super.onCreate(savedInstanceState); val mulai = System.currentTimeMillis()
         // Layar pembuka bertahan sampai berandanya siap, paling lama 4 detik. Setelah itu gambar yang sama persis
         // menutupi halaman ([tirai]) sampai halamannya benar-benar tergambar, baru dipudarkan.
-        pembuka.setKeepOnScreenCondition { !siap && System.currentTimeMillis() - mulai < 4000 }
+        pembuka.setKeepOnScreenCondition { !siap && webViewLama() == null && System.currentTimeMillis() - mulai < 4000 }
         val gambarBuka = if (Build.VERSION.SDK_INT >= 31 && temaBuka(setelan.getInt("buka", 0)) == R.style.Tema_Buka_Maskot) R.drawable.maskot_buka_12 else R.drawable.phi_splash; gilirPembuka()
         enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
@@ -100,10 +102,21 @@ class MainActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { if (r.url.host == RUMAH) return false; bukaLuar(r.url); return true }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
         }
-        web.loadUrl("https://$RUMAH/index.html"); catat("halaman dimuat")
+        val lama = webViewLama(); if (lama == null) { web.loadUrl("https://$RUMAH/index.html"); catat("halaman dimuat") } else mintaPerbarui(lama)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { web.evaluateJavascript("window.mundur?mundur():false") { if (it != "true") moveTaskToBack(true) } } })
         if (savedInstanceState == null) titipan = intent
+    }
+
+    /** WebView di HP ini kalau terlalu tua untuk tampilannya. Tanpa pemeriksaan ini yang terlihat hanya layar kosong. */
+    private fun webViewLama() = WebView.getCurrentWebViewPackage()?.takeIf { versiWeb(it) in 1 until WEBVIEW }
+
+    private fun mintaPerbarui(p: PackageInfo) {
+        catat("WebView ${p.versionName} terlalu lama"); val nama = p.applicationInfo?.loadLabel(packageManager) ?: "Android System WebView"
+        AlertDialog.Builder(this).setTitle("Perbarui WebView dulu, ya").setCancelable(false)
+            .setMessage("PhiLook ditampilkan lewat \"$nama\", dan yang ada di HP ini sudah terlalu lama (versi ${versiWeb(p)}). Perbarui lewat Play Store, lalu buka PhiLook lagi.")
+            .setPositiveButton("Buka Play Store") { _, _ -> if (runCatching { startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=${p.packageName}".toUri())) }.isFailure) bukaLuar("https://play.google.com/store/apps/details?id=${p.packageName}".toUri()); finish() }
+            .setNegativeButton("Tutup") { _, _ -> finish() }.show()
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (siap) bagikan(intent) else titipan = intent }
@@ -205,5 +218,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Alamat yang memang disediakan Google untuk aset di dalam aplikasi. */
         const val RUMAH = "appassets.androidplatform.net"
+        /** WebView tertua yang mengenal semua yang dipakai tampilan (container query dan :has() di gaya.css). */
+        const val WEBVIEW = 105
+        fun versiWeb(p: PackageInfo?) = p?.versionName?.substringBefore('.')?.toIntOrNull() ?: 0
     }
 }
