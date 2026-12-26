@@ -34,3 +34,20 @@ private fun kutip(o: StringBuilder, s: String) {
     }
     o.append('"')
 }
+
+/** Pembaca JSON kecil untuk isi kamus sendiri: objek menjadi Map, larik menjadi List, angka menjadi Double. */
+fun bacaJson(s: String): Any? {
+    var i = 0; fun lewati() { while (s[i] <= ' ') i++ }
+    fun kutipan(): String { val o = StringBuilder(); i++; while (s[i] != '"') { if (s[i] == '\\') { i++; when (s[i]) { 'n' -> o.append('\n'); 't' -> o.append('\t'); 'r' -> o.append('\r'); 'b' -> o.append('\b'); 'f' -> o.append('\u000c'); 'u' -> { o.append(s.substring(i + 1, i + 5).toInt(16).toChar()); i += 4 }; else -> o.append(s[i]) } } else o.append(s[i]); i++ }; i++; return o.toString() }
+    fun nilai(): Any? {
+        lewati()
+        return when (s[i]) {
+            '{' -> LinkedHashMap<String, Any?>().also { o -> i++; lewati(); while (s[i] != '}') { val k = kutipan(); lewati(); i++; o[k] = nilai(); lewati(); if (s[i] == ',') i++; lewati() }; i++ }
+            '[' -> ArrayList<Any?>().also { o -> i++; lewati(); while (s[i] != ']') { o.add(nilai()); lewati(); if (s[i] == ',') i++; lewati() }; i++ }
+            '"' -> kutipan()
+            't' -> { i += 4; true }; 'f' -> { i += 5; false }; 'n' -> { i += 4; null }
+            else -> { val a = i; while (i < s.length && (s[i].isLetterOrDigit() || s[i] in "+-.")) i++; s.substring(a, i).toDouble() }
+        }
+    }
+    return nilai()
+}

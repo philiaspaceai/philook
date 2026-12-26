@@ -31,8 +31,8 @@ class Halaman(val id: Int, rekaman: String) {
     )
 }
 
-/** Hasil pencarian mesin: `cocok` adalah potongan teks yang cocok, `langkah` jejak konjugasi, `dari` tulisan lain yang menuju halaman ini. */
-class Temuan(val h: Halaman, val cocok: String, val dasar: String, val olah: Int, val langkah: List<String>, val dari: String?, val aturan: String = "")
+/** Hasil pencarian mesin: `cocok` adalah potongan teks yang cocok, `langkah` jejak konjugasi, `dari` tulisan lain yang menuju halaman ini, `akhiran` artinya kalau dipakai sebagai akhiran kata kerja. */
+class Temuan(val h: Halaman, val cocok: String, val dasar: String, val olah: Int, val langkah: List<String>, val dari: String?, val aturan: String = "", val akhiran: String? = null)
 
 class Kamus(berkas: Berkas) {
     /** Pemotong kalimat. Modelnya ikut aplikasi, bukan ikut data kamus. */
@@ -46,6 +46,7 @@ class Kamus(berkas: Berkas) {
     private val sesi: Long
     val nama = KamusNama(berkas)
     val kanji = KamusKanji(berkas)
+    val majemuk = Majemuk(this)
     /** Banyaknya halaman kosakata, tanpa nama. */
     val jumlah get() = halaman.jumlah
 
@@ -195,8 +196,11 @@ class Kamus(berkas: Berkas) {
         return o.values.take(24)
     }
 
+    /** [akhiran] menggantikan artinya, dan `sf` membuat tampilan mendahulukan arti itu di halaman katanya. */
+    fun ringkas(h: Halaman, akhiran: String?): Map<String, Any?> = if (akhiran == null) h.ringkas() else h.ringkas() + mapOf("a" to akhiran, "sf" to true)
+
     fun baris(t: Temuan): Map<String, Any?> = linkedMapOf(
-        "e" to t.h.ringkas(), "n" to t.langkah.takeIf { it.isNotEmpty() }?.map { Bentuk.nama(it) }, "s" to t.cocok.takeIf { t.langkah.isNotEmpty() }, "dari" to t.dari,
+        "e" to ringkas(t.h, t.akhiran), "n" to t.langkah.takeIf { it.isNotEmpty() }?.map { Bentuk.nama(it) }, "s" to t.cocok.takeIf { t.langkah.isNotEmpty() }, "dari" to t.dari,
     )
 
     /* ---------- halaman lengkap ---------- */
@@ -210,11 +214,15 @@ class Kamus(berkas: Berkas) {
         return String(o.toByteArray(), Charsets.UTF_8).split('\n')[id % perBlok]
     }
 
+    /** Isi semua entri di sebuah halaman kosakata, sudah diurai. */
+    fun entri(h: Halaman): List<Map<*, *>> = h.isi.map { (id, _) -> bacaJson(barisIsi(id)) as Map<*, *> }
+
     fun lengkap(h: Halaman): Map<String, Any?> = if (h.nama) h.ringkas() + mapOf("kanji" to kanji.dalam(h.kata), "entri" to emptyList<Any>(), "lain" to nama.tulisan(h.kata).filter { it.id != h.id }.take(12).map { it.ringkas() }, "kosakata" to tulisan(h.kata).take(4).map { it.ringkas() }) else h.ringkas() + mapOf(
         "entri" to h.isi.map { (id, tanda) -> mapOf("tanda" to TANDA.filterIndexed { i, _ -> tanda and (1 shl i) != 0 }, "isi" to Mentah(barisIsi(id))) },
         "utama" to h.utama?.let { halaman(it).let { u -> mapOf("k" to u.kata, "b" to u.baca) } },
         "lain" to tulisan(h.kata).filter { it.id != h.id }.take(8).map { it.ringkas() },
         "kanji" to kanji.dalam(h.kata),
+        "bagian" to majemuk.bagian(h).map { (x, akhiran) -> ringkas(x, akhiran) },
         "jadiNama" to nama.tulisan(h.kata).take(6).map { it.ringkas() },
     )
 

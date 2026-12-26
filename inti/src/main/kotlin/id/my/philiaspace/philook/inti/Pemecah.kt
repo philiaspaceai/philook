@@ -14,7 +14,29 @@ class Pemecah(private val kamus: Kamus) {
     fun pecah(teks: String): List<Potong> = synchronized(simpan) { simpan[teks] } ?: kamus.yomiwake.baca(teks).map { p ->
         val s = teks.substring(p.mulai, p.akhir)
         Potong(p.mulai, p.akhir, s, p.kata.firstOrNull()?.let { val h = lazim(it.h, s); Temuan(h, s, h.kata, 0, it.langkah, it.dari.takeIf { _ -> h === it.h }) })
-    }.let { nama(teks, it) }.also { synchronized(simpan) { simpan[teks] = it } }
+    }.let { nama(teks, majemuk(teks, it)) }.also { synchronized(simpan) { simpan[teks] = it } }
+
+    /**
+     * Kata kerja majemuk yang dipecah Yomiwake disatukan lagi kalau ada di kamus, karena arti potongannya menyesatkan: 使いきれる berarti
+     * "bisa menghabiskan", bukan "memakai" + "putus". Kalau tidak ada, bagian keduanya memakai artinya sebagai akhiran.
+     */
+    private fun majemuk(teks: String, p: List<Potong>): List<Potong> {
+        val o = ArrayList<Potong>(p.size); var i = 0; val m = kamus.majemuk
+        while (i < p.size) {
+            val x = p[i]; var pakai = 1; var jadi = x
+            if (sambung(x) && i + 1 < p.size) for (j in minOf(p.size, i + 3) downTo i + 2) {
+                if (!(i + 1 until j).all { ekor(p[it]) } || !(i + 1 until j - 1).all { sambung(p[it]) }) continue; val s = teks.substring(x.mulai, p[j - 1].akhir)
+                val t = m.utuh(s, x.teks, x.temuan!!.h) ?: continue; val h = lazim(t.h, s); jadi = Potong(x.mulai, p[j - 1].akhir, s, Temuan(h, s, t.dasar, 0, t.langkah, t.dari.takeIf { _ -> h === t.h })); pakai = j - i; break
+            }
+            val d = o.lastOrNull(); val t = x.temuan
+            if (pakai == 1 && t != null && d != null && ekor(x) && sambung(d) && (d.temuan!!.langkah.isNotEmpty() || t.h.kata in Majemuk.SETELAH_BENDA)) m.sufiks(t.h)?.let { jadi = Potong(x.mulai, x.akhir, x.teks, Temuan(t.h, t.cocok, t.dasar, t.olah, t.langkah, t.dari, t.aturan, it)) }
+            o.add(jadi); i += pakai
+        }
+        return o
+    }
+    /** Kata kerja dalam bentuk sambung, atau kata benda dengan tulisan yang sama (待ち, 振り). */
+    private fun sambung(x: Potong): Boolean { val t = x.temuan ?: return false; return t.langkah == listOf("continuative") && Majemuk.kerja(t.h) || t.langkah.isEmpty() && x.teks.any { Kana.kanji(it) } && kamus.majemuk.sambung(x.teks).isNotEmpty() }
+    private fun ekor(x: Potong) = x.temuan != null && !x.temuan.h.nama && Majemuk.berubah(x.temuan.h)
 
     /**
      * Nama orang dan tempat jarang ada di kosakata, jadi Yomiwake memecahnya menjadi kanji lepas (津 + 田 + 沼). Potongan seperti itu

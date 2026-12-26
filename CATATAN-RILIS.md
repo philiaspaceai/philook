@@ -1,11 +1,10 @@
 Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
-**Baru di 1.7.0: tulisan yang sudah terbaca tidak hilang lagi**
+**Baru di 1.8.0: kata majemuk terbaca utuh**
 
-- Kata yang sudah terbaca tidak lagi hilang atau terpotong waktu lensa digeser ke sekitarnya.
-- Judul buku dan tulisan tegak lain lebih sering terbaca benar tanpa perlu menyalakan Manga.
-- Tulisan berdekatan yang dipisah jarak, seperti nomor jilid dan nama pengarang, tidak lagi digabung menjadi satu kata.
-- か dan が, serta huruf lain yang bedanya hanya titik dua, lebih jarang tertukar.
+- 使いきれる sekarang terbaca sebagai 使いきる (menghabiskan), bukan 使い + 切れる (putus). Begitu juga 乗り切れる, 言い切れる, 数えきれない, dan kata kerja majemuk lain yang ada di kamus.
+- Halaman katanya menunjukkan **Terdiri dari** apa saja, misalnya 使う + 切る. Keduanya bisa disentuh.
+- Kalau gabungannya tidak ada di kamus, bagian keduanya dijelaskan dengan arti yang pas: きる di 食べきる berarti "melakukan sampai tuntas", bukan "memotong".
 
 **Cara pasang:** unduh berkas `.apk` di bawah (sekitar 358 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau yang lebih baru, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas.
 

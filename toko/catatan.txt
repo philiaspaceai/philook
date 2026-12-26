@@ -1,2 +1,2 @@
-1.7.0
-Kata yang sudah terbaca di foto tidak lagi hilang atau terpotong waktu lensa digeser. Judul buku dan tulisan tegak lain lebih sering terbaca benar tanpa perlu menyalakan Manga. Nomor jilid dan nama pengarang yang berdekatan tidak lagi digabung menjadi satu kata.
+1.8.0
+Kata majemuk seperti 使いきれる sekarang terbaca utuh dengan arti yang benar: menghabiskan, bukan "memakai" dan "putus". Halaman katanya juga menunjukkan terdiri dari kata apa saja, dan tiap bagiannya bisa disentuh.

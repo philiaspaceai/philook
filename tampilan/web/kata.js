@@ -28,7 +28,7 @@ function badan(d) {
   }).join('') + (d.lain.length ? `<h3>Cara baca lain untuk <span lang="ja">${aman(d.k)}</span></h3><ul class="lain">${d.lain.map((e) => { kenali(e); return `<li><button data-k="${aman(kunci(e))}"><b lang="ja">${aman(e.b)}</b><span>${aman(e.a)}</span></button></li>`; }).join('')}</ul>` : '');
 }
 // Judul arti cukup dua yang utama; selengkapnya ada di daftar bernomor di bawahnya.
-const inti = (d) => { if (d.nm) return besarkan(ringkasNama(d)); const a = d.entri[0]?.isi.grup[0]?.makna[0]?.arti; return (a ? a.join(';').replace(/\s*\([^)]*\)/g, '').split(';').map((x) => x.trim()).filter(Boolean).slice(0, 2).join('; ') : '') || d.a; };
+const inti = (d) => { if (d.nm) return besarkan(ringkasNama(d)); if (d.sf) return d.a.split('; ').slice(0, 2).join('; '); const a = d.entri[0]?.isi.grup[0]?.makna[0]?.arti; return (a ? a.join(';').replace(/\s*\([^)]*\)/g, '').split(';').map((x) => x.trim()).filter(Boolean).slice(0, 2).join('; ') : '') || d.a; };
 
 let jejak = [], kataKini = null, koleksi = [];
 const tersimpan = (e) => koleksi.some((x) => x.k === e.k && x.b === e.b);
@@ -42,6 +42,8 @@ function badanNama(d) {
 }
 // Kanji penyusun kata. Sentuh salah satunya untuk membuka halaman kanjinya.
 const kepingKanji = (l) => l?.length ? `<div class="kanji-kata">${l.map((x) => `<button data-kj="${aman(x.k)}"><b lang="ja">${aman(x.k)}</b><span>${aman(x.a.split(';').slice(0, 2).join(','))}</span></button>`).join('')}</div>` : '';
+// Dua kata penyusun kata majemuk: 使いきる dari 使う dan 切る.
+const kepingBagian = (l) => l?.length ? `<h3>Terdiri dari</h3><div class="kanji-kata">${l.map((e) => { kenali(e); return `<button data-k="${aman(kunci(e))}"><b lang="ja">${aman(e.k)}</b><span>${aman(e.a.split(';').slice(0, e.sf ? 1 : 2).join(','))}</span></button>`; }).join('')}</div>` : '';
 const KELAS = (x) => x.s >= 1 && x.s <= 6 ? `diajarkan di kelas ${x.s} SD` : x.s === 8 ? 'diajarkan di SMP' : x.u === 'jinmeiyou' ? 'dipakai untuk nama orang' : '';
 // た.べる: yang di belakang titik ditulis dengan kana. Tanda - berarti menempel ke kata lain.
 const bacaanKanji = (judul, l, kun) => l ? `<h3>${judul}</h3><p class="bacaan" lang="ja">${[...new Set(l.split(' '))].map((x) => `<span>${kun ? aman(x).replace(/\.(.+)$/, '<i>$1</i>') : aman(x)}</span>`).join('')}</p>` : '';
@@ -61,10 +63,13 @@ async function bukaKanji(k, x = W / 2, y = H / 2, balik) {
 }
 const bukaJejak = (j) => j.kj ? bukaKanji(j.kj, 0, 0, true) : bukaKata(j.e, 0, 0, true);
 async function bukaKata(e, x = W / 2, y = H / 2, balik) {
-  if (!e) return; const d = await tanya('kata', { i: e.i }); if (!d) return; kenali(d);
+  if (!e) return; const d = await tanya('kata', { i: e.i }); if (!d) return;
+  // Dibuka sebagai akhiran kata kerja: kelompok arti itu yang didahulukan.
+  if (e.sf) { d.sf = true; d.a = e.a; const akhiran = (g) => ['sufiks', 'verba bantu'].findIndex((x) => g.kelas?.includes(x)); for (const { isi } of d.entri) { const g = isi.grup.find((x) => akhiran(x) === 0) || isi.grup.find((x) => akhiran(x) === 1); if (g) isi.grup = [g, ...isi.grup.filter((x) => x !== g)]; } }
+  kenali(d);
   kataKini = d; const sudah = tersimpan(d);
   const fakta = [aman(d.r), d.j && 'JLPT N' + d.j, d.f && 'Frekuensi #' + angka(d.f), nadaKe(d) != null && NADA[pola(d)][1]].filter(Boolean).join(' · ');
-  pasangHalaman({ e: d }, x, y, balik, warna(d), `<div class="gulir"><h1 aria-label="${aman(d.k)}" ${PAS(d, besar())}>${aman(d.k)}</h1>${grafik(d) || (d.k === d.b ? '' : `<p class="baca" ${PAS(d, 24, 3, 'b')}>${aman(d.b)}</p>`)}<div class="badan"><p class="asal">${d.nm ? '<b>Nama</b> dari JMnedict' : '<b>Kosakata</b> dari Jitendex'}</p><h2>${aman(inti(d))}</h2><p class="fakta">${fakta}</p>${kepingKanji(d.kanji)}${d.utama ? `<p class="rujuk">Ejaan lain dari <button data-rk="${aman(d.utama.k)}" data-rb="${aman(d.utama.b)}" lang="ja">${aman(d.utama.k)}</button></p>` : ''}${d.nm ? badanNama(d) : badan(d) + daftarBaca(`<span lang="ja">${aman(d.k)}</span> sebagai nama`, d.jadiNama)}</div></div>${tuas(`<button class="bulat bunyi" aria-label="Dengarkan pengucapan">${SPK}</button><button class="pil simpan ${sudah ? 'sudah' : ''}">${sudah ? 'Tersimpan' : 'Simpan'}</button>`)}`);
+  pasangHalaman({ e: d }, x, y, balik, warna(d), `<div class="gulir"><h1 aria-label="${aman(d.k)}" ${PAS(d, besar())}>${aman(d.k)}</h1>${grafik(d) || (d.k === d.b ? '' : `<p class="baca" ${PAS(d, 24, 3, 'b')}>${aman(d.b)}</p>`)}<div class="badan"><p class="asal">${d.nm ? '<b>Nama</b> dari JMnedict' : '<b>Kosakata</b> dari Jitendex'}</p><h2>${aman(inti(d))}</h2><p class="fakta">${fakta}</p>${kepingKanji(d.kanji)}${kepingBagian(d.bagian)}${d.utama ? `<p class="rujuk">Ejaan lain dari <button data-rk="${aman(d.utama.k)}" data-rb="${aman(d.utama.b)}" lang="ja">${aman(d.utama.k)}</button></p>` : ''}${d.nm ? badanNama(d) : badan(d) + daftarBaca(`<span lang="ja">${aman(d.k)}</span> sebagai nama`, d.jadiNama)}</div></div>${tuas(`<button class="bulat bunyi" aria-label="Dengarkan pengucapan">${SPK}</button><button class="pil simpan ${sudah ? 'sudah' : ''}">${sudah ? 'Tersimpan' : 'Simpan'}</button>`)}`);
 }
 function mundurKata() {
   const j = jejak.pop(); if (jejak.length) { bukaJejak(jejak.at(-1)); return; }
