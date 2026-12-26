@@ -17,6 +17,7 @@ mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
 ./gradlew :inti:test                                  # semua uji mesin, memakai kamus dan model asli
 ./gradlew :inti:test --tests '*KamusTest.kalimat'     # satu uji
 ./gradlew :inti:test --tests '*YomiwakeTest*'         # setelah menyentuh pemotong kalimat
+./gradlew :inti:test --rerun                          # wajib kalau yang berubah hanya bahan/aset, Gradle tidak melihatnya
 ./gradlew :app:lintDebug                              # peringatan tingkat error menggagalkan build
 ./gradlew :app:assembleDebug                          # APK untuk HP 64-bit dan 32-bit
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pphilook.abi=x86_64   # untuk emulator
@@ -38,7 +39,7 @@ adb shell am instrument -w -e class id.my.philiaspace.philook.JalanTest#jalanLen
 ./gradlew :meja:run --args="8123 /tmp/philook-data"        # Koleksi dan setelan disimpan
 ```
 
-Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulang di browser; perubahan Kotlin perlu dijalankan ulang. Kamera dan galeri ditiru dengan `/api/hp/pasang-foto?foto=<jpg>` lalu `/api/hp/galeri`. Tambahkan `?tgl=2026-12-25` untuk meniru tanggal (kata harian, maskot Natal). Pembaruan dicoba dengan `-Dphilook.versi=1.0.0 -Dphilook.pembaruan=http://...`, yaitu versi aplikasi yang ditiru dan alamat folder berisi `kamus-1.txt` dan `versi.txt`.
+Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulang di browser; perubahan Kotlin perlu dijalankan ulang. Kamera dan galeri ditiru dengan `/api/hp/pasang-foto?foto=<jpg>` lalu `/api/hp/galeri`. Tambahkan `?tgl=2026-12-25` untuk meniru tanggal (kata harian, maskot Natal). Pembaruan dicoba dengan `-Dphilook.versi=1.0.0 -Dphilook.pembaruan=http://...`, yaitu versi aplikasi yang ditiru dan alamat folder berisi `kamus-<FORMAT>.txt` dan `versi.txt`.
 
 ### Menilai pembaca foto
 
@@ -47,7 +48,7 @@ Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulan
 java -cp "meja/build/install/meja/lib/*" id.my.philiaspace.philook.meja.Nilai <folder foto> <hasil.json> [utas] [bagian/jumlah] [opsi,opsi]
 ```
 
-Opsinya tertulis di `Nilai.kt`. Ukur dengan ini sebelum dan sesudah mengubah aturan pembaca foto: aturan yang kelihatannya masuk akal bisa saja memperburuk hasil.
+Opsinya tertulis di `Nilai.kt`. Ukur dengan ini sebelum dan sesudah mengubah aturan pembaca foto: aturan yang kelihatannya masuk akal bisa saja memperburuk hasil. Foto dari pengguna tidak boleh masuk repo publik ini, jadi `FotoTest` memakai `Kotak` tiruan.
 
 ## Susunan besar
 
@@ -71,9 +72,11 @@ Alamat `hp/` baru di `MainActivity` perlu tiruannya di `Meja.kt` supaya tampilan
 
 **Kamus nama** (`KamusNama.kt`, berkasnya di `bahan/aset/nama`) berisi nama orang, tempat, dan perusahaan dari JMnedict JP-ID. Nama memakai kelas `Halaman` yang sama dengan nomor mulai dari `KamusNama.DASAR`, dan di tampilan bertanda `nm`. Aturannya: kosakata selalu didahulukan, dan nama selalu terlihat berbeda (warna ungu, cap "Nama dari JMnedict"). Karena 桜/さくら ada di keduanya, `kunci()` di `dasar.js` membedakannya, sedangkan Koleksi hanya menyimpan tulisan dan bacaan. Di kalimat dan foto, `Pemecah.nama` menyatukan kanji lepas hasil Yomiwake kalau gabungannya sebuah nama. `NamaTest` menjaga supaya kata biasa seperti 二羽 dan 三名 tidak ikut berubah.
 
-**Kata majemuk** (`Majemuk.kt`, dipakai `Pemecah.majemuk` sesudah Yomiwake memotong): kata kerja bentuk sambung + kata kerja lain disatukan kalau gabungannya ada di kamus (使いきれる = 使いきる). Kalau tidak ada, bagian keduanya memakai kelompok arti "sufiks" atau "verba bantu" dari kamus, dikirim ke tampilan sebagai `sf`. Yomiwake-nya sendiri tidak berubah, jadi `YomiwakeTest` tetap membandingkan dengan aslinya.
+**Dari kalimat ke kata.** `Pemecah.pecah` menjalankan Yomiwake, lalu tiga tahap khusus PhiLook dengan urutan ini: `Hormat.rapikan`, `majemuk`, `nama`. Ketiganya mengubah hasil di semua tempat sekaligus (pencarian kalimat, kalimat contoh, foto). Sebelum memakai aturan baru, bandingkan jawaban `/api/pecah` dari versi lama dan baru di ribuan kalimat dan baca semua yang berubah; salahnya hampir selalu di kata yang tidak terpikir.
 
-**Bentuk hormat** (`Hormat.kt`, dijalankan sebelum `majemuk`): di pola お…ください, お…になる, お…します, dan お…の方, isinya dianggap kata kerja. Bentuknya diubah ke bentuk biasa lalu Yomiwake ditanya lagi, jadi ベルトをおしめ下さい = 締める dan bukan おしめ (popok). Kata benda yang wajar tanpa を (おつりください) didaftar di `BENDA`.
+**Kata majemuk** (`Majemuk.kt`): kata kerja bentuk sambung + kata kerja lain disatukan kalau gabungannya ada di kamus (使いきれる = 使いきる). Kalau tidak ada, bagian keduanya memakai kelompok arti "sufiks" atau "verba bantu" dari kamus, dikirim ke tampilan sebagai `sf`, dan `kunci()` membedakannya dari kata biasa. `Majemuk.bagian` mengisi "Terdiri dari" di halaman kata, hanya kalau tulisan dan bacaan kedua bagiannya sama-sama pas.
+
+**Bentuk hormat** (`Hormat.kt`): di pola お…ください, お…になる, お…します, dan お…の方, isinya dianggap kata kerja. Bentuknya diubah ke bentuk biasa lalu Yomiwake ditanya lagi, jadi ベルトをおしめ下さい = 締める dan bukan おしめ (popok). Kata benda yang wajar tanpa を (おつりください) didaftar di `BENDA`.
 
 **Kanji** (`KamusKanji.kt`, satu berkas `bahan/aset/kamus/kanji.bin`) berisi arti dan bacaan dari KANJIDIC JP-ID, ditambah 24 kata paling lazim untuk tiap kanji. Katanya disimpan sebagai tulisan dan bacaan, bukan nomor, supaya tetap cocok dengan edisi kamus mana pun. Kamus unduhan yang dibuat sebelum 1.6.0 tidak memuat berkas ini, jadi `BerkasPembaruan` memakai yang bawaan. Di `kata.js`, halaman kata dan halaman kanji berbagi satu `jejak` (tombol kembali) lewat `pasangHalaman`; `kataKini` kosong di halaman kanji.
 
@@ -104,6 +107,7 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 
 ## Yang mudah terlewat
 
+- Gambar maskot (Ayumu) di `tampilan/web/img` adalah salinan, dan aslinya ada di repo publik `ayumu-assets`. Tiap kostum punya empat pose dengan nama yang sama di foldernya sendiri, dan `maskot()` di `dasar.js` memilih foldernya menurut tanggal HP (Natal: 24-26 Desember). Tangan yang terangkat di pose `sambut` adalah tempat lensa di layar perkenalan (`TANGAN` di `kenal.js`), jadi posisinya harus sama di tiap kostum.
 - APK dan AAB memuat dua bagian: arm64-v8a dan armeabi-v7a (HP 32-bit). Pustaka C++ baru harus tersedia untuk keduanya, dan `bangun-rilis.sh` menolak kalau salah satunya hilang. Di CI, bagian 32-bit diuji di Android 11, emulator terakhir yang punya penerjemah ARM 32-bit. WebView di sana versi 83, jadi yang diuji hanya mesin dan pembaca fotonya (`mesinTanpaTampilan`), bukan tampilannya.
 - Tampilan butuh WebView 105 ke atas (`MainActivity.WEBVIEW`); di bawah itu pengguna diminta memperbarui WebView. Kalau `gaya.css` atau JavaScript memakai fitur browser yang lebih baru, naikkan angkanya.
 - Uji JVM di komputer memakai libstdc++, sedangkan HP memakai libc++, jadi urutan hasil mentah dari mesin boleh berbeda.
@@ -125,10 +129,10 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 
 ## CI dan rilis
 
-- `Uji` jalan di tiap push ke `main`: uji `:inti`, aplikasi di emulator, dan versi Play Store di emulator. Tangkapan layar dan catatannya ada di artefak `layar` dan `layar-toko`.
+- `Uji` jalan di tiap push ke `main`: uji `:inti`, aplikasi di emulator, dan versi Play Store di emulator. Tangkapan layar dan catatannya ada di artefak `layar` dan `layar-toko`. Kalau gagalnya "Emulatornya mati di tengah uji", yang rusak emulatornya: jalankan ulang job yang gagal saja.
 - Mengubah `alat/hp-asli.env` memicu uji di HP sungguhan (jatah gratis 5 HP sehari). Mengubah `alat/uji-berulang.sh` atau `uji-berulang.yml` menyalakan 12 emulator.
 - `Kamus baru` (`kamus.yml`) jalan tiap hari. Kalau ada rilis Jitendex JP-ID atau JLPT yang belum diterbitkan, datanya dirakit, diuji, dan diunggah ke rilis `kamus`. Tidak butuh kunci. GitHub mematikan jadwal di repo publik yang 60 hari tanpa kegiatan; nyalakan lagi dari tab Actions.
-- Untuk rilis: naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, tulis ulang `CATATAN-RILIS.md` (catatan rilis di GitHub), dan tulis ulang `toko/catatan.txt` (catatan di Play Store: baris pertama nomor versinya, sisanya paling banyak 500 huruf). Pemilik repo lalu menjalankan `Rilis` sendiri dari tab Actions.
+- Untuk rilis: naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, tulis ulang `CATATAN-RILIS.md` (catatan rilis di GitHub), dan tulis ulang `toko/catatan.txt` (catatan di Play Store: baris pertama nomor versinya, sisanya paling banyak 500 huruf). Pemilik repo lalu menjalankan `Rilis` sendiri dari tab Actions. Di antara commit rilis dan tombol itu jangan mendorong commit `[skip ci]`, karena `Rilis` menuntut `Uji` yang lulus untuk commit terakhir.
 - `Rilis` juga membuat AAB dan mengirimnya ke Play Store lewat job terpisah (`alat/kirim-play.py`, akses dari secret `PLAY_AKUN`). Tanpa secret itu, rilisnya hanya ke GitHub. Kalau kirimannya gagal, tekan **Re-run failed jobs**; versi yang sudah terkirim dilewati. Tujuannya `JALUR` di skrip itu: `alpha` (pengujian tertutup), diganti `production` setelah PhiLook boleh terbit ke publik. `Cek akses Play Store` memeriksa kuncinya tanpa mengubah apa pun, dan `alat/uji-kirim-play.py` menguji skripnya dengan server tiruan.
 - `alat/uji-pasang.sh` memasang APK rilis yang asli (bukan debug) di emulator: baru, lalu sebagai pembaruan dari rilis sebelumnya. `Rilis` menjalankannya sebelum menerbitkan, dan `Pasang rilis` (`pasang.yml`) menjalankannya untuk dua rilis terakhir di beberapa versi Android. APK rilis hanya berisi pustaka ARM (64-bit dan 32-bit), jadi emulatornya harus punya penerjemah ARM; API 33 tidak punya dan selalu gagal dengan `NO_MATCHING_ABIS`.
 - `Rilis` menolak kalau versinya sudah terbit, `Uji` untuk commit yang sama belum lulus, APK-nya gagal dipasang, atau tanda tangannya bukan kunci PhiLook. APK-nya membawa kamus terbaru dari rilis `kamus`, bukan selalu yang ada di repo.
