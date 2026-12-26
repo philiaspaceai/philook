@@ -39,6 +39,8 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
     private companion object {
         /** Peluang benar yang di bawahnya sebuah huruf diberi tanda "kurang yakin". */
         const val RAGU = .9
+        /** Dua pembaca hanya beda dakuten: yang bertitik benar kira-kira tiga dari empat kali di foto uji. */
+        const val TITIK = 1.1
         /** Dua kotak dianggap tulisan yang sama kalau bertumpuk lebih dari SENTUH. Kotak lama boleh diganti kalau lebih dari TUTUP bagiannya tercakup. */
         const val SENTUH = .3; const val TUTUP = .7
     }
@@ -62,6 +64,8 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
     }
 
     private fun lt(p: Double): Double { val x = p.coerceIn(.005, .995); return ln(x / (1 - x)) }
+    /** Geser sebuah peluang sejauh [d] satuan logit. */
+    private fun geser(p: Double, d: Double) = 1 / (1 + Math.exp(-(lt(p) + d)))
     private fun kedua(q: Huruf): Double { var a = 0f; var b = 0f; for (v in q.k.values) if (v > a) { b = a; a = v } else if (v > b) b = v; return b.toDouble() }
     private fun jenis(c: Char) = doubleArrayOf(d(Rupa.simbol(c)), d(Rupa.kanji(c)), d(Rupa.hira(c)), d(Rupa.kata(c) || c == 'ー'), d(Rupa.angka(c)))
 
@@ -83,7 +87,8 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
             val pa = a.puncak.toDouble(); val pb = b.puncak.toDouble(); val ta = jenis(c(a)); val tb = jenis(c(b)); val ciri = DoubleArray(23)
             doubleArrayOf(lt(pa), lt(pb), pa - kedua(a), pb - kedua(b), (b.k[a.atas] ?: 0f).toDouble(), (a.k[b.atas] ?: 0f).toDouble(), tegak, ya, yb, n, tebal).copyInto(ciri)
             for (t in 0..4) { ciri[11 + 2 * t] = ta[t]; ciri[12 + 2 * t] = tb[t] }; ciri[21] = sepakat; ciri[22] = baru
-            val w = otak.peluang("beda", ciri)
+            // Kalau bedanya hanya dakuten (か dan が), titiknya lebih sering terlewat daripada terlihat padahal tidak ada.
+            val w = otak.peluang("beda", ciri).let { p -> when (Kana.bertitik(c(b)) to Kana.bertitik(c(a))) { c(a) to null -> geser(p, TITIK); null to c(b) -> geser(p, -TITIK); else -> p } }
             for ((q, u) in listOf(a to 1 - w, b to w)) { val m = q.puncak; for ((h, v) in q.k) k[h] = (k[h] ?: 0f) + (u * v / m * .98).toFloat() }
             o.add(Huruf(k, letak, false, maxOf(w, 1 - w)))
         }
@@ -123,7 +128,8 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
     /**
      * Masukkan hasil baca ulang sepotong foto ke bacaan yang sudah ada. Tulisan yang terlewat ditambahkan. Bacaan lama hanya diganti
      * kalau memang kurang yakin, tertutup penuh oleh bacaan baru, dan bacaan barunya yakin di semua huruf. Selain itu yang lama tetap:
-     * potongan foto sering membelah kata di tepinya, dan belahannya tidak boleh menggantikan kata yang utuh.
+     * potongan foto sering membelah kata di tepinya, dan belahannya tidak boleh menggantikan kata yang utuh. Huruf lama yang yakin juga
+     * harus tetap ada di bacaan barunya, dengan urutan yang sama.
      */
     fun sisipkan(lama: Bacaan, baru: Bacaan): Bacaan {
         val o = pilih(lama).filter { padu(it).isNotEmpty() }; val yakin = o.filter { !meragukan(it) }; val sisa = o.filter { meragukan(it) }
@@ -134,7 +140,9 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
         for (g in semua.indices.groupBy { akar(it) }.values) {
             val a = g.filter { it < sisa.size }.map { semua[it] }; val c = g.filter { it >= sisa.size }.map { semua[it] }; if (c.isEmpty()) continue
             fun huruf(l: List<Kotak>) = l.sumOf { padu(it).size }
-            if (a.isEmpty() || a.all { x -> c.sumOf { Geometri.tertutup(x.q, it.q) } > TUTUP } && huruf(c) >= huruf(a) && c.none { meragukan(it) }) { buang.addAll(a); tambah.addAll(c) }
+            fun urut(l: List<Kotak>) = l.sortedBy { x -> if (x.rupa.tegak) -x.rupa.c[0] * 4 + x.rupa.c[1] else x.rupa.c[1] * 4 + x.rupa.c[0] }
+            fun terjaga(): Boolean { var i = 0; val t = urut(c).flatMap { padu(it) }.map { it.atas }; return urut(a).flatMap { x -> val y = yakinHuruf(x); padu(x).filterIndexed { j, _ -> y[j] >= RAGU } }.all { h -> while (i < t.size && t[i] != h.atas) i++; i++ < t.size } }
+            if (a.isEmpty() || a.all { x -> c.sumOf { Geometri.tertutup(x.q, it.q) } > TUTUP } && huruf(c) >= huruf(a) && c.none { meragukan(it) || it.belah } && terjaga()) { buang.addAll(a); tambah.addAll(c) }
         }
         return Bacaan(o.filter { it !in buang } + tambah)
     }

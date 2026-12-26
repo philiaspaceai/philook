@@ -56,7 +56,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
     /** Rakit bacaan menjadi kata lalu kirim ke tampilan. Hasil sementara tidak memanggil spesialis balon dan tidak diberi tanda ragu. */
     private fun kirimKata(f: Foto, maju: Double, selesai: Boolean, mulai: Long, bagian: Boolean = false) {
         if (f.batal) return; val r = rak; val pakai = keahlian.pilihan(); var l = r.cerdas.rakit(f.bacaan, f.manga == true, selesai); val manga = f.manga ?: (pakai.balon != null && r.balon.halamanManga(l))
-        if (selesai && manga && pakai.balon != null) l = r.balon.perbaiki(f.citra, l, pakai.balon, f.manga == true, f.balon) { f.batal }
+        if (selesai && pakai.balon != null) l = r.balon.perbaiki(f.citra, l, pakai.balon, f.manga == true, f.balon, halaman = manga) { f.batal }
         if (f.batal) return
         peristiwa("foto-kata", json(mapOf("i" to f.id, "maju" to maju, "selesai" to selesai, "bagian" to bagian, "manga" to manga, "dtk" to (System.nanoTime() - mulai) / 1e9, "kata" to r.pembacaKata.kata(l).map {
             mapOf("q" to it.q.map { q -> q.map { v -> Math.round(v * 10) / 10.0 } }, "x" to it.sisa.take(24), "y" to it.yakin, "kc" to it.kecil.takeIf { b -> b }, "rg" to it.ragu.takeIf { b -> b }, "lb" to it.label) + r.kamus.baris(it.temuan) + mapOf("s" to it.teks)

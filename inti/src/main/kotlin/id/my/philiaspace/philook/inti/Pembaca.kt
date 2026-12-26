@@ -4,11 +4,12 @@ package id.my.philiaspace.philook.inti
  * Satu kotak tulisan yang sudah terbaca. arah: 0 mendatar, 1 tegak, 2 terbalik.
  * [u] bacaan pembaca bawaan, [b] bacaan pembaca kedua (kosong kalau belum atau tidak dipakai), [baru] = ditemukan pencari kedua.
  */
-class Kotak(val q: FloatArray, val u: List<Huruf>, val arah: Int, val teliti: Boolean, val b: List<Huruf> = emptyList(), val baru: Boolean = false) {
+/** [belah]: berada di tepi potongan foto, jadi mungkin hanya sebagian dari tulisannya. */
+class Kotak(val q: FloatArray, val u: List<Huruf>, val arah: Int, val teliti: Boolean, val b: List<Huruf> = emptyList(), val baru: Boolean = false, val belah: Boolean = false) {
     val mutu = Pembaca.mutu(u)
     val yakin = Pembaca.yakin(u)
     val rupa by lazy { Rupa.Bentuk(q, arah) }
-    fun ganti(q: FloatArray = this.q, u: List<Huruf> = this.u, b: List<Huruf> = this.b, baru: Boolean = this.baru) = Kotak(q, u, arah, teliti, b, baru)
+    fun ganti(q: FloatArray = this.q, u: List<Huruf> = this.u, b: List<Huruf> = this.b, baru: Boolean = this.baru, belah: Boolean = this.belah) = Kotak(q, u, arah, teliti, b, baru, belah)
     // Hitungan sistem cerdas untuk kotak ini, disimpan supaya tidak diulang tiap kali hasilnya dirakit.
     var padu: List<Huruf>? = null; var sama = 0; var nilai: Double? = null; var tanda: DoubleArray? = null
 }
@@ -111,7 +112,9 @@ class Pembaca(private val mesin: Mesin) {
     /** Baca sepotong foto dengan perbesaran, untuk tulisan kecil yang terlewat. Letak hasilnya sudah dalam satuan foto utuh. */
     fun bagian(im: Citra, x: Int, y: Int, w: Int, h: Int, pakai: Pilihan = Pilihan(), batal: () -> Boolean = { false }): Bacaan {
         val c = im.kotak(x, y, x + w, y + h); val x0 = x.coerceIn(0, im.w - 1); val y0 = y.coerceIn(0, im.h - 1); val sisi = minOf(1280, maxOf(640, maxOf(c.w, c.h) * 2)) / 32 * 32
-        fun pindah(l: List<Kotak>) = l.map { k -> k.ganti(q = FloatArray(8) { i -> k.q[i] + if (i % 2 == 0) x0 else y0 }) }
+        // Sisi potongan yang juga sisi fotonya tidak membelah apa pun.
+        fun belah(k: Kotak): Boolean { val a = k.rupa.a; val b = k.rupa.b; val e = .12 * k.rupa.tipis; return a[0] < e && x0 > 0 || a[1] < e && y0 > 0 || b[0] > c.w - e && x0 + c.w < im.w || b[1] > c.h - e && y0 + c.h < im.h }
+        fun pindah(l: List<Kotak>) = l.map { k -> k.ganti(q = FloatArray(8) { i -> k.q[i] + if (i % 2 == 0) x0 else y0 }, belah = belah(k)) }
         return foto(c, listOf(sisi), pakai, sisi, batal).let { Bacaan(pindah(it.s), pindah(it.m)) }
     }
 
@@ -160,17 +163,38 @@ class PembacaKata(private val pemecah: Pemecah) {
      * atau hanya menghasilkan kata janggal: kata langka tanpa kanji, atau hiragana bertemu katakana.
      */
     private fun layak(g: Bagian): List<Pair<Int, Int>> {
-        val t = g.teks; val l = g.letak; if (g.kotak.size < 2 && g.batas.size < 2) return listOf(0 to t.length)
+        val t = g.teks; val l = g.letak; val renggang = renggang(g); if (g.kotak.size < 2 && g.batas.size < 2 && renggang.isEmpty()) return listOf(0 to t.length)
         val gantiBaris = HashSet<Int>(); var s = 0; for (b in g.batas) { s += b; gantiBaris.add(s) }
         val p = pemecah.pecah(t); val o = ArrayList<Pair<Int, Int>>(); var awal = 0; val poros = if (g.tegak) 1 else 0
         for (n in 1 until t.length) {
-            val a = l[n - 1].k; val b = l[n].k; if (a === b) continue
-            val jauh = n !in gantiBaris && b.rupa.a[poros] - a.rupa.b[poros] > 1.2 * minOf(a.rupa.tipis, b.rupa.tipis)
+            val a = l[n - 1].k; val b = l[n].k; if (a === b) { if (n in renggang && salahSambung(t, awal, n, p)) { o.add(awal to n); awal = n }; continue }
+            val celah = if (n in gantiBaris) 0.0 else (b.rupa.a[poros] - a.rupa.b[poros]) / minOf(a.rupa.tipis, b.rupa.tipis); val jauh = celah > 1.2
             val x = p.firstOrNull { it.temuan != null && it.mulai < n && it.akhir > n }; val h = x?.temuan?.h
             val bagus = !jauh && (x == null || !(Kana.hiragana(t[n - 1]) && Kana.katakana(t[n])) && !(Kana.katakana(t[n - 1]) && Kana.hiragana(t[n])) && (x.teks.any { Kana.kanji(it) } || x.teks.length >= 3 && (h!!.umum || (h.jpdb ?: 999999) < 20000)))
-            if (!bagus) { o.add(awal to n); awal = n }
+            if (!bagus || celah > .4 && salahSambung(t, awal, n, p)) { o.add(awal to n); awal = n }
         }
         o.add(awal to t.length); return o
+    }
+
+    /** Huruf yang letaknya jauh dari huruf sebelumnya di kotak yang sama (dibandingkan jarak huruf lainnya), misalnya karena ada tulisan kecil di antaranya. */
+    private fun renggang(g: Bagian): Set<Int> {
+        val o = HashSet<Int>(); if (g.ahli) return o; var n = 0
+        while (n < g.letak.size) {
+            val k = g.letak[n].k; val u = k.padu.orEmpty(); var z = n; while (z < g.letak.size && g.letak[z].k === k) z++
+            if (u.size == z - n && u.size >= 4) { val j = u.zipWithNext { p, q -> q.x - p.x }; val biasa = j.sorted()[j.size / 2]; for (i in j.indices) if (j[i] > 2.2 * biasa && Kana.jepang(g.teks[n + i]) && Kana.jepang(g.teks[n + i + 1])) o.add(n + i + 1) }
+            n = z
+        }
+        return o
+    }
+
+    /**
+     * Ada celah di huruf ke-[n], dan kata yang melewatinya menyisakan satu kanji lepas (上長 + 篠), padahal kalau dipisah di celah itu
+     * kedua sisinya utuh: 上 (jilid) dan 長篠 (nama pengarang).
+     */
+    private fun salahSambung(t: String, awal: Int, n: Int, p: List<Potong>): Boolean {
+        val i = p.indexOfFirst { it.temuan != null && it.mulai < n && it.akhir > n }; val sisa = p.getOrNull(i + 1)?.teks; if (i < 0 || sisa == null || sisa.length != 1 || !Kana.kanji(sisa[0])) return false
+        val kiri = pemecah.pecah(t.substring(awal, n)).last(); val kanan = pemecah.pecah(t.substring(n))[0]
+        return kiri.temuan != null && kanan.temuan != null && n + kanan.akhir > p[i].akhir
     }
 
     /** Bagian a..b (0..1) dari sebuah kotak sepanjang arah bacanya. */

@@ -89,10 +89,10 @@ Untuk memasang versi baru: ganti `yomiwake.bin`, samakan perubahan di `Kisi`, `P
 1. `Mesin.kt`: semua model ONNX. Dua pencari letak, beberapa pembaca.
 2. `Pembaca.kt`: menghasilkan `Bacaan` berisi kotak dari pencari bawaan (`s`) dan pencari kedua (`m`). Tiap `Kotak` menyimpan bacaan dua pembaca (`u` dan `b`).
 3. `Cerdas.kt`: memilih kotak, memadukan kedua bacaan per huruf, menyambung baris, dan memberi tanda "kurang yakin". Kosakatanya diperiksa `Pembetul.kt`.
-4. `Balon.kt`: untuk halaman manga saja, membaca ulang balon yang masih diperdebatkan.
+4. `Balon.kt`: membaca ulang bagian yang masih diperdebatkan. Di halaman manga semua balon, di foto lain hanya tulisan tegak, dan di sana hasilnya ditolak kalau bedanya lebih dari satu-dua huruf (di luar manga ia sering menebak).
 5. `PembacaKata`: mengubah hasilnya menjadi kata yang bisa disentuh, dikirim sebagai peristiwa `foto-kata`.
 
-Hasil sementara dikirim beberapa kali sebelum `selesai`. Semua pekerjaan foto berjalan di satu utas (`kerjaFoto`). Lensa yang diam di bagian kosong memicu baca ulang (`bacaBagian`), dan `Cerdas.sisipkan` menjaga supaya kata yang sudah yakin tidak ditimpa.
+Hasil sementara dikirim beberapa kali sebelum `selesai`. Semua pekerjaan foto berjalan di satu utas (`kerjaFoto`). Lensa yang diam di bagian kosong memicu baca ulang (`bacaBagian`), dan `Cerdas.sisipkan` menjaga supaya kata yang sudah yakin tidak ditimpa. Potongan yang dibaca ulang membelah tulisan di tepinya, jadi kotak di tepi ditandai `belah` dan hanya boleh menambah, tidak pernah menggantikan.
 
 Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan Otomatis/Kustom oleh `Keahlian.kt`.
 

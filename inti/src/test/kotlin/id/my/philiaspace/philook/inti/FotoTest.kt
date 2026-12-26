@@ -40,6 +40,37 @@ class FotoTest {
         assertEquals("yang kurang yakin tidak diganti belahan", listOf("四八〇円"), hasil(ragu, kotak("四", 0, 40))); assertEquals("hurufnya tidak boleh berkurang", listOf("四八〇円"), hasil(ragu, kotak("四円", 0, 160)))
     }
 
+    /** Kotak tegak di kolom selebar 100. [x]: letak tiap hurufnya kalau tidak rata. [b]: bacaan pembaca kedua. */
+    private fun tegak(t: String, y: Int, tinggi: Int, yakin: Double = .99, b: String = t, belah: Boolean = false, x: List<Double>? = null): Kotak {
+        fun u(t: String) = t.mapIndexed { i, h -> Huruf(linkedMapOf(Bahan.mesin.huruf.nomor(h.toString()) to yakin.toFloat()), x?.get(i) ?: ((i + .5) / t.length)) }
+        return Kotak(floatArrayOf(0f, y.toFloat(), 100f, y.toFloat(), 100f, (y + tinggi).toFloat(), 0f, (y + tinggi).toFloat()), u(t), 1, true, u(b), belah = belah)
+    }
+    private fun isi(b: Bacaan) = b.s.map { k -> k.u.joinToString("") { Bahan.mesin.huruf[it.atas] } }
+    private fun kata(vararg k: Kotak) = Bahan.pembacaKata.kata(Bahan.cerdas.rakit(Bacaan(k.toList()))).joinToString(" ") { it.teks }
+
+    /** Menggeser lensa membaca ulang potongan foto. Potongannya membelah tulisan, dan belahannya tidak boleh menggantikan yang utuh. */
+    @Test fun geserLensa() {
+        Bahan.mesin.panaskan(true); val judul = tegak("誰が駒鳥", 0, 400, .6); val awal = Bacaan(listOf(judul))
+        assertEquals("belahan di tepi potongan", listOf("誰が駒鳥"), isi(Bahan.cerdas.sisipkan(awal, Bacaan(listOf(tegak("が駒鳥", 90, 310, belah = true))))))
+        assertEquals("sama panjang, tetapi huruf depannya terpotong", listOf("誰が駒鳥"), isi(Bahan.cerdas.sisipkan(awal, Bacaan(listOf(tegak("が駒鳥の", 90, 310, belah = true))))))
+        assertEquals("yang terlewat tetap ditambahkan walau di tepi", listOf("誰が駒鳥", "長篠"), isi(Bahan.cerdas.sisipkan(awal, Bacaan(listOf(tegak("長篠", 900, 200, belah = true))))))
+        // Potongan sungguhan: hasil di tepinya bertanda belah, kecuali tepi itu memang tepi fotonya.
+        val b = Pembaca(Bahan.mesin).bagian(warung, 0, 0, warung.w / 2, warung.h / 2); assertTrue(b.s.any { it.belah }); assertTrue(b.s.any { !it.belah }); assertFalse(Pembaca(Bahan.mesin).bagian(warung, 0, 0, warung.w, warung.h).s.any { it.belah })
+    }
+
+    /** 上 (jilid) dan 長篠 (nama pengarang) dipisah oleh celah, jadi bukan 上長 + 篠. Kata yang hurufnya memang renggang tidak ikut dipisah. */
+    @Test fun celahAntarTulisan() {
+        Bahan.mesin.panaskan(true); assertEquals("上 長篠 も き", kata(tegak("上", 0, 90), tegak("長篠もき", 150, 380))); assertEquals("上 長篠 も き", kata(tegak("上長篠もき", 0, 500, x = listOf(.1, .5, .62, .75, .87))))
+        assertEquals("領収書", kata(tegak("領", 0, 90), tegak("収書", 150, 190))); assertEquals("長篠", kata(tegak("長篠", 0, 200)))
+    }
+
+    /** Dua pembaca hanya berbeda dakuten. Pembaca kedua lebih dipercaya, tetapi が dari pembaca pertama tetap tersisa sebagai calon untuk wasit kamus. */
+    @Test fun dakuten() {
+        Bahan.mesin.panaskan(true); fun ga(a: String, b: String) = Bahan.cerdas.padu(tegak(a, 0, 300, .9, b)).last().let { h -> h.k.getValue(Bahan.mesin.huruf.nomor("が")) / h.puncak }
+        assertEquals(1f, ga("住民か", "住民が")); assertTrue(ga("住民が", "住民か") > .2f)
+        assertEquals('か', Kana.bertitik('が')); assertEquals(null, Kana.bertitik('か')); assertEquals(null, Kana.bertitik('ぱ'))
+    }
+
     @Test fun dibatalkan() { var n = 0; val s = Pembaca(Bahan.mesin).foto(warung, batal = { n++ > 6 }); assertTrue(s.m.isEmpty()) }
 
     @Test fun selaras() {

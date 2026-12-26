@@ -1,2 +1,2 @@
-1.6.1
-PhiLook sekarang bisa dipasang di HP 32-bit. Kalau tadinya muncul pesan "Perangkat Anda tidak kompatibel", coba sekali lagi. Fitur dan kamusnya sama lengkapnya. Di HP lain tidak ada yang berubah.
+1.7.0
+Kata yang sudah terbaca di foto tidak lagi hilang atau terpotong waktu lensa digeser. Judul buku dan tulisan tegak lain lebih sering terbaca benar tanpa perlu menyalakan Manga. Nomor jilid dan nama pengarang yang berdekatan tidak lagi digabung menjadi satu kata.

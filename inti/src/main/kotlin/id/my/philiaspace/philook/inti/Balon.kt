@@ -3,21 +3,23 @@ package id.my.philiaspace.philook.inti
 import java.text.Normalizer
 import kotlin.math.abs
 
-/** Spesialis balon: membaca satu balon utuh sekaligus, dipanggil hanya untuk halaman komik dan hanya di bagian yang masih diperdebatkan dua pembaca. */
+/** Spesialis balon: membaca satu bagian utuh sekaligus. Dipanggil untuk halaman komik dan tulisan tegak lain (judul buku, papan), hanya di bagian yang masih diperdebatkan dua pembaca. */
 class Balon(private val mesin: Mesin, private val kamus: Pembetul) {
     /** Sebagian besar hurufnya berada di tulisan tegak yang barisnya bersambung: hampir pasti halaman komik atau novel. */
     fun halamanManga(l: List<Bagian>): Boolean { val x = l.filter { !it.kecil }; return x.filter { it.tegak && it.batas.size > 1 }.sumOf { it.teks.length } > .5 * maxOf(1, x.sumOf { it.teks.length }) }
 
-    /** [paksa]: pengguna memilih Manga, jadi semua bagian yang diperdebatkan dibaca ulang. [simpan] menampung hasil supaya balon yang sama tidak dibaca dua kali. */
-    fun perbaiki(im: Citra, l: List<Bagian>, nama: String, paksa: Boolean, simpan: MutableMap<String, Bagian?>, batal: () -> Boolean = { false }): List<Bagian> {
+    /** [halaman]: seluruhnya halaman komik; kalau tidak, hanya tulisan tegak yang dibantu. [paksa]: pengguna memilih Manga, jadi semua bagian yang diperdebatkan dibaca ulang. [simpan] menampung hasil supaya balon yang sama tidak dibaca dua kali. */
+    fun perbaiki(im: Citra, l: List<Bagian>, nama: String, paksa: Boolean, simpan: MutableMap<String, Bagian?>, halaman: Boolean = true, batal: () -> Boolean = { false }): List<Bagian> {
         val x = l.filter { !it.kecil }; val sambung = x.filter { it.batas.size > 1 }.sumOf { it.teks.length }.toDouble() / maxOf(1, x.sumOf { it.teks.length })
         return l.map { g ->
-            if (batal() || g.kecil || g.sepakat || g.teks.length > 90 || !(paksa || g.batas.size > 1 || sambung > .6 && g.tegak)) g
-            else { val k = "$nama ${g.teks} ${g.kotak[0].rupa.a.joinToString { it.toInt().toString() }}"; if (k !in simpan) simpan[k] = baca(im, g, nama); simpan[k] ?: g }
+            // Di luar halaman komik, tulisan yang terlalu pendek tidak memberinya konteks dan hasilnya lebih sering salah.
+            val perlu = if (halaman) paksa || g.batas.size > 1 || sambung > .6 && g.tegak else g.tegak && g.teks.count { Kana.jepang(it) }.let { n -> n >= 4 && n > .8 * g.teks.length }
+            if (batal() || g.kecil || g.sepakat || g.teks.length > 90 || !perlu) g
+            else { val k = "$nama $halaman ${g.teks} ${g.kotak[0].rupa.a.joinToString { it.toInt().toString() }}"; if (k !in simpan) simpan[k] = baca(im, g, nama, halaman); simpan[k] ?: g }
         }
     }
 
-    private fun baca(im: Citra, g: Bagian, nama: String): Bagian? {
+    private fun baca(im: Citra, g: Bagian, nama: String, halaman: Boolean): Bagian? {
         val R = g.kotak.map { it.rupa }; val t = R.map { it.tipis }.sorted().let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 }; val e = .28 * t
         val x0 = maxOf(0.0, R.minOf { it.a[0] } - e).toInt(); val y0 = maxOf(0.0, R.minOf { it.a[1] } - e).toInt(); val x1 = minOf(im.w.toDouble(), R.maxOf { it.b[0] } + e + if (g.tegak) .25 * t else 0.0).toInt(); val y1 = minOf(im.h.toDouble(), R.maxOf { it.b[1] } + e).toInt()
         if (x1 - x0 < 8 || y1 - y0 < 8) return null
@@ -25,6 +27,8 @@ class Balon(private val mesin: Mesin, private val kamus: Pembetul) {
         // Bacaan yang ada hanya diganti kalau spesialisnya tidak jauh lebih ragu. Tanpa ini, surat tulisan tangan yang tegak malah memburuk.
         val yakin = h.sumOf { it.yakin } / h.size; if (yakin <= .6 || yakin <= g.letak.sumOf { it.yakin } / g.letak.size - KALAH) return null
         val lama = polos(g.teks); val baru = polos(h.joinToString("") { it.c }); if (lama.length > 6 && beda(lama, baru) >= .5 * lama.length) return null
+        // Di luar halaman komik spesialisnya hanya juri ketiga untuk satu-dua huruf. Kalau bedanya lebih banyak, ia sedang menebak.
+        if (!halaman && beda(lama, baru) > maxOf(if (lama.length < 6) 1.0 else 2.0, .2 * lama.length)) return null
         // Huruf-hurufnya dikelompokkan per baris supaya katanya bisa ditandai seperti biasa.
         val s = if (g.tegak) 0 else 1; val p = 1 - s; val ukuran = doubleArrayOf(c.w.toDouble(), c.h.toDouble()); val asal = doubleArrayOf(x0.toDouble(), y0.toDouble())
         class H(val c: Char, val y: Double, val a: DoubleArray, val b: DoubleArray)

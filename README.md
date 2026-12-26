@@ -37,7 +37,7 @@ Unduh `.apk` terbaru dari [Releases](https://github.com/philiaspaceai/philook/re
 2. Tiap baris dibaca dua kali oleh dua pembaca. Yang masih ragu dibaca ulang oleh pembaca yang lebih teliti (`Pembaca.kt`).
 3. Huruf yang bacaannya berbeda diputuskan dengan menimbang kedua pembaca, lalu diperiksa dengan kamus (`Cerdas.kt`, `Pembetul.kt`).
 4. Tiap pasang baris diputuskan bersambung atau tidak, supaya kata yang terpotong ganti baris tetap utuh.
-5. Di halaman manga, balon yang masih diperdebatkan dibaca utuh oleh CharSpot (`Balon.kt`).
+5. Balon manga dan tulisan tegak lain yang masih diperdebatkan dibaca utuh oleh CharSpot (`Balon.kt`).
 
 Angka penimbangnya ada di `bahan/aset/model/otak.txt`. Untuk menilai hasilnya di folder foto sendiri, jalankan `Nilai` di `meja/`.
 

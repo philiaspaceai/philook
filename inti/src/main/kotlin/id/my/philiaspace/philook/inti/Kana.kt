@@ -90,6 +90,9 @@ object Kana {
     }
 
     fun kanji(c: Char) = c in '\u3400'..'\u9fff' || c == '々' || c == '〆' || c == 'ヶ' || c in '\uf900'..'\ufaff'
+    private val TITIK = "がぎぐげござじずぜぞだぢづでどばびぶべぼガギグゲゴザジズゼゾダヂヅデドバビブベボ".zip("かきくけこさしすせそたちつてとはひふへほカキクケコサシスセソタチツテトハヒフヘホ").toMap()
+    /** Huruf dasarnya kalau [c] memakai dakuten: が -> か. Selain itu null. */
+    fun bertitik(c: Char): Char? = TITIK[c]
     fun hiragana(c: Char) = c in '\u3041'..'\u309f'
     fun katakana(c: Char) = c in '\u30a1'..'\u30fa' || c == 'ー'
     fun jepang(c: Char) = kanji(c) || hiragana(c) || katakana(c)
