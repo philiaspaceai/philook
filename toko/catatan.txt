@@ -1,2 +1,2 @@
-1.6.0
-Baru: tiap kanji bisa disentuh. Di halaman kata, lihat arti kanji penyusunnya, lalu sentuh untuk membuka bacaan, jumlah goresan, dan kata lain yang memakai kanji itu. Isinya 10.384 kanji dengan arti bahasa Indonesia, dan bisa dipakai tanpa internet.
+1.6.1
+PhiLook sekarang bisa dipasang di HP 32-bit. Kalau tadinya muncul pesan "Perangkat Anda tidak kompatibel", coba sekali lagi. Fitur dan kamusnya sama lengkapnya. Di HP lain tidak ada yang berubah.

@@ -24,6 +24,10 @@ info=$("$alat/aapt2" dump badging "$apk")
 grep -q "^package: name='id.my.philiaspace.philook' .*versionName='$versi'" <<< "$info" || { echo "::error::Nama atau versi APK tidak cocok."; exit 1; }
 if grep -q application-debuggable <<< "$info"; then echo "::error::APK masih mode uji."; exit 1; fi
 aab="rilis/PhiLook-$versi-playstore.aab"; cp app/build/outputs/bundle/release/app-release.aab "$aab"
+# Tanpa salah satunya, sebagian HP akan ditolak dengan pesan "tidak kompatibel".
+for a in arm64-v8a armeabi-v7a; do for p in philook onnxruntime; do
+  unzip -l "$apk" | grep -q " lib/$a/lib$p.so" && unzip -l "$aab" | grep -q " base/lib/$a/lib$p.so" || { echo "::error::Pustaka $p untuk $a tidak ada."; exit 1; }
+done; done
 keytool -printcert -jarfile "$aab" | tr -d : | grep -qi "SHA256 *$sidik" || { echo "::error::Tanda tangan AAB bukan kunci PhiLook."; exit 1; }
 
 # Catatan yang dibaca aplikasi untuk mengetahui ada versi baru (Pembaruan.kt).

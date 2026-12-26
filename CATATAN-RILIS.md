@@ -1,13 +1,11 @@
 Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
-**Baru di 1.6.0: tiap kanji bisa disentuh**
+**Baru di 1.6.1: bisa dipasang di HP 32-bit**
 
-- **Kanji penyusun kata** tampil di halaman kata dan nama, lengkap dengan arti singkatnya. 沼地 terlihat sebagai 沼 rawa + 地 tanah
-- **Halaman kanji.** Sentuh salah satunya untuk melihat arti, bacaan kun dan on, jumlah goresan, kapan diajarkan di sekolah, dan kata-kata lazim yang memakainya
-- **Cari satu kanji**, dan kartu kanjinya muncul paling atas
+HP yang tadinya mendapat pesan "Perangkat Anda tidak kompatibel" karena prosesornya 32-bit (armeabi-v7a) sekarang bisa memasang PhiLook. Isinya sama lengkapnya. Di HP seperti itu membaca foto bisa lebih lama, sedangkan mencari kata tetap cepat.
 
-Isinya 10.384 kanji dari KANJIDIC, dengan arti bahasa Indonesia. Semuanya jalan tanpa internet.
+Untuk HP lain, isinya sama dengan 1.6.0.
 
-**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 341 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau 1.5.0, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas, HP 64-bit (arm64).
+**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 358 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau yang lebih baru, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas.
 
 **Muncul "package appears to be invalid"?** Unduhannya rusak di jalan. Hapus berkasnya, unduh sekali lagi, lalu pasang.

@@ -3,7 +3,8 @@ plugins { alias(libs.plugins.android.application) }
 
 // Kunci tanda tangan rilis tidak disimpan di repo. Kalau variabelnya tidak ada, APK rilis ditandatangani kunci debug.
 val kunci = providers.environmentVariable("PHILOOK_KUNCI").orNull
-val abi = providers.gradleProperty("philook.abi").getOrElse("arm64-v8a").split(",")
+// HP 32-bit (armeabi-v7a) masih banyak dipakai. Play Store mengirim bagian yang cocok saja; APK di GitHub memuat keduanya.
+val abi = providers.gradleProperty("philook.abi").getOrElse("arm64-v8a,armeabi-v7a").split(",")
 // Play Store membatasi bagian utama aplikasi 200 MB, jadi di sana kamus dan modelnya menjadi paket aset (lihat paket/).
 val toko = providers.gradleProperty("philook.toko").orNull == "true"
 
@@ -16,8 +17,8 @@ android {
         applicationId = "id.my.philiaspace.philook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.6.0"
+        versionCode = 10
+        versionName = "1.6.1"
         buildConfigField("boolean", "TOKO", "$toko")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += abi }

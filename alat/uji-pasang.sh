@@ -1,7 +1,8 @@
 #!/bin/bash
 # uji-pasang.sh <APK lama> <APK baru>: pasang APK rilis yang asli di emulator, seperti pengguna.
 # Yang baru dipasang di HP kosong, lalu sebagai pembaruan dari yang lama, dan harus bisa dibuka.
-# APK rilis berisi arm64 saja, jadi emulatornya harus punya penerjemah ARM (image google_apis).
+# APK rilis berisi pustaka ARM saja, jadi emulatornya harus punya penerjemah ARM (image google_apis). Kalau penerjemahnya juga bisa 32-bit (API 30),
+# bagian untuk HP 32-bit ikut dipasang dan dibuka.
 set -u; lama=$1; baru=$2
 nama() { "$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)" dump packagename "$1"; }
 paket=$(nama "$baru"); paketLama=$(nama "$lama"); echo "paket: $paketLama -> $paket"
@@ -21,6 +22,9 @@ if [ "$paketLama" = "$paket" ]; then
 else
   # Sampai 1.3.0 namanya id.kamusjepang.philook. Bagi Android itu aplikasi lain, jadi keduanya harus bisa terpasang bersamaan.
   echo "== berdampingan dengan yang lama"; pasang "$lama"; pasang "$baru"; buka
+fi
+if adb shell getprop ro.product.cpu.abilist | grep -q armeabi-v7a && unzip -l "$baru" | grep -q lib/armeabi-v7a/; then
+  adb uninstall $paket; echo "== HP 32-bit"; pasang --abi armeabi-v7a "$baru"; buka
 fi
 adb shell dumpsys package $paket | grep -E 'versionName|versionCode|primaryCpuAbi'
 exit $gagal

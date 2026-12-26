@@ -18,7 +18,7 @@ mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
 ./gradlew :inti:test --tests '*KamusTest.kalimat'     # satu uji
 ./gradlew :inti:test --tests '*YomiwakeTest*'         # setelah menyentuh pemotong kalimat
 ./gradlew :app:lintDebug                              # peringatan tingkat error menggagalkan build
-./gradlew :app:assembleDebug                          # APK arm64-v8a
+./gradlew :app:assembleDebug                          # APK untuk HP 64-bit dan 32-bit
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pphilook.abi=x86_64   # untuk emulator
 ./gradlew :app:bundleRelease -Pphilook.toko=true      # AAB Play Store
 ```
@@ -100,6 +100,7 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 
 ## Yang mudah terlewat
 
+- APK dan AAB memuat dua bagian: arm64-v8a dan armeabi-v7a (HP 32-bit). Pustaka C++ baru harus tersedia untuk keduanya, dan `bangun-rilis.sh` menolak kalau salah satunya hilang. Di CI, bagian 32-bit diuji di Android 11, emulator terakhir yang punya penerjemah ARM 32-bit. Uji JVM di komputer memakai libstdc++, sedangkan HP memakai libc++, jadi urutan hasil mentah dari mesin boleh berbeda.
 - Kamus dan model dipetakan ke memori langsung dari dalam APK. Jenis berkas baru di `bahan/aset` harus masuk `noCompress` di `app/build.gradle.kts`, kalau tidak `openFd` gagal di HP.
 - Ciri di `yomiwake/Pemilih.kt`, jenis huruf di `Huruf.kt`, dan golongan di `Kosakata.kt` harus sama persis dengan pelatihnya. Sedikit saja berbeda, hasilnya rusak tanpa pesan apa pun; `YomiwakeTest.samaDenganAslinya` menjaganya. Uji itu membolehkan 1% berbeda karena data kamus berubah tiap hari, dan `kamus.yml` ikut menjalankannya.
 - `mesin/cari.cpp` adalah salinan `lookup.cpp` dari hoshidicts yang ditambah cara mencari semua panjang. Periksa lagi waktu submodulnya diperbarui.

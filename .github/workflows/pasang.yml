@@ -1,6 +1,7 @@
 name: Pasang rilis
 
 # Memasang dua rilis terakhir di beberapa versi Android, persis berkas yang diunduh pengguna.
+# API 30 juga memasang dan membuka bagian 32-bit-nya.
 on:
   workflow_dispatch:
   push:
