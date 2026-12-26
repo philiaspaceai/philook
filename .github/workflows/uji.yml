@@ -31,6 +31,8 @@ jobs:
           cmake --build /tmp/mesin --target philook
           mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
       - run: ./gradlew :inti:test :meja:installDist
+      - name: Pengirim ke Play Store
+        run: python3 alat/uji-kirim-play.py
 
   hp:
     name: Aplikasi di emulator

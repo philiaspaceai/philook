@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bangun APK rilis yang bertanda tangan ke rilis/PhiLook-<versi>.apk, lalu periksa hasilnya.
+# Bangun APK (GitHub) dan AAB (Play Store) yang bertanda tangan ke rilis/, dari kode dan kamus yang sama, lalu periksa hasilnya.
 # KUNCI_RILIS berisi "<sandi>.<berkas .jks dalam base64>". Kuncinya hanya ditulis ke folder sementara.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,6 +13,7 @@ if [ "$isi" = "$PHILOOK_SANDI" ] || ! printf %s "${isi##*.}" | base64 -d > "$PHI
 
 bash alat/kamus-terbaru.sh
 ./gradlew --no-daemon :app:assembleRelease
+./gradlew --no-daemon :app:bundleRelease -Pphilook.toko=true
 
 versi=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
 mkdir -p rilis; apk="rilis/PhiLook-$versi.apk"; cp app/build/outputs/apk/release/app-release.apk "$apk"
@@ -22,6 +23,8 @@ alat="$ANDROID_HOME/build-tools/36.0.0"
 info=$("$alat/aapt2" dump badging "$apk")
 grep -q "^package: name='id.my.philiaspace.philook' .*versionName='$versi'" <<< "$info" || { echo "::error::Nama atau versi APK tidak cocok."; exit 1; }
 if grep -q application-debuggable <<< "$info"; then echo "::error::APK masih mode uji."; exit 1; fi
+aab="rilis/PhiLook-$versi-playstore.aab"; cp app/build/outputs/bundle/release/app-release.aab "$aab"
+keytool -printcert -jarfile "$aab" | tr -d : | grep -qi "SHA256 *$sidik" || { echo "::error::Tanda tangan AAB bukan kunci PhiLook."; exit 1; }
 
 # Catatan yang dibaca aplikasi untuk mengetahui ada versi baru (Pembaruan.kt).
 cat > rilis/versi.txt <<ISI

@@ -1,6 +1,6 @@
 # Kebijakan Privasi PhiLook
 
-Berlaku sejak 25 Desember 2026, untuk aplikasi Android **PhiLook: Kamus Jepang Indo** (`id.my.philiaspace.philook`) yang dibuat oleh Philia Space.
+Berlaku sejak 25 Desember 2026, untuk aplikasi Android **PhiLook Kamus Jepang Indonesia** (`id.my.philiaspace.philook`) yang dibuat oleh Philia Space.
 
 **Singkatnya:** PhiLook tidak punya akun, iklan, pelacak, atau server sendiri. Foto dan pencarianmu tidak keluar dari HP. Internet hanya dipakai saat kamu menekan tombol suara, untuk mengecek pembaruan paling sering sekali sehari (bisa dimatikan), dan saat kamu sendiri mengunduh sesuatu.
 

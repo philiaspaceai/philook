@@ -15,6 +15,10 @@ concurrency:
 jobs:
   rilis:
     name: Bangun dan terbitkan APK
+    outputs:
+      versi: ${{ steps.versi.outputs.versi }}
+      nomor: ${{ steps.versi.outputs.nomor }}
+      play: ${{ steps.versi.outputs.play }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -22,11 +26,15 @@ jobs:
       - uses: actions/checkout@v5
         with: { submodules: recursive, persist-credentials: false }
       - name: Pastikan versi ini belum terbit dan kuncinya ada
+        id: versi
         env:
           GH_TOKEN: ${{ github.token }}
           ADA_KUNCI: ${{ secrets.KUNCI_RILIS != '' }}
+          ADA_PLAY: ${{ secrets.PLAY_AKUN != '' }}
         run: |
           v=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts); echo "VERSI=$v" >> "$GITHUB_ENV"
+          { echo "versi=$v"; echo "nomor=$(sed -nE 's/^ *versionCode = ([0-9]+).*/\1/p' app/build.gradle.kts)"; echo "play=$ADA_PLAY"; } >> "$GITHUB_OUTPUT"
+          if [ "$ADA_PLAY" = true ]; then python3 alat/kirim-play.py catatan "$v"; else echo "::notice::PLAY_AKUN belum dipasang, jadi rilis ini hanya terbit di GitHub."; fi
           if [ "$ADA_KUNCI" != true ]; then echo "::error::Kunci belum dipasang. Buka Settings > Secrets and variables > Actions, lalu tambahkan KUNCI_RILIS."; exit 1; fi
           if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "::error::PhiLook $v sudah pernah terbit. Naikkan versinya dulu."; exit 1; fi
       - name: Tunggu semua uji lulus
@@ -83,3 +91,29 @@ jobs:
           gh release download "v$VERSI" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --output /tmp/terbit.apk
           cmp /tmp/terbit.apk "rilis/PhiLook-$VERSI.apk" || { echo "::error::APK di GitHub berbeda dengan yang diuji. Hapus rilisnya."; exit 1; }
           echo "PhiLook $VERSI terbit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSI" >> "$GITHUB_STEP_SUMMARY"
+      - name: Simpan AAB untuk Play Store
+        if: steps.versi.outputs.play == 'true'
+        uses: actions/upload-artifact@v5
+        with: { name: playstore, path: "rilis/*-playstore.aab", compression-level: 0, if-no-files-found: error, retention-days: 30 }
+
+  # Terpisah, supaya kiriman yang gagal bisa diulang sendiri (Re-run failed jobs) tanpa membangun dan menerbitkan ulang APK-nya.
+  play:
+    name: Kirim ke Play Store
+    needs: rilis
+    if: needs.rilis.outputs.play == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v6
+        with: { name: playstore, path: rilis }
+      - name: Kirim
+        env:
+          PLAY_AKUN: ${{ secrets.PLAY_AKUN }}
+          VERSI: ${{ needs.rilis.outputs.versi }}
+          NOMOR: ${{ needs.rilis.outputs.nomor }}
+        run: python3 alat/kirim-play.py kirim "rilis/PhiLook-$VERSI-playstore.aab" "$VERSI" "$NOMOR" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

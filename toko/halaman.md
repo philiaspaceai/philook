@@ -2,7 +2,7 @@
 
 **Nama aplikasi**
 
-PhiLook: Kamus Jepang Indo
+PhiLook Kamus Jepang Indonesia
 
 **Deskripsi singkat**
 

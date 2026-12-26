@@ -1,0 +1,20 @@
+name: Cek akses Play Store
+
+# Memastikan secret PLAY_AKUN dan izinnya benar. Tidak mengunggah atau mengubah apa pun. Jalankan setelah memasang atau mengganti kuncinya.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cek:
+    name: Cek
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: python3 alat/kirim-play.py cek
+        env:
+          PLAY_AKUN: ${{ secrets.PLAY_AKUN }}
