@@ -13,23 +13,47 @@ internal class Pemilih(private val model: Model) {
     private data class Keadaan(val golongan: Int, val luar: Int, val kata: Int)
     private val awal = Keadaan(-1, 0, 0)
 
-    fun pilih(t: String, s: List<Simpul>): List<Simpul> {
+    /** Jalur terbaik sebagai nomor simpul. [peluang] tiap simpul ada di jalur yang benar baru dihitung kalau diminta. */
+    class Jalur(val pilihan: IntArray, val peluang: DoubleArray)
+
+    fun pilih(t: String, s: List<Simpul>, denganPeluang: Boolean = false): Jalur {
         val l = t.length; val m = s.size; val n = nilai(t, s)
         val keadaan = Array(m) { i -> val x = s[i]; if (x.lema != null) Keadaan(x.lema.kelas, x.rantai.luar, x.lema.sendiri) else Keadaan(x.luar, 0, if (x.luar == Kisi.TANDA) -t[x.a].code else 0) }
         val mulai = Array(l + 1) { IntArray(0) }; val akhir = Array(l + 1) { IntArray(0) }
         s.indices.groupBy { s[it].a }.forEach { (a, v) -> mulai[a] = v.toIntArray() }; s.indices.groupBy { s[it].z }.forEach { (z, v) -> akhir[z] = v.toIntArray() }
-        val v = LongArray(m) { BUNTU }; val dari = IntArray(m) { -1 }
-        // Per keadaan cukup simpul terbaiknya saja yang diteruskan.
-        fun terbaik(q: Int): List<Pair<Keadaan, Int>> { val b = LinkedHashMap<Keadaan, Int>(); for (i in akhir[q]) if (v[i] > BUNTU) { val o = b[keadaan[i]]; if (o == null || v[i] > v[o]) b[keadaan[i]] = i }; return b.toList() }
-        fun datang(kiri: List<Pair<Keadaan, Int>>, ke: Keadaan): Pair<Long, Int> { var u = BUNTU; var d = -1; for ((k, i) in kiri) { val x = v[i] + sambungan(k, ke); if (x > u) { u = x; d = i } }; return u to d }
-        for (q in 0 until l) {
-            val kiri = if (q > 0) terbaik(q) else emptyList(); if (q > 0 && kiri.isEmpty()) continue; val h = HashMap<Keadaan, Pair<Long, Int>>()
-            for (i in mulai[q]) { val (u, d) = h.getOrPut(keadaan[i]) { if (q == 0) sambungan(awal, keadaan[i]).toLong() to -1 else datang(kiri, keadaan[i]) }; v[i] = u + n[i] - model.bias; dari[i] = d }
+        // Simpul dengan keadaan sama dihitung sekali saja: di tiap batas huruf, keadaan di kiri dan kanannya beserta nilai sambungannya.
+        val kiri = Array(l + 1) { q -> if (q == 0) listOf(awal) else akhir[q].map { keadaan[it] }.distinct() }; val kanan = Array(l + 1) { q -> if (q == l) listOf(awal) else mulai[q].map { keadaan[it] }.distinct() }
+        val ki = Array(l + 1) { q -> kiri[q].withIndex().associate { it.value to it.index } }; val ka = Array(l + 1) { q -> kanan[q].withIndex().associate { it.value to it.index } }
+        val sambung = Array(l + 1) { q -> Array(kiri[q].size) { x -> IntArray(kanan[q].size) { y -> sambungan(kiri[q][x], kanan[q][y]) } } }
+
+        val v = LongArray(m) { BUNTU }; val dari = IntArray(m) { -1 }; var ujung = -1
+        for (q in 0..l) {
+            val baik = LongArray(kiri[q].size) { if (q == 0) 0 else BUNTU }; val siapa = IntArray(kiri[q].size) { -1 }
+            if (q > 0) for (i in akhir[q]) { val x = ki[q].getValue(keadaan[i]); if (v[i] > baik[x]) { baik[x] = v[i]; siapa[x] = i } }
+            val datang = LongArray(kanan[q].size) { BUNTU }; val mana = IntArray(kanan[q].size) { -1 }
+            for (x in baik.indices) if (baik[x] > BUNTU) for (y in datang.indices) { val u = baik[x] + sambung[q][x][y]; if (u > datang[y]) { datang[y] = u; mana[y] = siapa[x] } }
+            if (q == l) ujung = mana[0] else for (i in mulai[q]) { val y = ka[q].getValue(keadaan[i]); if (datang[y] > BUNTU) { v[i] = datang[y] + n[i] - model.bias; dari[i] = mana[y] } }
         }
-        val o = ArrayList<Simpul>(); var i = datang(terbaik(l), awal).second
-        while (i >= 0) { o.add(s[i]); i = dari[i] }
-        o.reverse(); return o
+        val o = ArrayList<Int>(); var i = ujung; while (i >= 0) { o.add(i); i = dari[i] }; o.reverse()
+        return Jalur(o.toIntArray(), if (denganPeluang) peluang(l, n, keadaan, mulai, akhir, ki, ka, sambung) else DoubleArray(0))
     }
+
+    /** Peluang tiap simpul menurut semua jalur yang mungkin (maju-mundur). */
+    private fun peluang(l: Int, n: IntArray, keadaan: Array<Keadaan>, mulai: Array<IntArray>, akhir: Array<IntArray>, ki: Array<Map<Keadaan, Int>>, ka: Array<Map<Keadaan, Int>>, sambung: Array<Array<IntArray>>): DoubleArray {
+        val m = n.size; val s = model.skala.toDouble(); val maju = DoubleArray(m) { NOL }; val mundur = DoubleArray(m) { NOL }; var total = NOL
+        for (q in 0..l) {
+            val d = DoubleArray(sambung[q].size) { if (q == 0) .0 else NOL }; if (q > 0) for (i in akhir[q]) { val x = ki[q].getValue(keadaan[i]); d[x] = tambah(d[x], maju[i]) }
+            val u = DoubleArray(ka[q].size) { NOL }; for (x in d.indices) if (d[x] > NOL) for (y in u.indices) u[y] = tambah(u[y], d[x] + sambung[q][x][y] / s)
+            if (q == l) total = u[0] else for (i in mulai[q]) { val y = u[ka[q].getValue(keadaan[i])]; if (y > NOL) maju[i] = y + n[i] / s }
+        }
+        for (q in l downTo 1) {
+            val r = DoubleArray(ka[q].size) { if (q == l) .0 else NOL }; if (q < l) for (i in mulai[q]) if (mundur[i] > NOL) { val y = ka[q].getValue(keadaan[i]); r[y] = tambah(r[y], mundur[i] + n[i] / s) }
+            val u = DoubleArray(sambung[q].size) { NOL }; for (x in u.indices) for (y in r.indices) if (r[y] > NOL) u[x] = tambah(u[x], r[y] + sambung[q][x][y] / s)
+            for (i in akhir[q]) mundur[i] = u[ki[q].getValue(keadaan[i])]
+        }
+        return DoubleArray(m) { if (maju[it] > NOL && mundur[it] > NOL) Math.exp(maju[it] + mundur[it] - total) else .0 }
+    }
+    private fun tambah(a: Double, b: Double): Double { val x = maxOf(a, b); val y = minOf(a, b); return if (y <= NOL || x - y > 40) x else x + Math.log1p(Math.exp(y - x)) }
 
     /** Peringkat kekerapan menjadi 13 kelompok. */
     private fun kelompok(p: Int) = minOf(31 - Integer.numberOfLeadingZeros(maxOf(p, 1) / 250 + 1), 12)
@@ -81,5 +105,5 @@ internal class Pemilih(private val model: Model) {
         return v
     }
 
-    private companion object { const val BUNTU = Long.MIN_VALUE / 4 }
+    private companion object { const val BUNTU = Long.MIN_VALUE / 4; const val NOL = -1e30 }
 }

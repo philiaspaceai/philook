@@ -1,4 +1,4 @@
-1.9.0
-Perkenalan baru bersama Ayumu: coba sendiri memotret, menggeser lensa, menyimpan kata, dan mencari. Izin kamera baru diminta setelahnya.
-Ayumu juga berganti kostum di hari tertentu, mulai Tahun Baru, sakura, Tanabata, sampai Halloween dan Natal.
-Mau mencobanya lagi? Sentuh logo PhiLook, lalu Ulangi perkenalan.
+1.10.0
+Arti yang paling cocok dengan kalimatnya sekarang ditaruh paling atas. Sentuh kata di kalimat atau foto, dan arti yang dipakai di situ langsung terlihat. Arti lainnya tetap ada di bawahnya.
+Kata yang punya beberapa bacaan juga lebih sering dibaca dengan benar.
+Semuanya tetap jalan tanpa internet.

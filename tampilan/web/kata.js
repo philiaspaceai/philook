@@ -20,15 +20,17 @@ const bentukLain = (b) => {
   const d = b.daftar ? b.daftar.map((x) => Array.isArray(x) ? x[0] : x) : [...(b.kanji || []), ...(b.baris || []).map((x) => x[0])];
   return [...new Set(d)].filter(Boolean);
 };
+// Arti yang dipakai di kalimat asal kata ini, menurut Yomiwake. Nomornya sama dengan di daftar lengkap di bawahnya.
+const maknaKini = (d) => d.m == null ? null : d.entri[0]?.isi.grup.flatMap((g) => g.makna)[d.m];
 function badan(d) {
-  const banyak = d.entri.length > 1; let nomor = 0;
-  return d.entri.map(({ tanda, isi }, i) => {
+  const banyak = d.entri.length > 1, kini = d.m > 0 && maknaKini(d); let nomor = 0;
+  return (kini ? `<section class="entri kini"><h3>Kemungkinan arti di kalimat ini</h3><ol class="makna" style="counter-reset:n ${d.m}">${makna(kini)}</ol></section>` : '') + d.entri.map(({ tanda, isi }, i) => {
     const bentuk = isi.bentuk ? bentukLain(isi.bentuk).filter((x) => x !== d.k && x !== d.b) : [];
     return `<section class="entri">${banyak ? `<h3>Arti ${i + 1}</h3>` : ''}${isi.konsep ? `<p class="konsep">${jepang(isi.konsep)}</p>` : ''}${isi.grup.map((g) => `${keping([...(g.kelas || []), ...(g.label || []), ...(g.batas ? [g.batas] : [])])}<ol class="makna" style="counter-reset:n ${nomor}">${g.makna.map((m) => { nomor++; return makna(m); }).join('')}</ol>`).join('')}${(isi.catatan || []).map((x) => `<p class="catat">${jepang(x)}</p>`).join('')}${bentuk.length ? `<p class="rujuk">Tulisan lain: ${bentuk.map((x) => `<button data-rk="${aman(x)}" lang="ja">${aman(x)}</button>`).join(', ')}</p>` : ''}${tanda.filter((t) => t.length > 1).length ? `<p class="catat">${aman(d.k)} di sini: ${aman(tanda.filter((t) => t.length > 1).join(', '))}.</p>` : ''}</section>`;
   }).join('') + (d.lain.length ? `<h3>Cara baca lain untuk <span lang="ja">${aman(d.k)}</span></h3><ul class="lain">${d.lain.map((e) => { kenali(e); return `<li><button data-k="${aman(kunci(e))}"><b lang="ja">${aman(e.b)}</b><span>${aman(e.a)}</span></button></li>`; }).join('')}</ul>` : '');
 }
 // Judul arti cukup dua yang utama; selengkapnya ada di daftar bernomor di bawahnya.
-const inti = (d) => { if (d.nm) return besarkan(ringkasNama(d)); if (d.sf) return d.a.split('; ').slice(0, 2).join('; '); const a = d.entri[0]?.isi.grup[0]?.makna[0]?.arti; return (a ? a.join(';').replace(/\s*\([^)]*\)/g, '').split(';').map((x) => x.trim()).filter(Boolean).slice(0, 2).join('; ') : '') || d.a; };
+const inti = (d) => { if (d.nm) return besarkan(ringkasNama(d)); if (d.sf) return d.a.split('; ').slice(0, 2).join('; '); const a = (maknaKini(d) || d.entri[0]?.isi.grup[0]?.makna[0])?.arti; return (a ? a.join(';').replace(/\s*\([^)]*\)/g, '').split(';').map((x) => x.trim()).filter(Boolean).slice(0, 2).join('; ') : '') || d.a; };
 
 let jejak = [], kataKini = null, koleksi = [];
 const tersimpan = (e) => koleksi.some((x) => x.k === e.k && x.b === e.b);
@@ -66,6 +68,7 @@ async function bukaKata(e, x = W / 2, y = H / 2, balik) {
   if (!e) return; const d = await tanya('kata', { i: e.i }); if (!d) return;
   // Dibuka sebagai akhiran kata kerja: kelompok arti itu yang didahulukan.
   if (e.sf) { d.sf = true; d.a = e.a; const akhiran = (g) => ['sufiks', 'verba bantu'].findIndex((x) => g.kelas?.includes(x)); for (const { isi } of d.entri) { const g = isi.grup.find((x) => akhiran(x) === 0) || isi.grup.find((x) => akhiran(x) === 1); if (g) isi.grup = [g, ...isi.grup.filter((x) => x !== g)]; } }
+  if (e.m != null) { d.m = e.m; d.a = e.a; }
   kenali(d);
   kataKini = d; const sudah = tersimpan(d);
   const fakta = [aman(d.r), d.j && 'JLPT N' + d.j, d.f && 'Frekuensi #' + angka(d.f), nadaKe(d) != null && NADA[pola(d)][1]].filter(Boolean).join(' · ');

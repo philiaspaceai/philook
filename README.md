@@ -4,7 +4,7 @@ Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://phi
 
 - 296 ribu kata dan 745 ribu nama (orang, tempat, perusahaan), dicari dengan kanji, kana, romaji, bentuk konjugasi, atau satu kalimat utuh.
 - 10 ribu kanji dengan arti, bacaan, dan jumlah goresannya, dibuka dengan menyentuh kanji di sebuah kata.
-- Kalimat dipotong oleh Yomiwake, model kecil yang memilih arti dan bacaan dari kata di sekitarnya: 辛い dibaca からい di depan カレー, つらい di 別れが辛い.
+- Kalimat dibaca oleh Yomiwake, model kecil yang memotong kata serta memilih bacaan dan artinya dari kata di sekitarnya: 辛い dibaca からい di depan カレー, つらい di 別れが辛い. Arti yang paling cocok dengan kalimatnya ditaruh paling atas.
 - Foto menu, papan, atau buku, lalu sentuh katanya. Bagian yang terlewat dibaca ulang begitu lensa diam di atasnya.
 - Papan, struk, tulisan tangan, dan manga dibaca oleh beberapa model yang saling memeriksa. Huruf yang masih meragukan ditandai.
 - Suara dari JapanesePod101, LanguagePod101, Jisho, lalu Edge. Tanpa internet memakai suara buatan HP.

@@ -30,9 +30,9 @@ const kini = uji.get('tgl') ? new Date(uji.get('tgl') + 'T10:00') : new Date();
 const hariKe = Math.floor(Date.UTC(kini.getFullYear(), kini.getMonth(), kini.getDate()) / 864e5);
 
 /* ---------- kata ---------- */
-// e = {i:nomor, k:tulisan, b:cara baca, r:romaji, a:arti, p:[nada], j:JLPT, f:peringkat, c:kelas, t:patah tulisan, u:patah cara baca, nm:nama}
+// e = {i:nomor, k:tulisan, b:cara baca, r:romaji, a:arti, p:[nada], j:JLPT, f:peringkat, c:kelas, t:patah tulisan, u:patah cara baca, nm:nama, m:nomor arti yang dipakai di kalimatnya}
 // Tulisan dan bacaan yang sama bisa ada dua kali: sebagai kosakata (Jitendex) dan sebagai nama (JMnedict).
-const PETA = new Map(), kunci = (e) => e.k + '|' + e.b + (e.nm ? '|nama' : '') + (e.sf ? '|akhiran' : '');
+const PETA = new Map(), kunci = (e) => e.k + '|' + e.b + (e.nm ? '|nama' : '') + (e.sf ? '|akhiran' : '') + (e.m == null ? '' : '|' + e.m);
 const kenali = (e) => { PETA.set(kunci(e), e); return e; };
 const mora = (b) => b.match(/.[ゃゅょぁぃぅぇぉャュョァィゥェォ]?/g) || [];
 // Warna halaman mengikuti pola nada katanya, jadi warnanya punya arti.

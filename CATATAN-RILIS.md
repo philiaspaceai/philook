@@ -1,14 +1,13 @@
 Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
-**Baru di 1.9.0: perkenalan baru bersama Ayumu**
+**Baru di 1.10.0: arti yang cocok dengan kalimatnya**
 
-- Pengguna baru sekarang diajak mencoba semuanya sendiri: memotret papan menu, menggeser lensa, menyimpan kata, lalu mencari dengan ketikan. Ayumu memandu di atas layar, dan bisa dilewati kapan saja.
-- Izin kamera baru diminta setelah perkenalannya selesai, waktu kameranya memang mau dipakai.
-- Garis putus-putus, tombol Manga, dan kanji yang bisa disentuh dijelaskan sekali, waktu pertama kali ditemui.
-- Ayumu berganti kostum di hari-hari tertentu: Tahun Baru, Setsubun, Hinamatsuri, musim sakura, Tanabata, festival musim panas, Tsukimi, Halloween, dan Natal.
+- Kata yang disentuh di kalimat atau foto sekarang menampilkan arti yang paling cocok di kalimat itu. 先 di 彼は先に帰った langsung menjadi "lebih dulu", dan 開く di 演説会を開く menjadi "mengadakan". Semua arti lainnya tetap ada di bawahnya.
+- Bacaan kata yang tulisannya sama lebih sering benar: 上手 dibaca かみて di 上手から役者が出てきた, tetapi tetap じょうず di 日本語が上手だ.
+- Semuanya tetap jalan tanpa internet.
 
-Sudah lama pakai PhiLook dan mau mencobanya? Sentuh logo PhiLook di beranda, lalu Ulangi perkenalan.
+Pilihan artinya adalah kemungkinan dan bisa salah, terutama di kalimat yang sangat pendek. Kalau ragu, PhiLook memakai urutan arti dari kamus seperti biasa.
 
-**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 358 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau yang lebih baru, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas.
+**Cara pasang:** unduh berkas `.apk` di bawah (sekitar 392 MB), buka di HP, lalu izinkan instal dari sumber tidak dikenal. Kalau sudah punya 1.4.0 atau yang lebih baru, tinggal timpa dan Koleksimu tetap ada. Untuk Android 8 ke atas.
 
 **Muncul "package appears to be invalid"?** Unduhannya rusak di jalan. Hapus berkasnya, unduh sekali lagi, lalu pasang.

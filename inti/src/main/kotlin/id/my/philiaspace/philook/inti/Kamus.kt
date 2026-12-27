@@ -31,12 +31,12 @@ class Halaman(val id: Int, rekaman: String) {
     )
 }
 
-/** Hasil pencarian mesin: `cocok` adalah potongan teks yang cocok, `langkah` jejak konjugasi, `dari` tulisan lain yang menuju halaman ini, `akhiran` artinya kalau dipakai sebagai akhiran kata kerja. */
-class Temuan(val h: Halaman, val cocok: String, val dasar: String, val olah: Int, val langkah: List<String>, val dari: String?, val aturan: String = "", val akhiran: String? = null)
+/** Hasil pencarian mesin: `cocok` adalah potongan teks yang cocok, `langkah` jejak konjugasi, `dari` tulisan lain yang menuju halaman ini, `akhiran` artinya kalau dipakai sebagai akhiran kata kerja, `makna` nomor arti yang dipakai di kalimatnya (-1 kalau tidak yakin). */
+class Temuan(val h: Halaman, val cocok: String, val dasar: String, val olah: Int, val langkah: List<String>, val dari: String?, val aturan: String = "", val akhiran: String? = null, val makna: Int = -1)
 
 class Kamus(berkas: Berkas) {
     /** Pemotong kalimat. Modelnya ikut aplikasi, bukan ikut data kamus. */
-    val yomiwake = Yomiwake(this) { berkas.baca("model/yomiwake.bin") }
+    val yomiwake = Yomiwake(this, { berkas.baca("model/yomiwake.bin") }, { berkas.buka("model/otak.onnx") }, { berkas.buka("model/otak.bin") })
     private val halaman = Paket(berkas.buka("kamus/halaman.bin"))
     private val isi = Paket(berkas.buka("kamus/isi.bin"))
     private val urutBaca = Angka(berkas.buka("kamus/urut-baca.bin"))
@@ -199,8 +199,11 @@ class Kamus(berkas: Berkas) {
     /** [akhiran] menggantikan artinya, dan `sf` membuat tampilan mendahulukan arti itu di halaman katanya. */
     fun ringkas(h: Halaman, akhiran: String?): Map<String, Any?> = if (akhiran == null) h.ringkas() else h.ringkas() + mapOf("a" to akhiran, "sf" to true)
 
+    /** Kata di dalam kalimat: kalau artinya di situ sudah pasti, arti itu yang ditampilkan, dan `m` menyebut nomornya. */
+    fun ringkas(t: Temuan): Map<String, Any?> { val m = if (t.akhiran == null && t.makna >= 0) makna(t.h).getOrNull(t.makna) else null; return ringkas(t.h, t.akhiran).let { if (m == null) it else it + mapOf("a" to m.take(3).joinToString("; "), "m" to t.makna) } }
+
     fun baris(t: Temuan): Map<String, Any?> = linkedMapOf(
-        "e" to ringkas(t.h, t.akhiran), "n" to t.langkah.takeIf { it.isNotEmpty() }?.map { Bentuk.nama(it) }, "s" to t.cocok.takeIf { t.langkah.isNotEmpty() }, "dari" to t.dari,
+        "e" to ringkas(t), "n" to t.langkah.takeIf { it.isNotEmpty() }?.map { Bentuk.nama(it) }, "s" to t.cocok.takeIf { t.langkah.isNotEmpty() }, "dari" to t.dari,
     )
 
     /* ---------- halaman lengkap ---------- */
@@ -216,6 +219,10 @@ class Kamus(berkas: Berkas) {
 
     /** Isi semua entri di sebuah halaman kosakata, sudah diurai. */
     fun entri(h: Halaman): List<Map<*, *>> = h.isi.map { (id, _) -> bacaJson(barisIsi(id)) as Map<*, *> }
+
+    /** Semua arti di entri pertama halaman ini, menurut urutan kamusnya. */
+    fun makna(h: Halaman): List<List<String>> = if (h.nama || h.isi.isEmpty()) emptyList() else ((bacaJson(barisIsi(h.isi[0].first)) as Map<*, *>)["grup"] as? List<*>).orEmpty()
+        .flatMap { ((it as Map<*, *>)["makna"] as? List<*>).orEmpty() }.map { ((it as Map<*, *>)["arti"] as? List<*>).orEmpty().map { x -> x.toString() } }
 
     fun lengkap(h: Halaman): Map<String, Any?> = if (h.nama) h.ringkas() + mapOf("kanji" to kanji.dalam(h.kata), "entri" to emptyList<Any>(), "lain" to nama.tulisan(h.kata).filter { it.id != h.id }.take(12).map { it.ringkas() }, "kosakata" to tulisan(h.kata).take(4).map { it.ringkas() }) else h.ringkas() + mapOf(
         "entri" to h.isi.map { (id, tanda) -> mapOf("tanda" to TANDA.filterIndexed { i, _ -> tanda and (1 shl i) != 0 }, "isi" to Mentah(barisIsi(id))) },

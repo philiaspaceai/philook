@@ -14,12 +14,13 @@ internal class Model(berkas: ByteArray) {
     val bobot = ByteArray(1 shl BIT)
     /** Pengurang nilai tiap potongan, dalam satuan bobot. */
     val bias: Int
+    val skala: Float
     val golongan: List<String>; val luar: List<String>; val sendiri: IntArray; val ganda: IntArray
 
     init {
         val d = DataInputStream(ByteArrayInputStream(berkas))
         check(d.readInt() == 0x594f4d49 && d.readInt() == 1) { "bukan model Yomiwake" }
-        val skala = d.readFloat(); bias = Math.round(d.readFloat() * skala)
+        skala = d.readFloat(); bias = Math.round(d.readFloat() * skala)
         golongan = List(d.readInt()) { d.readUTF() }; luar = List(d.readInt()) { d.readUTF() }
         sendiri = IntArray(d.readInt()) { d.readInt() }.apply { sort() }; ganda = IntArray(d.readInt()) { d.readInt() }.apply { sort() }
         DataInputStream(InflaterInputStream(d, java.util.zip.Inflater(), 1 shl 16)).use { it.readFully(bobot) }

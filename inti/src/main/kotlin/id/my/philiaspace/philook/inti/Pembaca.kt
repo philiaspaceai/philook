@@ -140,7 +140,8 @@ class KataFoto(val q: List<FloatArray>, val teks: String, val sisa: String, val 
 
 /** Dari bagian tulisan menjadi kata kamus yang bisa disentuh. */
 class PembacaKata(private val pemecah: Pemecah) {
-    fun kata(s: List<Bagian>): List<KataFoto> {
+    /** [cepat]: untuk hasil sementara, lihat [Pemecah.pecah]. */
+    fun kata(s: List<Bagian>, cepat: Boolean = false): List<KataFoto> {
         val o = ArrayList<KataFoto>()
         for (g in s) for ((a, z) in layak(g)) {
             val t = g.teks.substring(a, z); val l = g.letak.subList(a, z); if (t.none { Kana.jepang(it) }) continue
@@ -148,7 +149,7 @@ class PembacaKata(private val pemecah: Pemecah) {
             fun kataFoto(r: List<Letak>, mulai: Int, teks: String, temu: Temuan, kecil: Boolean, label: String? = null) = KataFoto(kotak(r), teks, t.substring(mulai), temu, r.sumOf { it.yakin } / r.size, kecil, r.any { it.ragu }, label)
             val bilangan = Bilangan.cari(t)
             for (n in bilangan) { val h = pemecah.kata(n.satuan) ?: continue; o.add(kataFoto(l.subList(n.mulai, n.akhir), n.mulai, t.substring(n.mulai, n.akhir), h, g.kecil, n.label)) }
-            for (p in pemecah.pecah(t)) {
+            for (p in pemecah.pecah(t, cepat)) {
                 if (bilangan.any { p.mulai < it.akhir && p.akhir > it.mulai }) continue
                 val temu = p.temuan ?: continue; val r = l.subList(p.mulai, p.akhir)
                 if (p.akhir - p.mulai == 1 && t.length == 1 && r[0].yakin < .6) continue // satu huruf ragu biasanya bukan tulisan
@@ -165,7 +166,7 @@ class PembacaKata(private val pemecah: Pemecah) {
     private fun layak(g: Bagian): List<Pair<Int, Int>> {
         val t = g.teks; val l = g.letak; val renggang = renggang(g); if (g.kotak.size < 2 && g.batas.size < 2 && renggang.isEmpty()) return listOf(0 to t.length)
         val gantiBaris = HashSet<Int>(); var s = 0; for (b in g.batas) { s += b; gantiBaris.add(s) }
-        val p = pemecah.pecah(t); val o = ArrayList<Pair<Int, Int>>(); var awal = 0; val poros = if (g.tegak) 1 else 0
+        val p = pemecah.pecah(t, true); val o = ArrayList<Pair<Int, Int>>(); var awal = 0; val poros = if (g.tegak) 1 else 0
         for (n in 1 until t.length) {
             val a = l[n - 1].k; val b = l[n].k; if (a === b) { if (n in renggang && salahSambung(t, awal, n, p)) { o.add(awal to n); awal = n }; continue }
             val celah = if (n in gantiBaris) 0.0 else (b.rupa.a[poros] - a.rupa.b[poros]) / minOf(a.rupa.tipis, b.rupa.tipis); val jauh = celah > 1.2
@@ -193,7 +194,7 @@ class PembacaKata(private val pemecah: Pemecah) {
      */
     private fun salahSambung(t: String, awal: Int, n: Int, p: List<Potong>): Boolean {
         val i = p.indexOfFirst { it.temuan != null && it.mulai < n && it.akhir > n }; val sisa = p.getOrNull(i + 1)?.teks; if (i < 0 || sisa == null || sisa.length != 1 || !Kana.kanji(sisa[0])) return false
-        val kiri = pemecah.pecah(t.substring(awal, n)).last(); val kanan = pemecah.pecah(t.substring(n))[0]
+        val kiri = pemecah.pecah(t.substring(awal, n), true).last(); val kanan = pemecah.pecah(t.substring(n), true)[0]
         return kiri.temuan != null && kanan.temuan != null && n + kanan.akhir > p[i].akhir
     }
 

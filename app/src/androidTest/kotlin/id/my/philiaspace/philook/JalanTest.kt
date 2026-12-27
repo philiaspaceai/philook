@@ -79,6 +79,8 @@ class JalanTest {
         val kabar = LinkedBlockingQueue<Pair<String, String>>(); val folder = File(paket.cacheDir, "uji-mesin").apply { deleteRecursively(); mkdirs() }
         val inti = Inti(BerkasApk(paket), File(folder, "data"), File(folder, "cache"), suaraEdge = false, sdk = Build.VERSION.SDK_INT) { n, i -> kabar.add(n to i) }
         for ((q, harap) in listOf("食べませんでした" to "食べる", "tsudanuma" to "津田沼", "田中さんは東京に住んでいる" to "たなか", "沼" to "rawa")) { val t = SystemClock.elapsedRealtime(); val j = inti.jawab("cari", mapOf("q" to q))!!; println("PHILOOK cari $q ${SystemClock.elapsedRealtime() - t} ms"); assertTrue("$q: ${j.take(300)}", harap in j) }
+        // Arti yang dipakai di kalimatnya, dipilih jaringan saraf Yomiwake. Hasilnya harus sama di HP 64-bit dan 32-bit.
+        for ((t, harap) in listOf("彼は先に帰った" to "lebih dulu", "演説会を開く" to "mengadakan")) { val w = SystemClock.elapsedRealtime(); val j = inti.jawab("pecah", mapOf("t" to t))!!; println("PHILOOK kalimat $t ${SystemClock.elapsedRealtime() - w} ms"); assertTrue("$t: ${j.take(600)}", harap in j && "\"m\":" in j) }
         val m = paket.assets.open("contoh/warung.jpg").use { BitmapFactory.decodeStream(it) }; val p = IntArray(m.width * m.height); m.getPixels(p, 0, m.width, 0, 0, m.width, m.height); val bgr = ByteArray(p.size * 3); var i = 0
         for (x in p) { bgr[i++] = x.toByte(); bgr[i++] = (x shr 8).toByte(); bgr[i++] = (x shr 16).toByte() }
         // Dua kali: yang pertama ikut memuat modelnya, yang kedua menunjukkan memorinya tidak terus bertambah.
@@ -102,6 +104,10 @@ class JalanTest {
             js(s, "document.querySelector('.utama').click()"); tunggu(s, "!halKata.hidden"); Thread.sleep(900); potret("04-kata")
             js(s, "document.querySelector('.simpan').click()"); tunggu(s, "!document.querySelector('#raya').hidden"); Thread.sleep(900); potret("05-pertama"); js(s, "mundur();mundur();mundur()"); Thread.sleep(600)
             assertEquals("\"beranda\"", js(s, "layar")); assertEquals(1, paket.inti.simpanan.koleksi().size)
+
+            // Kata yang dibuka dari sebuah kalimat mendahulukan arti yang dipakai di situ, dan semua arti lainnya tetap ada.
+            js(s, "bukaCari('演説会を開く')"); tunggu(s, "[...document.querySelectorAll('#cari [data-k]')].some(x=>PETA.get(x.dataset.k).k==='開く')"); js(s, "[...document.querySelectorAll('#cari [data-k]')].find(x=>PETA.get(x.dataset.k).k==='開く').click()"); tunggu(s, "!halKata.hidden && document.querySelector('.kini')"); Thread.sleep(900); potret("05b-arti-kalimat")
+            assertEquals("true", js(s, "document.querySelector('.kini').textContent.includes('mengadakan') && document.querySelectorAll('.entri:not(.kini) .makna>li').length>4")); js(s, "mundur();mundur()"); Thread.sleep(600); assertEquals("\"beranda\"", js(s, "layar"))
 
             // Kamera: dialog izin sungguhan, lalu kamera tiruan emulator.
             js(s, "document.querySelector('#b-foto').click()"); tunggu(s, "!document.querySelector('#izin').hidden || !document.querySelector('#bidik').hidden"); Thread.sleep(900); potret("06-izin")
