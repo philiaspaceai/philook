@@ -39,6 +39,8 @@ android {
     lint { abortOnError = true; checkReleaseBuilds = false }
 
     // Tampilan, kamus, dan model dibaca langsung dari foldernya masing-masing.
+    // Kalimat dan jawaban Yomiwake yang sama dipakai uji di komputer dan di HP.
+    sourceSets.getByName("androidTest") { resources.directories += "../inti/src/test/resources" }
     sourceSets.getByName("main") { assets.directories += if (toko) listOf("../tampilan") else listOf("../tampilan", "../bahan/aset") }
     if (toko) assetPacks += ":paket" else for (n in listOf("debug", "release")) sourceSets.getByName(n) { manifest.srcFile("src/github/AndroidManifest.xml"); res.directories += "src/github/res" }
     // Berkas ini dipetakan ke memori langsung dari dalam APK, jadi tidak boleh dikompres.

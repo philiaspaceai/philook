@@ -92,6 +92,8 @@ Yang khusus PhiLook, tidak ada di proyek aslinya:
 
 Arti dikenali dari isinya (`Otak.sidikArti`). Kata yang terjemahannya berubah di kamus baru tidak lagi dipilihkan artinya sampai `otak.bin` dirakit ulang di proyek Yomiwake; tidak ada yang rusak, hanya kembali ke urutan kamus.
 
+`otak.onnx` harus dikecilkan dengan `reduce_range=True`; tanpa itu hasilnya kacau di prosesor x86 lama (sebagian mesin CI), walau di HP tetap benar.
+
 Untuk memasang versi baru: ganti `yomiwake.bin`, `otak.onnx`, dan `otak.bin`, samakan perubahan di `Kisi`, `Pemilih`, `Otak`, `Rangkai`, dan `Kosakata`, lalu buat ulang `inti/src/test/resources/yomiwake.tsv`. Tiap barisnya kalimat, tab, lalu potongannya dipisah spasi: `teks:kata/baca+kata/baca`, atau `teks` saja kalau di luar kamus. Jawabannya dari perintah `jawab` di program aslinya (nomor halamannya dicari di `hal.tsv`), dan kalimatnya dari `uji/*.tsv` serta `bahan/latih/tulis.tsv` di sana.
 
 **Pembaruan** (`Pembaruan.kt`, tampilannya `baru.js`). Aplikasi membaca dua catatan `kunci=nilai` di rilis GitHub: `kamus-<FORMAT>.txt` di rilis `kamus`, dan `versi.txt` di rilis terbaru (hanya APK GitHub). Paket kamus dibongkar ke folder sendiri, dicoba dulu, dan baru dipakai setelah tampilan meminta `pembaruan?pakai=1`. `Inti` memegang semua yang bergantung pada kamus dalam satu `Rak` yang diganti sekaligus. Nomor kata (`i`) berbeda di tiap edisi, jadi tampilan harus memuat ulang semua katanya setelah itu (`terapkanKamus`). Kamus unduhan yang dua kali gagal dibuka akan dibuang, dan kamus bawaan dipakai lagi.

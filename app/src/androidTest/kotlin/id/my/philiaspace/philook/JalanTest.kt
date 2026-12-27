@@ -81,6 +81,10 @@ class JalanTest {
         for ((q, harap) in listOf("食べませんでした" to "食べる", "tsudanuma" to "津田沼", "田中さんは東京に住んでいる" to "たなか", "沼" to "rawa")) { val t = SystemClock.elapsedRealtime(); val j = inti.jawab("cari", mapOf("q" to q))!!; println("PHILOOK cari $q ${SystemClock.elapsedRealtime() - t} ms"); assertTrue("$q: ${j.take(300)}", harap in j) }
         // Arti yang dipakai di kalimatnya, dipilih jaringan saraf Yomiwake. Hasilnya harus sama di HP 64-bit dan 32-bit.
         for ((t, harap) in listOf("彼は先に帰った" to "lebih dulu", "演説会を開く" to "mengadakan")) { val w = SystemClock.elapsedRealtime(); val j = inti.jawab("pecah", mapOf("t" to t))!!; println("PHILOOK kalimat $t ${SystemClock.elapsedRealtime() - w} ms"); assertTrue("$t: ${j.take(600)}", harap in j && "\"m\":" in j) }
+        // Hitungan 8 bit bisa berbeda di tiap jenis prosesor, jadi jawabannya dibandingkan dengan program aslinya di HP ini juga.
+        val soal = javaClass.getResource("/yomiwake.tsv")!!.readText().lines().filter { it.isNotEmpty() }.filterIndexed { n, _ -> n % 8 == 0 }.map { it.split('\t') }; val w = SystemClock.elapsedRealtime()
+        val beda = soal.filter { (t, harap) -> harap != inti.kamus.yomiwake.baca(t).joinToString(" ") { p -> t.substring(p.mulai, p.akhir) + if (p.kata.isEmpty()) "" else p.kata.joinToString("+", ":") { "${it.h.kata}/${it.h.baca}" } } }
+        println("PHILOOK yomiwake ${soal.size} kalimat, ${beda.size} beda, ${(SystemClock.elapsedRealtime() - w) / soal.size} ms per kalimat"); assertTrue(beda.take(5).toString(), beda.size <= soal.size / 25)
         val m = paket.assets.open("contoh/warung.jpg").use { BitmapFactory.decodeStream(it) }; val p = IntArray(m.width * m.height); m.getPixels(p, 0, m.width, 0, 0, m.width, m.height); val bgr = ByteArray(p.size * 3); var i = 0
         for (x in p) { bgr[i++] = x.toByte(); bgr[i++] = (x shr 8).toByte(); bgr[i++] = (x shr 16).toByte() }
         // Dua kali: yang pertama ikut memuat modelnya, yang kedua menunjukkan memorinya tidak terus bertambah.
