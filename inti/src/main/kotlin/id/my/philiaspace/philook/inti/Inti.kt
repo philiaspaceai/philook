@@ -3,6 +3,7 @@ package id.my.philiaspace.philook.inti
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Semua yang bergantung pada data kamus, supaya bisa diganti sekaligus saat ada kamus baru. */
@@ -13,6 +14,10 @@ private class Rak(berkas: Berkas, mesin: () -> Mesin) {
     private val pembetul by lazy { Pembetul(berkas, mesin().huruf) }
     val cerdas by lazy { Cerdas(berkas, mesin().huruf, pembetul) }
     val balon by lazy { Balon(mesin(), pembetul) }
+
+    private val siaga = AtomicBoolean()
+    /** Memuat model kalimat di belakang layar, supaya kalimat pertama tidak menunggu. Aman dipanggil berkali-kali. */
+    fun siagakan() { if (siaga.compareAndSet(false, true)) Thread({ runCatching { kamus.yomiwake.baca("日本") } }, "muat-yomiwake").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start() }
 }
 
 /**
@@ -43,7 +48,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
     private var pemanasan: Future<*>? = null
 
     /** Muat model pembaca foto di belakang layar begitu kamera dibuka. */
-    fun siapkanFoto() { if (pemanasan == null) pemanasan = kerjaFoto.submit { runCatching { mesin.panaskan(keahlian.pilihan().kedua); rak.cerdas; rak.pembacaKata } } }
+    fun siapkanFoto() { rak.siagakan(); if (pemanasan == null) pemanasan = kerjaFoto.submit { runCatching { mesin.panaskan(keahlian.pilihan().kedua); rak.cerdas; rak.pembacaKata } } }
 
     /** Daftarkan foto baru. Gambar JPEG-nya harus sudah ada di folderFoto dengan nama <nomor>.jpg. */
     fun nomorFoto() = nomor.incrementAndGet()
@@ -97,7 +102,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
                 "setelan" to simpanan.setelan(), "koleksi" to koleksi(), "jumlah" to kamus.jumlah,
                 "harian" to Harian.untuk(a("hari").toLongOrNull() ?: (System.currentTimeMillis() / 86400000)).mapNotNull { h -> kamus.tepat(h.kata, h.baca)?.let { e -> mapOf("e" to e.ringkas(), "bag" to h.bagian.map { listOf(it.first, it.second) }) } },
             ))
-            "cari" -> json(kamus.cari(a("q")))
+            "cari" -> { rak.siagakan(); json(kamus.cari(a("q"))) }
             "kata" -> (a("i").toIntOrNull()?.takeIf { it in 1..kamus.jumlah || it - KamusNama.DASAR in 0 until kamus.nama.jumlah }?.let { kamus.halaman(it) } ?: kamus.tepat(a("k"), q["b"]) ?: kamus.tepat(a("k")) ?: kamus.sentuh(a("k")).firstOrNull()?.h)?.let { json(kamus.lengkap(it)) } ?: "null"
             "kanji" -> kamus.kanji.lengkap(a("k"), kamus)?.let { json(it) } ?: "null"
             "sentuh" -> json(kamus.sentuh(a("t").take(40)).take(8).map { kamus.baris(it) + mapOf("s" to it.cocok) })

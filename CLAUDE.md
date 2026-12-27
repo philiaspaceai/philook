@@ -86,6 +86,7 @@ Yang khusus PhiLook, tidak ada di proyek aslinya:
 
 - `Pemecah.lazim` menampilkan ejaan utama untuk kata yang ditulis kana (ある menjadi 有る, bukan 在る; すごい menjadi 凄い, bukan スゴイ).
 - Arti pilihan `Otak` dibawa `Temuan.makna` dan dikirim sebagai `m`: nomor arti di entri pertama, dihitung dari nol melewati semua grupnya, dengan `a` berisi arti itu. Halaman kata menampilkannya sebagai "Kemungkinan arti di kalimat ini" kalau bukan arti pertama. Kata "kemungkinan" disengaja: waktu yakin pun sekitar satu dari sepuluh masih salah, jadi semua arti lain harus tetap terlihat. Isi arti bisa berbeda di ejaan lain, jadi dihitung untuk halaman yang ditampilkan (`tampil`).
+- Modelnya dimuat di belakang layar waktu kamera dibuka atau pencarian pertama (`Rak.siagakan`), karena memuatnya makan satu sampai tiga detik di HP lambat.
 - Hasil sementara di foto memakai cara `cepat` (tanpa `Otak`). Potongannya sama, jadi kotaknya tidak bergeser waktu hasil akhirnya datang.
 - `Yomiwake.bentuk` memberi nama rangkaian: `harus` (行かなければならない), `-ないで`, dan `hormat` (ご用意). Namanya diterjemahkan di `Bentuk.kt`, dan `imbuhan` di `cari.js` mencocokkan hasil terjemahannya, jadi keduanya harus diubah bersama.
 
