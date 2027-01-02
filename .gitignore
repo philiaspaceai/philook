@@ -10,3 +10,6 @@ local.properties
 /bahan/aset/kamus/index.json
 .hoshidicts_1
 /rilis/
+
+# Catatan crash Java
+hs_err_pid*.log
