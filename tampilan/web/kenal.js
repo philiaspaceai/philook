@@ -17,6 +17,7 @@ const SUMBER = [
   ['Hoshi Reader Android', 'Cara mengambil suara, dan mesin kamus hoshidicts. GPLv3.', 'https://github.com/HuangAntimony/hoshi-reader-android'],
   ['Phigan 1.0', 'Pembaca tulisan di foto, dilatih Philia Space dari CharSpot v2-base buatan muscgab, antara lain dengan Manga109-s. Apache 2.0.', 'https://github.com/philiaspaceai/phigan'],
   ['PaddleOCR PP-OCRv6', 'Pencari letak tulisan di foto. Apache 2.0.', 'https://github.com/PaddlePaddle/PaddleOCR'],
+  ['PP-OCRv6 manga', 'Pencari letak tulisan di halaman manga, dilatih ulang oleh Kellenok antara lain dengan Manga109-s. Apache 2.0.', 'https://huggingface.co/Kellenok/PP-OCRv6_manga'],
   ['NDL Koten OCR-Lite', 'Pembaca naskah kuno (unduhan tambahan) oleh National Diet Library Jepang. CC BY 4.0.', 'https://github.com/ndl-lab/ndlkotenocr-lite'],
   ['ONNX Runtime', 'Menjalankan modelnya di HP. MIT.', 'https://onnxruntime.ai'],
   ['BudouX', 'Batas baris bahasa Jepang. Apache 2.0.', 'https://github.com/google/budoux'],

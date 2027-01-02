@@ -19,7 +19,7 @@ class Keahlian(private val simpanan: Simpanan, private val gudang: Gudang) {
     }) }
 
     private companion object {
-        /** Ukuran pencari dan Phigan di dalam aplikasi, dalam bita. */
-        const val UKURAN = 49_605_000L
+        /** Ukuran kedua pencari dan Phigan di dalam aplikasi, dalam bita. */
+        const val UKURAN = 51_410_000L
     }
 }

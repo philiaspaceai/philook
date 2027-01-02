@@ -37,6 +37,7 @@ Unduh `.apk` terbaru dari [Releases](https://github.com/philiaspaceai/philook/re
 2. [Phigan](https://github.com/philiaspaceai/phigan), model buatan Philia Space, membaca tiap bagian yang ditandai dengan dua cara: huruf satu per satu, dan sebaris sekaligus. Peluang keduanya digabung (`Phigan.kt`). Beberapa bagian dibaca bersamaan (`Pembaca.kt`).
 3. Huruf yang masih ragu diperiksa dengan kamus dan diberi tanda (`Cerdas.kt`, `Pembetul.kt`).
 4. Tiap pasang baris diputuskan bersambung atau tidak, supaya kata yang terpotong ganti baris tetap utuh.
+5. Di foto manga, balon yang masih diragukan dibaca Phigan sebagai satu gambar utuh. Foto satu-dua balon dicari sekali lagi dengan pencari khusus komik.
 
 Untuk menilai hasilnya di folder foto sendiri, jalankan `Nilai` di `meja/`.
 

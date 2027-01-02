@@ -40,6 +40,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
     /** [manga]: null = sistem yang memutuskan, selain itu pilihan pengguna di layar foto. */
     class Foto(val id: Int, val citra: Citra) {
         @Volatile var bacaan = Bacaan(emptyList()); @Volatile var batal = false; @Volatile var manga: Boolean? = null
+        val balon = HashMap<String, Bagian?>()
     }
     private val nomor = AtomicInteger((System.currentTimeMillis() / 1000 % 100000).toInt())
     @Volatile private var foto: Foto? = null
@@ -56,9 +57,11 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
         peristiwa("foto-siap", json(mapOf("i" to id, "w" to citra.w, "h" to citra.h)))
     }
 
-    /** Rakit bacaan menjadi kata lalu kirim ke tampilan. Kata di hasil sementara dipotong dengan cara yang lebih cepat. */
+    /** Rakit bacaan menjadi kata lalu kirim ke tampilan. Kata di hasil sementara dipotong dengan cara yang lebih cepat, dan balon manga belum dibaca ulang. */
     private fun kirimKata(f: Foto, maju: Double, selesai: Boolean, mulai: Long, bagian: Boolean = false) {
-        if (f.batal) return; val r = rak; val l = r.cerdas.rakit(f.bacaan, f.manga == true); val manga = f.manga ?: r.cerdas.halamanManga(l)
+        if (f.batal) return; val r = rak; var l = r.cerdas.rakit(f.bacaan, f.manga == true); val manga = f.manga ?: r.cerdas.halamanManga(l)
+        if (selesai && manga) pembaca.manga(f.citra, f.bacaan, r.cerdas, keahlian.pilihan(), f.balon) { f.batal }.let { (b, m) -> if (!f.batal) f.bacaan = b; l = m }
+        if (f.batal) return
         peristiwa("foto-kata", json(mapOf("i" to f.id, "maju" to maju, "selesai" to selesai, "bagian" to bagian, "manga" to manga, "dtk" to (System.nanoTime() - mulai) / 1e9, "kata" to r.pembacaKata.kata(l, !selesai).map {
             mapOf("q" to it.q.map { q -> q.map { v -> Math.round(v * 10) / 10.0 } }, "x" to it.sisa.take(24), "y" to it.yakin, "kc" to it.kecil.takeIf { b -> b }, "rg" to it.ragu.takeIf { b -> b }, "lb" to it.label) + r.kamus.baris(it.temuan) + mapOf("s" to it.teks)
         })))

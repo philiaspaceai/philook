@@ -131,10 +131,14 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
         return List(n) { i -> Letak(k, if (i == 0) (if (n > 1) maxOf(0.0, x[0] - j * .6) else 0.0) else (x[i - 1] + x[i]) / 2, if (i == n - 1) (if (n > 1) minOf(1.0, x[i] + j * .6) else 1.0) else (x[i] + x[i + 1]) / 2, u[i].puncak.toDouble(), u[i].puncak < RAGU) }
     }
 
+    private fun teks(u: List<Huruf>) = Rupa.kembaran(kamus.wasit(u, kunci).joinToString(""))
+
+    /** Satu balon yang barisnya sudah urut dan semuanya bersambung. */
+    fun satukan(k: List<Kotak>) = Bagian(k.joinToString("") { teks(it.u) }, k.flatMap { letak(it) }, k.map { it.u.size }, k.count { it.arah == 1 } * 2 >= k.size, k)
+
     /** Rakit bacaan menjadi bagian-bagian tulisan. [manga]: semua baris dalam satu balon dianggap bersambung. */
     fun rakit(b: Bacaan, manga: Boolean = false): List<Bagian> {
         val S = b.s.filter { it.u.isNotEmpty() }; val o = ArrayList<Bagian>()
-        fun teks(u: List<Huruf>) = Rupa.kembaran(kamus.wasit(u, kunci).joinToString(""))
         for (g in blok(S)) {
             val L = lajur(g.i.map { S[it] }, g.tegak); val p = sambung(L, g.tegak); val r = ArrayList<ArrayList<Lajur>>()
             for ((i, l) in L.withIndex()) if (i > 0 && (manga || p[i - 1] > .5)) r.last().add(l) else r.add(arrayListOf(l))

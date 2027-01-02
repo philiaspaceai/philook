@@ -2,11 +2,11 @@ Kamus Jepang-Indonesia yang bisa membaca tulisan dari foto.
 
 **Baru di 1.11.0: pembaca foto baru, Phigan**
 
-Foto sekarang dibaca oleh [Phigan](https://github.com/philiaspaceai/phigan), model pembaca tulisan Jepang buatan Philia Space sendiri. Ia menggantikan empat model yang dulu dipakai bergantian.
+Foto sekarang dibaca oleh [Phigan](https://github.com/philiaspaceai/phigan), model pembaca tulisan Jepang buatan Philia Space sendiri. Ia menggantikan semua pembaca yang dulu dipakai bergantian.
 
-- Tulisan tangan, struk, papan, dan manga lebih sering terbaca benar. Yang paling terasa bedanya: buku lama dan huruf manga yang susah.
+- Lebih sering terbaca benar. Yang paling terasa bedanya: buku lama, tulisan tangan, struk, dan huruf manga yang bergaya.
 - Kotak kata muncul bertahap sejak detik-detik pertama, tidak menunggu seluruh foto selesai.
-- Aplikasinya sekitar 95 MB lebih kecil.
+- Aplikasinya sekitar 90 MB lebih kecil.
 - Lensa yang diam di bagian yang sudah terbaca tidak membacanya lagi.
 - Pilihan Otomatis dan Kustom di Tentang dihapus karena tidak diperlukan lagi. Pembaca naskah kuno tetap bisa diunduh di sana. Model "Manga presisi" yang pernah diunduh dihapus otomatis.
 

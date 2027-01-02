@@ -108,7 +108,7 @@ Untuk memasang versi baru: ganti `yomiwake.bin`, `otak.onnx`, dan `otak.bin`, sa
 
 Yang sudah dicoba dan jangan diulang tanpa alasan: ukuran pencarian kedua 1280 memangkas sepertiga waktunya, tetapi papan yang penuh tulisan kecil turun 1,7 poin. Di Xiaomi 14, 60% waktunya dipakai pencarian kedua itu; arena memori, spinning, dan XNNPACK tidak membuatnya lebih cepat (XNNPACK malah empat kali lebih lambat). `Mesin.utas` selalu menyisakan satu inti prosesor: tanpa itu layarnya macet, dan emulator CI mati di tengah uji.
 
-Tombol Manga hanya menentukan apakah semua baris dalam satu balon dianggap bersambung; bacaannya sama.
+Foto manga (dikenali `Cerdas.halamanManga`, atau dipilih lewat tombol Manga) disusun `Pembaca.manga`: baris satu balon selalu disambung, dan balon yang diragukan dibaca sebagai satu gambar utuh. Foto satu-dua balon juga dicari sekali lagi dengan `cari-manga.onnx`; tanpa itu balon lepas turun dari 94 ke 88. Pencari itu jangan dipakai di halaman utuh (turun 1 poin) atau di foto lain (tulisan tangan turun 2 poin).
 
 Untuk memasang Phigan baru: salin berkas dari `src/phigan/models` di sana (`detector` = `cari`, `encoder` = `phigan-badan`, `chars` = `phigan-huruf`, `lines` = `phigan-baris`, `classifier` = `phigan-kelas`), tulis ulang `phigan-huruf.txt` dari `characters` di `vocab.json` (satu kelas per baris), samakan `Phigan.kt`, lalu buat ulang `inti/src/test/resources/phigan/jawaban.tsv` (nama gambar, teks, rata-rata keyakinan) dengan programnya.
 

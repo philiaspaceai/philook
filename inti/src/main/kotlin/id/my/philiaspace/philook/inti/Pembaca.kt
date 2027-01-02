@@ -25,6 +25,12 @@ class Pembaca(private val mesin: Mesin) {
         /** Tulisan yang sudah terbaca seyakin ini tidak dibaca lagi. */
         const val AMBANG = .95
         private const val TERENDAH = .3
+        /** Tulisan yang lebih panjang dari ini tidak dibaca sebagai satu balon: hurufnya jadi terlalu kecil di gambar, dan surat tulisan tangan malah memburuk. */
+        private const val BALON = 45
+        /** Foto manga dengan bagian tulisan sebanyak ini atau kurang dianggap foto satu-dua balon, bukan halaman utuh. */
+        private const val SEDIKIT = 3
+        /** Jumlah huruf yang harus diganti, ditambah, atau dibuang supaya [a] menjadi [b]. */
+        fun beda(a: String, b: String): Int { var p = IntArray(b.length + 1) { it }; for ((i, x) in a.withIndex()) { val q = IntArray(b.length + 1); q[0] = i + 1; for (j in 1..b.length) q[j] = minOf(p[j] + 1, q[j - 1] + 1, p[j - 1] + if (x != b[j - 1]) 1 else 0); p = q }; return p[b.length] }
         /** Kotak dari dua ukuran foto yang setumpuk ini berisi tulisan yang sama. */
         private const val SAMA = .8
     }
@@ -45,34 +51,72 @@ class Pembaca(private val mesin: Mesin) {
         val v = mesin.kuno(im.potong(q)); return if (v.isNotEmpty() && yakin(v) > yakin(o.flatMap { it.u })) listOf(Kotak(q, v, if (lb > pj) 1 else 0)) else o
     }
 
+    /** Semua baris dari satu kotak pencari. */
+    private class Kelompok(val q: FloatArray, val k: List<Kotak>) { val u = k.flatMap { it.u }; val mutu = mutu(u); val yakin = yakin(u) }
+
+    /** Kotak bertumpuk: kotak besar menang hanya kalau lebih baik daripada gabungan kotak kecil di dalamnya. */
+    private fun pilih(s: List<Kelompok>): Bacaan {
+        val a = s.filter { it.yakin >= TERENDAH }.sortedByDescending { Geometri.luas(it.q) }.toMutableList(); val o = ArrayList<Kelompok>()
+        while (a.isNotEmpty()) {
+            val x = a.removeAt(0); val i = a.filter { Geometri.tumpuk(x.q, it.q) >= .5 }; val p = ArrayList<Kelompok>(); for (y in i.sortedByDescending { it.mutu }) if (p.all { Geometri.tumpuk(y.q, it.q) < .45 }) p.add(y)
+            if (i.isEmpty() || x.mutu >= p.sumOf { maxOf(0.0, it.mutu) } - .05) { o.add(x); a.removeAll(i.toSet()) }
+        }
+        return Bacaan(o.flatMap { it.k })
+    }
+
+    /** Baca kotak-kotak [l] yang belum terbaca, lalu tambahkan ke [s]. Beberapa dibaca bersamaan, tetapi hasilnya diambil urut supaya selalu sama. */
+    private fun tambah(im: Citra, l: List<Mesin.Letak>, s: ArrayList<Kelompok>, pakai: Pilihan, sudah: List<Kotak>, batal: () -> Boolean, lapor: (Double) -> Unit) {
+        val perlu = l.map { it.q }.filter { q -> s.none { Geometri.iou(q, it.q) > SAMA || it.yakin >= AMBANG && Geometri.tertutup(q, it.q) > .9 } && sudah.none { it.yakin >= AMBANG && Geometri.tertutup(q, it.q) > .7 } }
+        val antre = perlu.map { q -> kolam.submit(java.util.concurrent.Callable { if (batal()) emptyList() else baca(im, q, pakai.kuno) }) }
+        try { for ((i, x) in antre.withIndex()) {
+            x.get().takeIf { it.isNotEmpty() }?.let { s.add(Kelompok(perlu[i], it)) }; if (batal()) return
+            if (i % 4 == 3) lapor((i + 1.0) / perlu.size)
+        } } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e } finally { antre.forEach { it.cancel(false) } }
+    }
+
     /**
      * Baca foto bertahap. [lapor] dipanggil tiap ada kemajuan supaya hasil pertama cepat terlihat. [batal] diperiksa di sela pekerjaan.
      * Fotonya dicari di beberapa [ukuran]: yang kecil menemukan tulisan besar, yang besar menemukan tulisan kecil. [sudah]: kotak yang sudah terbaca sebelumnya.
      */
     fun foto(im: Citra, ukuran: List<Int> = listOf(800, 1600), pakai: Pilihan = Pilihan(), sudah: List<Kotak> = emptyList(), batal: () -> Boolean = { false }, lapor: (Bacaan, Double) -> Unit = { _, _ -> }): Bacaan {
-        class Kelompok(val q: FloatArray, val k: List<Kotak>) { val u = k.flatMap { it.u }; val mutu = mutu(u); val yakin = yakin(u) }
-        /** Kotak bertumpuk: kotak besar menang hanya kalau lebih baik daripada gabungan kotak kecil di dalamnya. */
-        fun pilih(s: List<Kelompok>): Bacaan {
-            val a = s.filter { it.yakin >= TERENDAH }.sortedByDescending { Geometri.luas(it.q) }.toMutableList(); val o = ArrayList<Kelompok>()
-            while (a.isNotEmpty()) {
-                val x = a.removeAt(0); val i = a.filter { Geometri.tumpuk(x.q, it.q) >= .5 }; val p = ArrayList<Kelompok>(); for (y in i.sortedByDescending { it.mutu }) if (p.all { Geometri.tumpuk(y.q, it.q) < .45 }) p.add(y)
-                if (i.isEmpty() || x.mutu >= p.sumOf { maxOf(0.0, it.mutu) } - .05) { o.add(x); a.removeAll(i.toSet()) }
-            }
-            return Bacaan(o.flatMap { it.k })
-        }
         val s = ArrayList<Kelompok>(); var hasil = Bacaan(emptyList())
         for ((n, uk) in ukuran.withIndex()) {
             if (batal()) return hasil
-            val l = mesin.letak(im, uk).map { it.q }.filter { q -> s.none { Geometri.iou(q, it.q) > SAMA || it.yakin >= AMBANG && Geometri.tertutup(q, it.q) > .9 } && sudah.none { it.yakin >= AMBANG && Geometri.tertutup(q, it.q) > .7 } }
-            // Beberapa potongan dibaca bersamaan, tetapi hasilnya diambil urut supaya selalu sama.
-            val antre = l.map { q -> kolam.submit(java.util.concurrent.Callable { if (batal()) emptyList() else baca(im, q, pakai.kuno) }) }
-            try { for ((i, x) in antre.withIndex()) {
-                x.get().takeIf { it.isNotEmpty() }?.let { s.add(Kelompok(l[i], it)) }; if (batal()) return hasil
-                if (i % 4 == 3) { hasil = pilih(s); lapor(hasil, (n + (i + 1.0) / l.size) / ukuran.size) }
-            } } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e } finally { antre.forEach { it.cancel(false) } }
+            tambah(im, mesin.letak(im, uk), s, pakai, sudah, batal) { hasil = pilih(s); lapor(hasil, (n + it) / ukuran.size) }; if (batal()) return hasil
             hasil = pilih(s); lapor(hasil, (n + 1.0) / ukuran.size)
         }
         return hasil
+    }
+
+    /**
+     * Susun foto manga. Balon yang hurufnya masih ada yang diragukan dibaca sekali lagi sebagai satu gambar utuh, karena Phigan lebih paham balon daripada baris lepas.
+     * Foto yang isinya hanya satu-dua balon juga dicari sekali lagi dengan pencari khusus manga. Di halaman utuh pencari itu malah memecah balon yang sudah benar.
+     * [simpan] menampung hasilnya supaya balon yang sama tidak dibaca dua kali. Hasil: bacaan yang mungkin bertambah, dan bagian-bagiannya.
+     */
+    fun manga(im: Citra, b: Bacaan, cerdas: Cerdas, pakai: Pilihan = Pilihan(), simpan: MutableMap<String, Bagian?> = HashMap(), batal: () -> Boolean = { false }): Pair<Bacaan, List<Bagian>> {
+        val l = cerdas.rakit(b, true); if (l.count { !it.kecil } > SEDIKIT) return b to balon(im, l, cerdas, false, simpan, batal)
+        val c = cariManga(im, b, pakai, batal); return c to balon(im, cerdas.rakit(c, true), cerdas, true, simpan, batal)
+    }
+
+    private fun cariManga(im: Citra, b: Bacaan, pakai: Pilihan = Pilihan(), batal: () -> Boolean = { false }): Bacaan {
+        val s = ArrayList(b.s.map { Kelompok(it.q, listOf(it)) }); tambah(im, mesin.letakManga(im), s, pakai, emptyList(), batal) { }; return if (batal()) b else pilih(s)
+    }
+
+    /** [semua]: balon yang terdiri dari beberapa baris dibaca ulang walaupun sudah yakin. */
+    private fun balon(im: Citra, l: List<Bagian>, cerdas: Cerdas, semua: Boolean, simpan: MutableMap<String, Bagian?>, batal: () -> Boolean): List<Bagian> {
+        fun kunci(g: Bagian) = g.teks + " " + g.kotak[0].rupa.a.joinToString { it.toInt().toString() }
+        val perlu = l.filter { g -> !g.kecil && g.teks.length <= BALON && (semua && g.kotak.size > 1 || g.letak.any { it.yakin < AMBANG }) && kunci(g) !in simpan }
+        val antre = perlu.map { g -> g to kolam.submit(java.util.concurrent.Callable { if (batal()) null else balon(im, g, cerdas, semua) }) }
+        try { for ((g, x) in antre) { val h = x.get(); if (batal()) return l; simpan[kunci(g)] = h } } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e } finally { antre.forEach { it.second.cancel(false) } }
+        return l.map { simpan[kunci(it)] ?: it }
+    }
+    private fun balon(im: Citra, g: Bagian, cerdas: Cerdas, semua: Boolean): Bagian? {
+        val R = g.kotak.map { it.rupa }; val t = R.map { it.tipis }.sorted().let { it[it.size / 2] }; val e = .28 * t
+        val x0 = maxOf(0.0, R.minOf { it.a[0] } - e).toInt(); val y0 = maxOf(0.0, R.minOf { it.a[1] } - e).toInt(); val x1 = minOf(im.w.toDouble(), R.maxOf { it.b[0] } + e).toInt(); val y1 = minOf(im.h.toDouble(), R.maxOf { it.b[1] } + e).toInt(); if (x1 - x0 < 8 || y1 - y0 < 8) return null
+        val k = mesin.baca(im.kotak(x0, y0, x1, y1)).map { b -> val (a, c, d, f) = b.kotak; Kotak(floatArrayOf(x0 + a, y0 + c, x0 + d, y0 + c, x0 + d, y0 + f, x0 + a, y0 + f), b.u, if (b.tegak) 1 else 0) }; if (k.isEmpty()) return null
+// Bacaan utuh dipercaya kecuali jauh lebih ragu, atau isinya sangat berbeda (berarti potongannya memuat tulisan lain).
+        val baru = cerdas.satukan(k); val y = baru.letak.sumOf { it.yakin } / baru.letak.size; val lama = g.letak.sumOf { it.yakin } / g.letak.size
+        return if (y < .6 || y < lama - .1 || !semua && baru.teks.length < .85 * g.teks.length || g.teks.length > 6 && beda(g.teks, baru.teks) >= .5 * g.teks.length) null else baru
     }
 
     /** Baca sepotong foto dengan perbesaran, untuk tulisan kecil yang terlewat. Letak hasilnya sudah dalam satuan foto utuh. */

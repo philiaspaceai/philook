@@ -29,9 +29,9 @@ object Nilai {
                 val im = bacaGambar(x); val t = System.nanoTime(); val detik = { (System.nanoTime() - t) / 1e9 }; var pertama = 0.0
                 fun huruf(u: List<Huruf>) = u.joinToString("") { mesin.huruf[it.atas] }
                 o[x.name] = if ("potong" in opsi) mesin.baca(im).let { l -> mapOf("teks" to l.joinToString("") { huruf(it.u) }, "dtk" to detik()) } else {
-                    val s = pembaca.foto(im, pakai = pakai) { _, _ -> if (pertama == 0.0) pertama = detik() }; val baca = detik(); val l = cerdas.rakit(s, manga); val kata = k.kata(l)
+                    val s = pembaca.foto(im, pakai = pakai) { _, _ -> if (pertama == 0.0) pertama = detik() }; val baca = detik(); val awal = cerdas.rakit(s, manga); val komik = manga || cerdas.halamanManga(awal); val l = if (komik) pembaca.manga(im, s, cerdas, pakai).second else awal; val kata = k.kata(l)
                     fun bagian(g: Bagian) = mapOf("t" to g.teks, "kecil" to g.kecil, "tegak" to g.tegak, "x" to g.kotak.maxOf { it.rupa.b[0] }, "y" to g.kotak.minOf { it.rupa.a[1] }, "ragu" to g.letak.joinToString("") { if (it.ragu) "1" else "0" }, "batas" to g.batas)
-                    mapOf("bagian" to l.map(::bagian), "manga" to cerdas.halamanManga(l), "kata" to kata.filter { !it.kecil }.map { it.teks + "=" + it.temuan.h.kata + if (it.ragu) "?" else "" }, "dtk" to detik(), "pertama" to pertama, "baca" to baca) +
+                    mapOf("bagian" to l.map(::bagian), "manga" to komik, "kata" to kata.filter { !it.kecil }.map { it.teks + "=" + it.temuan.h.kata + if (it.ragu) "?" else "" }, "dtk" to detik(), "pertama" to pertama, "baca" to baca) +
                         if ("mentah" in opsi) mapOf("S" to s.s.map { q -> mapOf("q" to q.q.toList(), "arah" to q.arah, "t" to huruf(q.u), "y" to q.u.map { it.puncak }, "x" to q.u.map { it.x }) }) else emptyMap()
                 }
             } catch (e: Throwable) { e.printStackTrace() }

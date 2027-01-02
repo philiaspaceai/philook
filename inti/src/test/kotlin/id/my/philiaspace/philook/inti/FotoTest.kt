@@ -29,6 +29,15 @@ class FotoTest {
         }
     }
 
+    /** Halaman manga memakai pencari khusus, lalu tiap balon dibaca utuh. Balon yang sama tidak dibaca dua kali. */
+    @Test fun balonManga() {
+        val im = citra(File(javaClass.getResource("/phigan/bubble.png")!!.toURI())); val p = Pembaca(Bahan.mesin); val simpan = HashMap<String, Bagian?>(); val (b, l) = p.manga(im, p.foto(im), Bahan.cerdas, simpan = simpan)
+        assertEquals("今日はいい天気ですね!", l.filter { !it.kecil }.joinToString("") { it.teks }); assertTrue(Bahan.cerdas.halamanManga(l)); assertTrue(simpan.isNotEmpty()); val n = simpan.size; p.manga(im, b, Bahan.cerdas, simpan = simpan); assertEquals(n, simpan.size)
+        // Katanya masih bisa disentuh: tiap huruf punya letak di dalam gambarnya.
+        for (g in l) { assertEquals(g.teks.length, g.letak.size); assertTrue(g.kotak.all { it.rupa.a[0] >= -2 && it.rupa.b[0] <= im.w + 2 }) }
+        assertEquals(1, Pembaca.beda("できばた", "できた")); assertEquals(3, Pembaca.beda("", "abc"))
+    }
+
     /** Gambar besar dicari per potongan supaya hemat memori. Tulisan yang melintasi batas potongannya tidak boleh terbelah. */
     @Test fun pencariPerPotongan() {
         val besar = warung.ubah(warung.w * 1600 / maxOf(warung.w, warung.h), warung.h * 1600 / maxOf(warung.w, warung.h), Citra.Cara.KUBIK); val kecil = Bahan.mesin.letak(besar, 992); val l = Bahan.mesin.letak(besar, 1600)

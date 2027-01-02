@@ -42,6 +42,7 @@ class Mesin(private val berkas: Berkas, val utas: Int = (Runtime.getRuntime().av
         env.createSession(gudang?.buka(nama) ?: berkas.buka("model/$nama.onnx"), o)
     }
     private val pencari by lazy { sesi("cari") }
+    private val pencariManga by lazy { sesi("cari-manga") }
     /** Muat model yang pasti dipakai lebih awal supaya foto pertama tidak menunggu. */
     fun panaskan() { pencari; phigan.panaskan() }
 
@@ -56,14 +57,19 @@ class Mesin(private val berkas: Berkas, val utas: Int = (Runtime.getRuntime().av
 
     class Letak(val q: FloatArray, val nilai: Float)
 
-    /** Cari letak tulisan. `sisi` = ukuran sisi terpanjang yang dilihat model. */
-    fun letak(im: Citra, sisi: Int): List<Letak> {
+    /** Cari letak tulisan. [sisi] = ukuran sisi terpanjang yang dilihat model. */
+    fun letak(im: Citra, sisi: Int) = letak(im, sisi, pencari, .2f, .45f, 1.4, .2)
+    /** Pencari kecil yang dilatih dengan halaman komik: lebih jeli untuk tulisan tegak, sedikit, dan bergaya. */
+    fun letakManga(im: Citra, sisi: Int = 1280) = letak(im, sisi, pencariManga, .15f, .25f, 1.5, .0)
+
+    /** [ambang] tiap piksel, [batas] rata-rata sebuah kotak, [mekar] = pemekaran kotaknya, [lebar] = tambahan di kedua ujungnya. */
+    private fun letak(im: Citra, sisi: Int, model: OrtSession, ambang: Float, batas: Float, mekar: Double, lebar: Double): List<Letak> {
         val r = minOf(2.0, sisi.toDouble() / maxOf(im.h, im.w)); val H = maxOf(32, Math.rint(im.h * r / 32).toInt() * 32); val W = maxOf(32, Math.rint(im.w * r / 32).toInt() * 32)
-        val p = peluang(im.ubah(W, H, if (r < 1) Citra.Cara.LUAS else Citra.Cara.KUBIK))
-        return gumpalan(p, W, H, AMBANG).mapNotNull { titik ->
+        val p = peluang(im.ubah(W, H, if (r < 1) Citra.Cara.LUAS else Citra.Cara.KUBIK), model)
+        return gumpalan(p, W, H, ambang).mapNotNull { titik ->
             val m = Geometri.terkecil(titik); if (minOf(m.a, m.b) < 3) return@mapNotNull null
-            val nilai = rata(p, W, H, m); if (nilai < BATAS) return@mapNotNull null
-            val e = m.a * m.b * MEKAR / (2 * (m.a + m.b)); val f = LEBAR * (minOf(m.a, m.b) + 2 * e)
+            val nilai = rata(p, W, H, m); if (nilai < batas) return@mapNotNull null
+            val e = m.a * m.b * mekar / (2 * (m.a + m.b)); val f = lebar * (minOf(m.a, m.b) + 2 * e)
             val q = m.sudut(m.a + 2 * e + (if (m.a >= m.b) f else 0.0), m.b + 2 * e + (if (m.b > m.a) f else 0.0))
             for (i in 0 until 4) { q[i * 2] *= im.w.toFloat() / W; q[i * 2 + 1] *= im.h.toFloat() / H }
             Letak(urut(q), nilai)
@@ -74,14 +80,14 @@ class Mesin(private val berkas: Berkas, val utas: Int = (Runtime.getRuntime().av
      * Peluang tiap piksel berisi tulisan. Gambar besar dihitung per potongan yang bertumpuk di sepanjang sisi panjangnya:
      * hasilnya praktis sama, tetapi memorinya jauh lebih kecil.
      */
-    private fun peluang(k: Citra): FloatArray {
+    private fun peluang(k: Citra, model: OrtSession): FloatArray {
         val W = k.w; val H = k.h; val p = FloatArray(W * H); val tegak = H >= W; val L = maxOf(W, H); val n = (L * minOf(W, H) + PETAK - 1) / PETAK
         for (i in 0 until n) {
             val c = L * i / n; val e = L * (i + 1) / n; val a = if (i == 0) 0 else (c - TUMPANG) / 32 * 32; val z = if (i == n - 1) L else minOf(L, (e + TUMPANG + 31) / 32 * 32)
             val g = if (n == 1) k else if (tegak) k.kotak(0, a, W, z) else k.kotak(a, 0, z, H); val m = g.w * g.h; val x = ruang(3 * m); val b = FloatArray(m)
             for (s in 0..2) { val t = FloatArray(256) { (it / 255f - RATA[s]) / SIMPANG[s] }; var j = s; for (v in 0 until m) { b[v] = t[g.d[j].toInt() and 255]; j += 3 }; x.put(b) }
             (x as java.nio.Buffer).rewind()
-            OnnxTensor.createTensor(env, x, longArrayOf(1, 3, g.h.toLong(), g.w.toLong())).use { t -> pencari.run(mapOf(pencari.inputNames.first() to t)).use { (it[0] as OnnxTensor).floatBuffer.get(b) } }
+            OnnxTensor.createTensor(env, x, longArrayOf(1, 3, g.h.toLong(), g.w.toLong())).use { t -> model.run(mapOf(model.inputNames.first() to t)).use { (it[0] as OnnxTensor).floatBuffer.get(b) } }
             if (tegak) System.arraycopy(b, (c - a) * W, p, c * W, (e - c) * W) else for (y in 0 until H) System.arraycopy(b, y * g.w + c - a, p, y * W + c, e - c)
         }
         return p
@@ -165,8 +171,6 @@ class Mesin(private val berkas: Berkas, val utas: Int = (Runtime.getRuntime().av
     companion object {
         private val RATA = floatArrayOf(.485f, .456f, .406f)
         private val SIMPANG = floatArrayOf(.229f, .224f, .225f)
-        /** Ambang piksel, ambang kotak, pemekaran kotak, dan tambahan di kedua ujungnya. Sama dengan di Phigan. */
-        private const val AMBANG = .2f; private const val BATAS = .45f; private const val MEKAR = 1.4; private const val LEBAR = .2
         /** Luas potongan terbesar untuk pencari, dan tumpang tindihnya, dalam piksel. */
         private const val PETAK = 1_000_000; private const val TUMPANG = 96
     }
