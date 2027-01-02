@@ -40,9 +40,20 @@ class Phigan(private val env: OrtEnvironment, teks: String, private val sesi: (S
 
     private class Peta(val h: Int, val w: Int)
 
-    fun baca(im: Citra): Hasil {
+    /**
+     * Tulisan pendek dibaca dulu dalam ukuran kecil, lalu diulang dalam ukuran penuh kalau ada huruf yang kurang yakin.
+     * Ukuran penuh membuat dua-tiga huruf jadi raksasa, padahal lama bacanya sebanding dengan luas gambarnya. Tidak ada di Phigan aslinya.
+     */
+    fun bacaCepat(im: Citra): Hasil {
+        val tebal = RINGKAS / SEL.toDouble(); val n = max(36, ceil(max(im.w, im.h).toDouble() / min(im.w, im.h) * tebal).toInt() * ceil(tebal).toInt())
+        if (n <= 180) baca(im, n).let { h -> if (h.huruf.isNotEmpty() && h.huruf.all { it.calon[0].second >= CUKUP }) return h }
+        return baca(im)
+    }
+
+    /** [batas]: jumlah petak 16 piksel terbanyak, yang menentukan seberapa besar gambarnya dilihat. Model ini dilatih dengan 256. */
+    fun baca(im: Citra, batas: Int = 256): Hasil {
         if (min(im.w, im.h) < 6) return KOSONG
-        val (s, gh, gw) = petak(im.h, im.w); val W = gw * SEL; val H = gh * SEL
+        val (s, gh, gw) = petak(im.h, im.w, batas); val W = gw * SEL; val H = gh * SEL
         val w = Math.rint(im.w * s).toInt().coerceIn(1, W); val h = Math.rint(im.h * s).toInt().coerceIn(1, H); val sx = w.toDouble() / im.w; val sy = h.toDouble() / im.h
         val k = im.ubah(w, h, if (s < 1) Citra.Cara.LUAS else Citra.Cara.KUBIK)
         OnnxTensor.createTensor(env, gambar(k, W, H), longArrayOf(1, 3, H.toLong(), W.toLong()), OnnxJavaType.UINT8).use { t -> badan.run(mapOf("image" to t)).use { o ->
@@ -227,11 +238,14 @@ class Phigan(private val env: OrtEnvironment, teks: String, private val sesi: (S
         private const val SEL = 16
         private const val LINTANG = 12
         private const val DASAR = -14f
+        /** Tinggi baris, dalam piksel, di bacaan pertama [bacaCepat], dan keyakinan tiap huruf supaya bacaan itu langsung dipakai. */
+        private const val RINGKAS = 64
+        private const val CUKUP = .97f
         private val KOSONG = Hasil(emptyList(), emptyList())
-        /** Skala dan jumlah petak 16 piksel (tinggi, lebar) supaya gambarnya paling banyak 256 petak. */
-        private fun petak(h: Int, w: Int): Triple<Double, Int, Int> {
+        /** Skala dan jumlah petak 16 piksel (tinggi, lebar) supaya gambarnya paling banyak [batas] petak. */
+        private fun petak(h: Int, w: Int, batas: Int): Triple<Double, Int, Int> {
             var a = 1e-4; var b = 1000.0; fun p(n: Int, k: Double) = ceil(n * k / 14)
-            repeat(60) { val k = (a + b) / 2; if (p(h, k) * p(w, k) <= 256) a = k else b = k }
+            repeat(60) { val k = (a + b) / 2; if (p(h, k) * p(w, k) <= batas) a = k else b = k }
             return Triple(a * SEL / 14, p(h, a).toInt(), p(w, a).toInt())
         }
         /** Kana yang tidak punya bentuk bertitik, tetapi di manga kadang ditulis dengan ゛ atau ゜ (あ゛). */

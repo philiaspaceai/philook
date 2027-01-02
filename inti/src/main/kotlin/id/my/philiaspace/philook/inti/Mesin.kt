@@ -23,8 +23,11 @@ class Abjad(awal: List<String>) {
     @Synchronized fun nomor(s: String): Int = nomor.getOrPut(s) { isi.add(s); isi.size - 1 }
 }
 
-/** Penghubung ke model-model pembaca foto: pencari letak, Phigan, dan pembaca naskah kuno. Tiap model baru dimuat saat pertama dipakai. */
-class Mesin(private val berkas: Berkas, val utas: Int = minOf(4, Runtime.getRuntime().availableProcessors()), private val gudang: Gudang? = null) {
+/**
+ * Penghubung ke model-model pembaca foto: pencari letak, Phigan, dan pembaca naskah kuno. Tiap model baru dimuat saat pertama dipakai.
+ * [utas]: paling banyak 4, dan selalu menyisakan satu inti prosesor. Tanpa itu layarnya macet selama fotonya dibaca.
+ */
+class Mesin(private val berkas: Berkas, val utas: Int = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4), private val gudang: Gudang? = null) {
     private val env = OrtEnvironment.getEnvironment()
     private fun teks(nama: String): String { val b = berkas.buka("model/$nama.txt"); val s = ByteArray(b.remaining()); b.get(s); return String(s, Charsets.UTF_8) }
     private val phigan = Phigan(env, teks("phigan-huruf")) { sesi(it, 1) } // Phigan hampir tidak jadi lebih cepat kalau satu potongan dikeroyok, jadi beberapa potongan dibaca bersamaan
@@ -44,7 +47,7 @@ class Mesin(private val berkas: Berkas, val utas: Int = minOf(4, Runtime.getRunt
 
     /** Model tambahan yang bisa diunduh dan dihapus, jadi bisa dilepas lagi dari ingatan. */
     private val tambahan = HashMap<String, OrtSession>()
-    @Synchronized private fun tambahan(nama: String) = tambahan.getOrPut(nama) { sesi(nama) }
+    @Synchronized private fun tambahan(nama: String) = tambahan.getOrPut(nama) { sesi(nama, 1) }
     @Synchronized fun lepas(nama: String) { tambahan.remove(nama)?.close() }
 
     private val hitung = java.util.concurrent.atomic.AtomicInteger(); val hitungBaca get() = hitung.get()
@@ -127,9 +130,9 @@ class Mesin(private val berkas: Berkas, val utas: Int = minOf(4, Runtime.getRunt
     /** Satu baris tulisan hasil Phigan: huruf-hurufnya, arahnya, dan kotaknya di dalam potongan (kiri, atas, kanan, bawah). */
     class Baris(val u: List<Huruf>, val tegak: Boolean, val kotak: FloatArray)
 
-    /** Baca satu potongan. Isinya boleh lebih dari satu baris. */
-    fun baca(c: Citra): List<Baris> {
-        hitung.incrementAndGet(); val h = phigan.baca(c)
+    /** Baca satu potongan. Isinya boleh lebih dari satu baris. [cepat]: lihat [Phigan.bacaCepat]. */
+    fun baca(c: Citra, cepat: Boolean = false): List<Baris> {
+        hitung.incrementAndGet(); val h = if (cepat) phigan.bacaCepat(c) else phigan.baca(c)
         return h.tegak.indices.mapNotNull { no ->
             val l = h.huruf.filter { it.baris == no }; if (l.isEmpty()) return@mapNotNull null; val tegak = h.tegak[no]; val s = if (tegak) 1 else 0
             val a = l.minOf { it.kotak[s] }; val z = maxOf(a + 1, l.maxOf { it.kotak[s + 2] }); val u = ArrayList<Huruf>()

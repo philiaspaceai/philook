@@ -33,7 +33,7 @@ class Pembaca(private val mesin: Mesin) {
     /** Baca satu kotak. Kotak yang ternyata berisi beberapa baris menghasilkan satu [Kotak] per baris. */
     private fun baca(im: Citra, q: FloatArray, kuno: Boolean): List<Kotak> {
         val (pj, lb) = Citra.ukuran(q); if (minOf(pj, lb) < 8) return emptyList()
-        val m = maxOf(2.0, .05 * minOf(pj, lb)); val L = mesin.baca(im.potong(q, m)); val ux = (q[2] - q[0]) / pj; val uy = (q[3] - q[1]) / pj; val vx = (q[6] - q[0]) / lb; val vy = (q[7] - q[1]) / lb
+        val m = maxOf(2.0, .05 * minOf(pj, lb)); val L = mesin.baca(im.potong(q, m), cepat = true); val ux = (q[2] - q[0]) / pj; val uy = (q[3] - q[1]) / pj; val vx = (q[6] - q[0]) / lb; val vy = (q[7] - q[1]) / lb
         val o = L.map { b ->
             if (L.size == 1) { // satu baris: kotak dari pencari lebih pas daripada gabungan hurufnya
                 val a = if (b.tegak) b.kotak[1] else b.kotak[0]; val z = if (b.tegak) b.kotak[3] else b.kotak[2]; val n = if (b.tegak) lb else pj
