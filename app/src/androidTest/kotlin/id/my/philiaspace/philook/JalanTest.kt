@@ -101,6 +101,26 @@ class JalanTest {
         val q = inti.mesin.letak(citra, 800)[0].q; println("PHILOOK waktu: cari 800 ${waktu { inti.mesin.letak(citra, 800) }} ms, cari 1600 ${waktu { inti.mesin.letak(citra, 1600) }} ms, perkecil foto ${waktu { citra.ubah(1216, 1600, Citra.Cara.LUAS) }} ms, potong ${waktu { citra.potong(q) }} ms, baca ${waktu { inti.mesin.baca(citra.potong(q), true) }} ms, ${inti.mesin.utas} utas, debug ${BuildConfig.DEBUG}")
     }
 
+    /** SEMENTARA: cara menjalankan pencari yang paling cepat di HP sungguhan. */
+    @Test fun percobaanPencari() {
+        val env = ai.onnxruntime.OrtEnvironment.getEnvironment()
+        val b = BerkasApk(paket); val r = java.util.Random(1)
+        fun coba(nama: String, h: Int, w: Int, arena: Boolean, spin: String, utas: Int, xnn: Boolean = false, lain: (ai.onnxruntime.OrtSession.SessionOptions) -> Unit = {}) = try {
+            ai.onnxruntime.OrtSession.SessionOptions().use { o ->
+                o.setIntraOpNumThreads(if (xnn) 1 else utas); o.setInterOpNumThreads(1); o.addConfigEntry("session.intra_op.allow_spinning", spin); o.setCPUArenaAllocator(arena); o.setMemoryPatternOptimization(arena); o.addConfigEntry("session.disable_quant_qdq", "1"); if (xnn) o.addXnnpack(mapOf("intra_op_num_threads" to "$utas")); lain(o)
+                env.createSession(b.buka("model/cari.onnx"), o).use { s ->
+                    val x = java.nio.ByteBuffer.allocateDirect(3 * h * w * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer(); for (i in 0 until 3 * h * w) x.put(i, r.nextFloat() * 2 - 1)
+                    val t = (1..3).map { ai.onnxruntime.OnnxTensor.createTensor(env, x, longArrayOf(1, 3, h.toLong(), w.toLong())).use { m -> val a = SystemClock.elapsedRealtime(); s.run(mapOf(s.inputNames.first() to m)).close(); SystemClock.elapsedRealtime() - a } }
+                    println("PHILOOK cari $nama ${h}x$w: $t ms")
+                }
+            }
+        } catch (e: Throwable) { println("PHILOOK cari $nama gagal: $e") }
+        println("PHILOOK inti prosesor ${Runtime.getRuntime().availableProcessors()}")
+        coba("sekarang", 896, 1216, false, "0", 4); coba("arena", 896, 1216, true, "0", 4); coba("putar", 896, 1216, false, "1", 4); coba("arena+putar", 896, 1216, true, "1", 4); coba("arena+putar 6", 896, 1216, true, "1", 6); coba("arena+putar 2", 896, 1216, true, "1", 2)
+        coba("arena+putar", 1600, 1216, true, "1", 4); coba("xnnpack", 896, 1216, true, "0", 4, true); coba("arena tanpa qdq mati", 896, 1216, true, "1", 4) { o -> o.addConfigEntry("session.disable_quant_qdq", "0") }
+        coba("sekarang", 800, 608, false, "0", 4); coba("arena+putar", 800, 608, true, "1", 4)
+    }
+
     @Test fun jalanLengkap() {
         perluTampilan()
         val mulai = SystemClock.elapsedRealtime()
@@ -231,7 +251,10 @@ class JalanTest {
     private fun geserLensa(s: ActivityScenario<MainActivity>, kapan: String) {
         fun angka(k: String) = js(s, k).toDouble()
         js(s, "tuju=tengah(P.kata.find(x=>x.s==='唐揚げ').q[0])"); val d = angka("devicePixelRatio"); val x = angka("P.x+tuju[0]*P.s"); val y = angka("P.y+tuju[1]*P.s")
+        js(s, "window.catat=[];if(!window.pasangCatat){window.pasangCatat=1;for(const n of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(n,e=>catat.push(n[7]+(n[8]||'')+Math.round(e.clientX)+','+Math.round(e.clientY)+'>'+(e.target.id||e.target.className?.baseVal||e.target.tagName)),true)}")
+        println("PHILOOK sebelum geser ($kapan): " + js(s, "[L.x,L.y,L.mode,W,H,TA,devicePixelRatio,innerWidth,innerHeight,document.elementFromPoint(L.x,L.y+40)?.id,document.elementFromPoint(L.x,L.y+40)?.tagName,document.hasFocus()].join(' ')") + " jendela " + alat.displayWidth + "x" + alat.displayHeight)
         geser(angka("L.x") * d, (angka("L.y") + 40) * d, x * d, (y + 70) * d); Thread.sleep(900)
+        println("PHILOOK sentuhan ($kapan): " + js(s, "catat.length+' '+catat.slice(0,6).join(' ')+' .. '+catat.slice(-3).join(' ')+' L '+L.x+','+L.y"))
         val kena = js(s, "P.kata[P.aktif]?.s"); println("PHILOOK lensa digeser ($kapan) $kena"); assertEquals("lensa tidak ikut jari setelah $kapan", "\"唐揚げ\"", kena)
     }
 
