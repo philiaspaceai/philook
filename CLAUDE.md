@@ -24,6 +24,8 @@ mkdir -p bahan/host && cp /tmp/mesin/libphilook.so bahan/host/
 ./gradlew :app:bundleRelease -Pphilook.toko=true      # AAB Play Store
 ```
 
+Tanpa Android SDK, `:inti` dan `:meja` tetap bisa dibangun dan diuji: arahkan `ANDROID_HOME` ke folder kosong dan tambahkan `--configure-on-demand`, misalnya `./gradlew --configure-on-demand :inti:test :meja:installDist`. Aplikasinya sendiri lalu diuji oleh CI.
+
 Uji yang memakai internet dilewati kecuali diminta: `PHILOOK_SUARA=1` (SuaraTest) dan `PHILOOK_UNDUH=1` (GudangTest). `PHILOOK_PAKET=<folder>` menguji paket kamus buatan `alat/kamus-baru.sh` (PembaruanTest).
 
 Uji di emulator ada di `JalanTest.kt`. Setelah kedua APK terpasang, satu uji dijalankan dengan:
@@ -45,10 +47,10 @@ Berkas di `tampilan/web` disajikan langsung, jadi perubahannya cukup dimuat ulan
 
 ```sh
 ./gradlew :meja:installDist
-java -cp "meja/build/install/meja/lib/*" id.my.philiaspace.philook.meja.Nilai <folder foto> <hasil.json> [utas] [bagian/jumlah] [opsi,opsi]
+java -Dphilook.utas=4 -cp "meja/build/install/meja/lib/*" id.my.philiaspace.philook.meja.Nilai <folder foto> <hasil.json> [foto sekaligus] [bagian/jumlah] [opsi,opsi]
 ```
 
-Opsinya tertulis di `Nilai.kt`. Ukur dengan ini sebelum dan sesudah mengubah aturan pembaca foto: aturan yang kelihatannya masuk akal bisa saja memperburuk hasil. Foto dari pengguna tidak boleh masuk repo publik ini, jadi `FotoTest` memakai `Kotak` tiruan.
+Opsinya tertulis di `Nilai.kt`; `philook.utas` adalah jumlah potongan yang dibaca bersamaan (bawaannya 1). Opsi `potong` memberi gambarnya langsung ke Phigan dan hanya berguna untuk mencocokkan `Phigan.kt` dengan aslinya. Mutu aplikasi dinilai tanpa opsi itu: pernah ada perubahan yang hasil Phigan-nya tetap bagus, tetapi balon manga turun 4 sampai 9 poin di alur lengkapnya. Periksa semua jenis foto (papan, struk, tulisan tangan, halaman manga, dan balon lepas), karena yang menolong satu jenis sering merusak jenis lain. Ukur dengan ini sebelum dan sesudah mengubah aturan pembaca foto: aturan yang kelihatannya masuk akal bisa saja memperburuk hasil. Foto dari pengguna tidak boleh masuk repo publik ini, jadi `FotoTest` memakai `Kotak` tiruan.
 
 ## Susunan besar
 
@@ -102,6 +104,7 @@ Untuk memasang versi baru: ganti `yomiwake.bin`, `otak.onnx`, dan `otak.bin`, sa
 
 1. `Mesin.kt`: semua model ONNX. `letak` mencari tulisan dengan PP-OCRv6; gambar besar dihitung per potongan yang bertumpuk (`peluang`), karena sekaligus memorinya hampir 1 GB.
 2. `Phigan.kt`: pembacanya, salinan `recognizer.py` dari [repo Phigan](https://github.com/philiaspaceai/phigan). Hasilnya harus sama persis dengan aslinya; `FotoTest.samaDenganAslinya` menjaganya.
+   Yang tidak ada di aslinya hanya `bacaCepat`, yang dipakai alur foto: tulisan pendek dibaca dulu dalam ukuran kecil dan diulang penuh kalau ada huruf yang kurang yakin.
 3. `Pembaca.kt`: menghasilkan `Bacaan` berisi satu `Kotak` per baris. Fotonya dicari di dua ukuran, yang sudah terbaca yakin tidak dibaca lagi, dan beberapa potongan dibaca bersamaan. Satu potongan yang dikeroyok beberapa utas hampir tidak lebih cepat.
 4. `Cerdas.kt`: menyambung baris dan memberi tanda "kurang yakin". Huruf yang ragu diperiksa kosakatanya oleh `Pembetul.kt`.
 5. `PembacaKata`: mengubah hasilnya menjadi kata yang bisa disentuh, dikirim sebagai peristiwa `foto-kata`.
@@ -132,7 +135,7 @@ Model tambahan yang diunduh (naskah kuno) diatur `Gudang.kt` (alamat dan SHA-256
 - `bahan/aset/model/sambung.txt` berisi bobot untuk memutuskan dua baris bersambung atau tidak. Urutannya harus sama dengan urutan ciri di `Cerdas.sambung`. `otak.onnx` dan `otak.bin` milik Yomiwake, bukan pembaca foto.
 - Model Phigan menyimpan bobot 4 dan 8 bit. Opsi `session.disable_quant_qdq` di `Mesin.sesi` membukanya sekali saat dimuat; tanpa itu bacanya dua kali lebih lama.
 - Nama paketnya `id.my.philiaspace.philook` dan tidak bisa diganti lagi setelah terdaftar di Play Store. Sampai 1.3.0 namanya `id.kamusjepang.philook`, yang bagi Android adalah aplikasi lain: tidak bisa ditimpa, dan Koleksinya tidak ikut pindah.
-- Repo ini berdiri sendiri. Jangan mengambil kode, data, atau kunci dari repo Philia Space lain. Yang dipakai dari luar hanya rilis publik `jitendex-jp-id`, `jmnedict-jp-id`, `kanjidic-jp-id`, dan `jidict-frequency-yomitan`, dicari lewat `index.json` masing-masing seperti di Yomitan.
+- Repo ini berdiri sendiri. Saat dibangun tidak ada kode, data, atau kunci yang diambil dari repo Philia Space lain; Yomiwake dan Phigan adalah salinan yang diperbarui dengan tangan. Yang dipakai dari luar hanya rilis publik `jitendex-jp-id`, `jmnedict-jp-id`, `kanjidic-jp-id`, dan `jidict-frequency-yomitan`, dicari lewat `index.json` masing-masing seperti di Yomitan.
 - `bahan/aset/kamus`, `bahan/aset/gambar`, dan `bahan/aset/nama` dibuat oleh `alat/kamus-baru.sh`: `nama.mjs` menyusun kamus nama, `rakit.mjs` mengunduh rilis Jitendex JP-ID dan JLPT dan merakit `kamus.db`, `data.mjs` mengubahnya menjadi berkas untuk aplikasi, lalu `kanji.mjs` menambahkan data kanji dari hasil itu. Jangan disunting langsung.
 - `alat/sumber` memuat dua data yang tidak ada di rilis-rilis itu, dalam bentuk tabel yang diringkas: `nada.tsv.gz` dari 大辞泉 (kata, bacaan hiragana, posisi nada) dan `kekerapan.tsv.gz` dari JPDB v2.2 (kata, bacaan hiragana, peringkat biasa, peringkat ㋕ saat ditulis dengan kana). Sumbernya tidak punya alamat pembaruan, jadi versi barunya harus diganti dengan tangan.
 - Bentuk isi entri di `isi.bin` ditulis `alat/ringkas-isi.mjs` dan dibaca `tampilan/web`. Catatan yang menyebut kamus referensi (Koujien, Shinmeikai, dan lainnya) sengaja dibuang di sana dan tidak boleh bocor; ada ujinya di `KamusTest`.
@@ -144,12 +147,12 @@ Model tambahan yang diunduh (naskah kuno) diatur `Gudang.kt` (alamat dan SHA-256
 
 ## CI dan rilis
 
-- `Uji` jalan di tiap push ke `main`: uji `:inti`, aplikasi di emulator, dan versi Play Store di emulator. Tangkapan layar dan catatannya ada di artefak `layar` dan `layar-toko`. Kalau gagalnya "Emulatornya mati di tengah uji", yang rusak emulatornya: jalankan ulang job yang gagal saja.
-- Mengubah `alat/hp-asli.env` memicu uji di HP sungguhan (jatah gratis 5 HP sehari). Mengubah `alat/uji-berulang.sh` atau `uji-berulang.yml` menyalakan 12 emulator.
+- `Uji` jalan di tiap push ke `main`: uji `:inti`, aplikasi di emulator, dan versi Play Store di emulator. Tangkapan layar dan catatannya ada di artefak `layar` dan `layar-toko`. Kalau gagalnya "Emulatornya mati di tengah uji", jalankan ulang job yang gagal saja. Kalau matinya berkali-kali di uji yang sama, penyebabnya bisa aplikasinya: pembaca foto yang memakai semua inti prosesor pernah mematikan emulatornya empat kali berturut-turut.
+- Uji di HP sungguhan (`HP asli`, jatah gratis 5 HP sehari) dijalankan dari tab Actions, atau dengan mengubah `alat/hp-asli.env`. Logcat-nya memuat baris `PHILOOK waktu:` berisi lama tiap langkah baca foto. Mengubah `alat/uji-berulang.sh` atau `uji-berulang.yml` menyalakan 12 emulator.
 - `Kamus baru` (`kamus.yml`) jalan tiap hari. Kalau ada rilis Jitendex JP-ID atau JLPT yang belum diterbitkan, datanya dirakit, diuji, dan diunggah ke rilis `kamus`. Tidak butuh kunci. GitHub mematikan jadwal di repo publik yang 60 hari tanpa kegiatan; nyalakan lagi dari tab Actions.
 - Untuk rilis: naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, tulis ulang `CATATAN-RILIS.md` (catatan rilis di GitHub), dan tulis ulang `toko/catatan.txt` (catatan di Play Store: baris pertama nomor versinya, sisanya paling banyak 500 huruf). Pemilik repo lalu menjalankan `Rilis` sendiri dari tab Actions. Di antara commit rilis dan tombol itu jangan mendorong commit `[skip ci]`, karena `Rilis` menuntut `Uji` yang lulus untuk commit terakhir.
 - `Rilis` juga membuat AAB dan mengirimnya ke Play Store lewat job terpisah (`alat/kirim-play.py`, akses dari secret `PLAY_AKUN`). Tanpa secret itu, rilisnya hanya ke GitHub. Kalau kirimannya gagal, tekan **Re-run failed jobs**; versi yang sudah terkirim dilewati. Tujuannya `JALUR` di skrip itu: `alpha` (pengujian tertutup), diganti `production` setelah PhiLook boleh terbit ke publik. `Cek akses Play Store` memeriksa kuncinya tanpa mengubah apa pun, dan `alat/uji-kirim-play.py` menguji skripnya dengan server tiruan.
-- Uji `HP asli` hanya bisa dijalankan dari `main` (kunci Firebase menolak yang lain). Xiaomi kadang menolak sentuhan buatan (`input event inject fail` di logcat), jadi geseran lensanya dilewati di sana.
+- `HP asli` hanya bisa dijalankan dari `main` (kunci Firebase menolak yang lain). Xiaomi kadang menolak sentuhan dan tombol buatan (`input event inject fail` di logcat): geseran lensanya dilewati, tetapi `jalanLengkap` masih bisa gagal di tombol kembali. Itu bukan kesalahan aplikasi.
 - `alat/uji-pasang.sh` memasang APK rilis yang asli (bukan debug) di emulator: baru, lalu sebagai pembaruan dari rilis sebelumnya. `Rilis` menjalankannya sebelum menerbitkan, dan `Pasang rilis` (`pasang.yml`) menjalankannya untuk dua rilis terakhir di beberapa versi Android. APK rilis hanya berisi pustaka ARM (64-bit dan 32-bit), jadi emulatornya harus punya penerjemah ARM; API 33 tidak punya dan selalu gagal dengan `NO_MATCHING_ABIS`.
 - `Rilis` menolak kalau versinya sudah terbit, `Uji` untuk commit yang sama belum lulus, APK-nya gagal dipasang, atau tanda tangannya bukan kunci PhiLook. APK-nya membawa kamus terbaru dari rilis `kamus`, bukan selalu yang ada di repo.
 - Pesan "package appears to be invalid" di HP muncul juga kalau unduhan APK-nya rusak. Cocokkan dulu SHA-256 berkasnya dengan `versi.txt` di rilis sebelum mencari kesalahan di kode.
