@@ -25,8 +25,8 @@ private class Penyambung(berkas: Berkas) {
  */
 class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembetul, private val kunci: Float = KUNCI) {
     companion object {
-        /** Huruf yang peluangnya di bawah ini diberi tanda "kurang yakin". Di foto uji, kira-kira tiga dari empat masih benar; yang di atasnya lebih dari 99%. */
-        const val RAGU = .95
+        /** Huruf yang peluangnya di bawah ini diberi tanda "kurang yakin". Di foto uji, dua dari tiga huruf bertanda sebenarnya benar, dan yang tidak bertanda benar lebih dari 99%. */
+        const val RAGU = .9
         /** Huruf yang lebih yakin dari ini tidak boleh diubah kamus. */
         const val KUNCI = .95f
         /** Dua kotak dianggap tulisan yang sama kalau bertumpuk lebih dari SENTUH. Kotak lama boleh diganti kalau lebih dari TUTUP bagiannya tercakup. */
