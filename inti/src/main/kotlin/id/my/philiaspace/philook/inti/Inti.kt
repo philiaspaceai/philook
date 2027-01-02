@@ -13,7 +13,6 @@ private class Rak(berkas: Berkas, mesin: () -> Mesin) {
     val pembacaKata by lazy { PembacaKata(pemecah) }
     private val pembetul by lazy { Pembetul(berkas, mesin().huruf) }
     val cerdas by lazy { Cerdas(berkas, mesin().huruf, pembetul) }
-    val balon by lazy { Balon(mesin(), pembetul) }
 
     private val siaga = AtomicBoolean()
     /** Memuat model kalimat di belakang layar, supaya kalimat pertama tidak menunggu. Aman dipanggil berkali-kali. */
@@ -41,14 +40,13 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
     /** [manga]: null = sistem yang memutuskan, selain itu pilihan pengguna di layar foto. */
     class Foto(val id: Int, val citra: Citra) {
         @Volatile var bacaan = Bacaan(emptyList()); @Volatile var batal = false; @Volatile var manga: Boolean? = null
-        val balon = HashMap<String, Bagian?>()
     }
     private val nomor = AtomicInteger((System.currentTimeMillis() / 1000 % 100000).toInt())
     @Volatile private var foto: Foto? = null
     private var pemanasan: Future<*>? = null
 
     /** Muat model pembaca foto di belakang layar begitu kamera dibuka. */
-    fun siapkanFoto() { rak.siagakan(); if (pemanasan == null) pemanasan = kerjaFoto.submit { runCatching { mesin.panaskan(keahlian.pilihan().kedua); rak.cerdas; rak.pembacaKata } } }
+    fun siapkanFoto() { rak.siagakan(); if (pemanasan == null) pemanasan = kerjaFoto.submit { runCatching { mesin.panaskan(); rak.cerdas; rak.pembacaKata } } }
 
     /** Daftarkan foto baru. Gambar JPEG-nya harus sudah ada di folderFoto dengan nama <nomor>.jpg. */
     fun nomorFoto() = nomor.incrementAndGet()
@@ -58,11 +56,9 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
         peristiwa("foto-siap", json(mapOf("i" to id, "w" to citra.w, "h" to citra.h)))
     }
 
-    /** Rakit bacaan menjadi kata lalu kirim ke tampilan. Hasil sementara tidak memanggil spesialis balon dan tidak diberi tanda ragu. */
+    /** Rakit bacaan menjadi kata lalu kirim ke tampilan. Kata di hasil sementara dipotong dengan cara yang lebih cepat. */
     private fun kirimKata(f: Foto, maju: Double, selesai: Boolean, mulai: Long, bagian: Boolean = false) {
-        if (f.batal) return; val r = rak; val pakai = keahlian.pilihan(); var l = r.cerdas.rakit(f.bacaan, f.manga == true, selesai); val manga = f.manga ?: (pakai.balon != null && r.balon.halamanManga(l))
-        if (selesai && pakai.balon != null) l = r.balon.perbaiki(f.citra, l, pakai.balon, f.manga == true, f.balon, halaman = manga) { f.batal }
-        if (f.batal) return
+        if (f.batal) return; val r = rak; val l = r.cerdas.rakit(f.bacaan, f.manga == true); val manga = f.manga ?: r.cerdas.halamanManga(l)
         peristiwa("foto-kata", json(mapOf("i" to f.id, "maju" to maju, "selesai" to selesai, "bagian" to bagian, "manga" to manga, "dtk" to (System.nanoTime() - mulai) / 1e9, "kata" to r.pembacaKata.kata(l, !selesai).map {
             mapOf("q" to it.q.map { q -> q.map { v -> Math.round(v * 10) / 10.0 } }, "x" to it.sisa.take(24), "y" to it.yakin, "kc" to it.kecil.takeIf { b -> b }, "rg" to it.ragu.takeIf { b -> b }, "lb" to it.label) + r.kamus.baris(it.temuan) + mapOf("s" to it.teks)
         })))
@@ -76,7 +72,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
 
     /** Baca ulang sepotong foto untuk tulisan kecil yang terlewat. Kata yang sudah terbaca yakin tidak ditimpa. */
     private fun bacaBagian(f: Foto, x: Int, y: Int, w: Int, h: Int) = kerjakan(f) { t ->
-        f.bacaan = rak.cerdas.sisipkan(f.bacaan, pembaca.bagian(f.citra, x, y, w, h, keahlian.pilihan()) { f.batal }); kirimKata(f, 1.0, true, t, true)
+        f.bacaan = rak.cerdas.sisipkan(f.bacaan, pembaca.bagian(f.citra, x, y, w, h, keahlian.pilihan(), f.bacaan.s) { f.batal }); kirimKata(f, 1.0, true, t, true)
     }
 
     // ---------- model yang diunduh terpisah
@@ -117,7 +113,7 @@ class Inti(private val berkas: Berkas, folderData: File, private val folderCache
             "baca" -> foto?.takeIf { it.id == a("i").toIntOrNull() }?.let { bacaFoto(it); "true" } ?: "false"
             "bagian" -> foto?.takeIf { it.id == a("i").toIntOrNull() }?.let { bacaBagian(it, a("x").toInt(), a("y").toInt(), a("w").toInt(), a("h").toInt()); "true" } ?: "false"
             "manga" -> foto?.takeIf { it.id == a("i").toIntOrNull() }?.let { f -> f.manga = a("on") == "1"; kerjakan(f) { t -> kirimKata(f, 1.0, true, t) }; "true" } ?: "false"
-            "pembaca" -> { q["mode"]?.let { keahlian.mode(it) }; q["pakai"]?.let { keahlian.pakai(it, a("on") == "1") }; q["unduh"]?.let { unduh(it) }; q["batal"]?.let { sedangUnduh[it]?.set(true) }; q["hapus"]?.let { hapusModel(it) }; json(daftarPembaca()) }
+            "pembaca" -> { q["pakai"]?.let { keahlian.pakai(it, a("on") == "1") }; q["unduh"]?.let { unduh(it) }; q["batal"]?.let { sedangUnduh[it]?.set(true) }; q["hapus"]?.let { hapusModel(it) }; json(daftarPembaca()) }
             // Nomor kata berbeda di tiap edisi, jadi tampilan sendiri yang meminta kamus barunya dipakai, lalu memuat ulang semua katanya.
             "pembaruan" -> { if (q["pakai"] == "1" && pembaruan.menunggu) rak = pembaruan.pakai { Rak(it, ::mesin) }; pembaruan.jawab(q) }
             "tutup-foto" -> { foto?.batal = true; foto = null; "true" }

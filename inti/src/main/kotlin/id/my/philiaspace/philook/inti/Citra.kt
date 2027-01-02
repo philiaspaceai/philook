@@ -1,6 +1,6 @@
 package id.my.philiaspace.philook.inti
 
-/** Gambar 8 bit, tiga saluran berurutan B, G, R (urutan yang diharapkan model PP-OCR). */
+/** Gambar 8 bit, tiga saluran berurutan B, G, R (urutan yang diharapkan pencari PP-OCR). */
 class Citra(val w: Int, val h: Int, val d: ByteArray = ByteArray(w * h * 3)) {
     init { require(w > 0 && h > 0 && d.size >= w * h * 3) }
 
@@ -52,14 +52,16 @@ class Citra(val w: Int, val h: Int, val d: ByteArray = ByteArray(w * h * 3)) {
         return o
     }
 
-    /** Potongan segi empat miring: q berisi x,y dari kiri atas, kanan atas, kanan bawah, kiri bawah. */
-    fun potong(q: FloatArray): Citra {
-        fun jarak(a: Int, b: Int) = Math.hypot((q[a * 2] - q[b * 2]).toDouble(), (q[a * 2 + 1] - q[b * 2 + 1]).toDouble())
-        val W = maxOf(4, maxOf(jarak(0, 1), jarak(2, 3)).toInt()); val H = maxOf(4, maxOf(jarak(0, 3), jarak(1, 2)).toInt()); val o = Citra(W, H)
-        val ux = (q[2] - q[0]) / W; val uy = (q[3] - q[1]) / W; val vx = (q[6] - q[0]) / H; val vy = (q[7] - q[1]) / H; var j = 0
+    /**
+     * Potongan persegi miring yang diluruskan: q berisi x,y dari kiri atas, kanan atas, kanan bawah, kiri bawah.
+     * [tepi]: piksel tambahan di sekelilingnya. Di luar fotonya, piksel terluar yang diulang.
+     */
+    fun potong(q: FloatArray, tepi: Double = 0.0): Citra {
+        val (pj, lb) = ukuran(q); val W = maxOf(4, (pj + 2 * tepi).toInt()); val H = maxOf(4, (lb + 2 * tepi).toInt()); val o = Citra(W, H)
+        val ux = (q[2] - q[0]) / pj; val uy = (q[3] - q[1]) / pj; val vx = (q[6] - q[0]) / lb; val vy = (q[7] - q[1]) / lb; val ax = q[0] - tepi * (ux + vx); val ay = q[1] - tepi * (uy + vy); var j = 0
         for (y in 0 until H) for (x in 0 until W) {
-            val fx = q[0] + ux * x + vx * y; val fy = q[1] + uy * x + vy * y; val ix = Math.floor(fx.toDouble()).toInt(); val iy = Math.floor(fy.toDouble()).toInt()
-            val a = TABEL[((fx - ix) * 32).toInt().coerceIn(0, 31)]; val b = TABEL[((fy - iy) * 32).toInt().coerceIn(0, 31)]; var p = 0f; var g = 0f; var r = 0f
+            val fx = ax + ux * x + vx * y; val fy = ay + uy * x + vy * y; val kx = Math.rint(fx * 32).toInt(); val ky = Math.rint(fy * 32).toInt(); val ix = kx shr 5; val iy = ky shr 5
+            val a = TABEL[kx and 31]; val b = TABEL[ky and 31]; var p = 0f; var g = 0f; var r = 0f
             for (m in 0..3) {
                 val yy = (iy - 1 + m).coerceIn(0, h - 1) * w; var pp = 0f; var gg = 0f; var rr = 0f
                 for (n in 0..3) { val i = (yy + (ix - 1 + n).coerceIn(0, w - 1)) * 3; val t = a[n]; pp += t * (d[i].toInt() and 255); gg += t * (d[i + 1].toInt() and 255); rr += t * (d[i + 2].toInt() and 255) }
@@ -96,6 +98,11 @@ class Citra(val w: Int, val h: Int, val d: ByteArray = ByteArray(w * h * 3)) {
     }
 
     companion object {
+        /** Panjang sisi mendatar dan tegak sebuah persegi miring. */
+        fun ukuran(q: FloatArray): Pair<Double, Double> {
+            fun jarak(a: Int, b: Int): Double = Math.hypot((q[a * 2] - q[b * 2]).toDouble(), (q[a * 2 + 1] - q[b * 2 + 1]).toDouble())
+            return Pair(maxOf(1.0, jarak(0, 1), jarak(2, 3)), maxOf(1.0, jarak(0, 3), jarak(1, 2)))
+        }
         private fun bulat(f: Float): Byte = (if (f <= 0f) 0 else if (f >= 255f) 255 else (f + .5f).toInt()).toByte()
         private fun kubik(t: Float): FloatArray {
             val a = -.75f; val u = t + 1; val v = 1 - t

@@ -59,15 +59,20 @@ class GudangTest {
     @Test fun dibatalkan() { val f = folder(); var n = 0; val g = gudang(f) { _, a -> 200 to dari(a) }; assertFalse(g.unduh("kuno", { n++ > 2 })); assertFalse(g.ada("kuno")); assertTrue(g.maju("kuno") < 1) }
 
     @Test fun keahlian() {
-        val f = folder(); val g = gudang(f) { _, a -> 200 to dari(a) }; val k = Keahlian(Simpanan(folder()), Gudang(f, listOf(barang, Gudang.Barang("balon-presisi", 10, "0", emptyList()))))
-        assertTrue(k.otomatis); k.pilihan().let { assertTrue(it.teliti && it.kedua && !it.kuno); assertEquals("balon", it.balon) }
-        k.pakai("teliti", false); k.pakai("kuno", true); assertTrue("Otomatis tidak terpengaruh pilihan Kustom", k.pilihan().teliti)
-        k.mode("kustom"); k.pilihan().let { assertFalse(it.teliti); assertTrue(it.kedua); assertFalse("belum terunduh", it.kuno) }
-        g.unduh("kuno"); assertTrue(k.pilihan().kuno); k.pakai("cetak", false); k.pakai("tidak-ada", true); k.pakai("balon", false); assertNull(k.pilihan().balon)
-        for (x in listOf("kedua", "kuno")) k.pakai(x, false); k.pilihan().let { assertFalse(it.kedua || it.kuno) }; k.mode("otomatis"); assertTrue(k.otomatis)
+        val f = folder(); val g = gudang(f) { _, a -> 200 to dari(a) }; val s = Simpanan(folder()); val k = Keahlian(s, g); assertFalse(k.pilihan().kuno)
+        k.pakai("kuno", true); assertFalse("belum terunduh", k.pilihan().kuno); g.unduh("kuno"); assertTrue(k.pilihan().kuno); assertTrue(Keahlian(s, g).pilihan().kuno)
+        k.pakai("phigan", false); k.pakai("tidak-ada", true); k.pakai("kuno", false); assertFalse(k.pilihan().kuno); assertNull(s.setelan()["keahlian"])
+        // Setelan dari versi lama: naskah kuno hanya ikut kalau memang dipakai, yaitu di mode Kustom.
+        for ((mode, harap) in listOf("kustom" to true, null to false)) { s.setel("pembaca", mode); s.setel("keahlian", "teliti,kedua,balon,kuno"); assertEquals(harap, Keahlian(s, g).pilihan().kuno); assertNull(s.setelan()["pembaca"]) }
     }
 
-    /** Menghubungi server sungguhan dan mengunduh sekitar 92 MB, jadi hanya jalan kalau diminta: PHILOOK_UNDUH=1. */
+    /** Model dari versi lama yang tidak dikenal lagi dihapus; unduhan yang sedang berjalan tidak. */
+    @Test fun modelLama() {
+        val f = folder().apply { mkdirs() }; val lama = File(f, "balon-presisi-89cd5b46c519.onnx").apply { writeText("x") }; try { gudang(f) { _, a -> if (a > 0) throw IOException("putus"); 200 to dari(0, 70_000) }.unduh("kuno"); fail() } catch (_: Gagal) { }
+        assertFalse(lama.exists()); val g = gudang(f) { _, a -> 206 to dari(a) }; assertTrue(g.maju("kuno") > 0); assertTrue(g.unduh("kuno"))
+    }
+
+    /** Menghubungi server sungguhan dan mengunduh sekitar 42 MB, jadi hanya jalan kalau diminta: PHILOOK_UNDUH=1. */
     @Test fun sungguhan() {
         assumeTrue(System.getenv("PHILOOK_UNDUH") == "1")
         for (b in Gudang.DAFTAR) for (u in b.alamat) { val g = Gudang(folder(), listOf(Gudang.Barang(b.id, b.ukuran, b.sidik, listOf(u)))); val t = System.nanoTime(); val h = runCatching { g.unduh(b.id) }; println("${b.id} $h ${(System.nanoTime() - t) / 1000000} ms ${u.take(60)}"); g.hapus(b.id) }

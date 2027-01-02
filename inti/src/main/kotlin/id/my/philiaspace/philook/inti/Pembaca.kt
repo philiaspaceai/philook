@@ -1,137 +1,87 @@
 package id.my.philiaspace.philook.inti
 
 /**
- * Satu kotak tulisan yang sudah terbaca. arah: 0 mendatar, 1 tegak, 2 terbalik.
- * [u] bacaan pembaca bawaan, [b] bacaan pembaca kedua (kosong kalau belum atau tidak dipakai), [baru] = ditemukan pencari kedua.
+ * Satu baris tulisan yang sudah terbaca. arah: 0 mendatar, 1 tegak. [u]: hurufnya, urut baca.
+ * [belah]: berada di tepi potongan foto, jadi mungkin hanya sebagian dari tulisannya.
  */
-/** [belah]: berada di tepi potongan foto, jadi mungkin hanya sebagian dari tulisannya. */
-class Kotak(val q: FloatArray, val u: List<Huruf>, val arah: Int, val teliti: Boolean, val b: List<Huruf> = emptyList(), val baru: Boolean = false, val belah: Boolean = false) {
+class Kotak(val q: FloatArray, val u: List<Huruf>, val arah: Int, val belah: Boolean = false) {
     val mutu = Pembaca.mutu(u)
     val yakin = Pembaca.yakin(u)
     val rupa by lazy { Rupa.Bentuk(q, arah) }
-    fun ganti(q: FloatArray = this.q, u: List<Huruf> = this.u, b: List<Huruf> = this.b, baru: Boolean = this.baru, belah: Boolean = this.belah) = Kotak(q, u, arah, teliti, b, baru, belah)
-    // Hitungan sistem cerdas untuk kotak ini, disimpan supaya tidak diulang tiap kali hasilnya dirakit.
-    var padu: List<Huruf>? = null; var sama = 0; var nilai: Double? = null; var tanda: DoubleArray? = null
+    fun ganti(q: FloatArray = this.q, belah: Boolean = this.belah) = Kotak(q, u, arah, belah)
 }
 
-/** Pembaca yang dipakai. Bawaannya: semua yang ikut di dalam aplikasi, dan sistem yang memilih. */
-class Pilihan(val teliti: Boolean = true, val kedua: Boolean = true, val balon: String? = "balon", val kuno: Boolean = false)
+/** Hasil mentah sebuah foto. */
+class Bacaan(val s: List<Kotak>)
 
-/** Alur baca foto: cari letak, luruskan, coba beberapa arah, baca, lalu pilih hasil terbaik. */
+/** Yang bisa dipilih pengguna. Phigan selalu dipakai. */
+class Pilihan(val kuno: Boolean = false)
+
+/** Alur baca foto: cari letak tulisan, luruskan, baca dengan Phigan, lalu pilih kotak terbaik di tiap tempat. */
 class Pembaca(private val mesin: Mesin) {
     companion object {
         fun mutu(u: List<Huruf>) = if (u.isEmpty()) -9.0 else u.sumOf { it.puncak - .45 }
         fun yakin(u: List<Huruf>) = if (u.isEmpty()) 0.0 else u.sumOf { it.puncak.toDouble() } / u.size
-        const val AMBANG = .93
+        /** Tulisan yang sudah terbaca seyakin ini tidak dibaca lagi. */
+        const val AMBANG = .95
+        private const val TERENDAH = .3
+        /** Kotak dari dua ukuran foto yang setumpuk ini berisi tulisan yang sama. */
+        private const val SAMA = .8
     }
+    private val kolam = java.util.concurrent.Executors.newFixedThreadPool(mesin.utas) { Thread(it, "phigan").apply { isDaemon = true } }
 
-    /** Potongan tegak dipotong per huruf lalu dijejerkan mendatar dengan huruf tetap berdiri. */
-    private fun tegakkan(c: Citra, u: List<Huruf>): Citra? {
-        if (u.size < 2) return null
-        val h = c.h; val w = c.w; val x = u.map { it.x * h }; val b = ArrayList<Double>()
-        b.add(maxOf(0.0, x[0] - (x[1] - x[0]) * .55)); for (i in 1 until x.size) b.add((x[i - 1] + x[i]) / 2); b.add(minOf(h.toDouble(), x.last() + (x.last() - x[x.size - 2]) * .55))
-        val o = ArrayList<Citra>()
-        for (i in 0 until b.size - 1) {
-            val a = b[i].toInt(); var k = c.kotak(0, a, w, maxOf(a + 2, b[i + 1].toInt())); val t = maxOf(k.h, (w * .6).toInt())
-            if (k.h < t) k = k.tepi((t - k.h) / 2, (t - k.h + 1) / 2)
-            o.add(k.ubah(maxOf(4, (w * minOf(w.toDouble() / k.h, 1.25)).toInt()), w, Citra.Cara.LURUS))
+    /** Baca satu kotak. Kotak yang ternyata berisi beberapa baris menghasilkan satu [Kotak] per baris. */
+    private fun baca(im: Citra, q: FloatArray, kuno: Boolean): List<Kotak> {
+        val (pj, lb) = Citra.ukuran(q); if (minOf(pj, lb) < 8) return emptyList()
+        val m = maxOf(2.0, .05 * minOf(pj, lb)); val L = mesin.baca(im.potong(q, m)); val ux = (q[2] - q[0]) / pj; val uy = (q[3] - q[1]) / pj; val vx = (q[6] - q[0]) / lb; val vy = (q[7] - q[1]) / lb
+        val o = L.map { b ->
+            if (L.size == 1) { // satu baris: kotak dari pencari lebih pas daripada gabungan hurufnya
+                val a = if (b.tegak) b.kotak[1] else b.kotak[0]; val z = if (b.tegak) b.kotak[3] else b.kotak[2]; val n = if (b.tegak) lb else pj
+                Kotak(q, b.u.map { it.di(((a + (z - a) * it.x - m) / n).coerceIn(0.0, 1.0)) }, if (b.tegak) 1 else 0)
+            } else { val k = b.kotak; Kotak(floatArrayOf(k[0], k[1], k[2], k[1], k[2], k[3], k[0], k[3]).let { p -> FloatArray(8) { i -> val x = p[i and 6] - m; val y = p[i or 1] - m; (if (i % 2 == 0) q[0] + ux * x + vx * y else q[1] + uy * x + vy * y).toFloat() } }, b.u, if (b.tegak) 1 else 0) }
         }
-        return Citra.jejer(o)
-    }
-
-    private fun satu(c: Citra, teliti: Boolean): Pair<List<Huruf>, Int> {
-        val h = c.h; val w = c.w; val r = h.toDouble() / w; val calon = ArrayList<Pair<List<Huruf>, Int>>()
-        if (r >= 1.15) { // tegak, atau beberapa huruf bertumpuk
-            val u = mesin.baca(c.putar(), teliti); calon.add(u to 1)
-            if (u.isNotEmpty()) tegakkan(c, u)?.let { v -> val u2 = mesin.baca(v, teliti); if (u2.isNotEmpty()) calon.add(u2.map { it.di(u[minOf(u.size - 1, (it.x * u.size).toInt())].x) } to 1) }
-            if (r < 2.2) calon.add(mesin.baca(c, teliti) to 0)
-        } else {
-            val u = mesin.baca(c, teliti); calon.add(u to 0)
-            if (yakin(u) < .6 && r < .8 && minOf(h, w) > 14) calon.add(mesin.baca(c.balik(), teliti) to 2)
-        }
-        if (r >= .7 && r < 3.4 && minOf(h, w) > 12 && calon.maxOf { yakin(it.first) } < .92) for (k in 2..4) if (h.toDouble() / k / w in .36..1.25) {
-            val v = mesin.baca(Citra.jejer((0 until k).map { i -> c.kotak(0, i * h / k, w, (i + 1) * h / k).ubah(maxOf(1, (w * .95).toInt()), w, Citra.Cara.LURUS) }), teliti)
-            if (v.size == k) calon.add(v.mapIndexed { i, q -> q.di((i + .5) / k) } to 1)
-        }
-        return calon.maxByOrNull { mutu(it.first) + if (it.second < 2) .15 else -.3 }!!
-    }
-
-    private fun baca(im: Citra, q: FloatArray, teliti: Boolean): Kotak? {
-        val (u, a) = satu(im.potong(q), teliti); return if (u.isEmpty()) null else Kotak(q, u, a, teliti)
+        if (!kuno) return o
+        // Naskah kuno: dipakai hanya kalau pembacanya lebih yakin daripada Phigan.
+        val v = mesin.kuno(im.potong(q)); return if (v.isNotEmpty() && yakin(v) > yakin(o.flatMap { it.u })) listOf(Kotak(q, v, if (lb > pj) 1 else 0)) else o
     }
 
     /**
      * Baca foto bertahap. [lapor] dipanggil tiap ada kemajuan supaya hasil pertama cepat terlihat. [batal] diperiksa di sela pekerjaan.
-     * Urutannya: pencari dan pembaca bawaan, pembaca teliti untuk yang meragukan, lalu pencari dan pembaca kedua.
+     * Fotonya dicari di beberapa [ukuran]: yang kecil menemukan tulisan besar, yang besar menemukan tulisan kecil. [sudah]: kotak yang sudah terbaca sebelumnya.
      */
-    fun foto(im: Citra, ukuran: List<Int> = listOf(800, 1600), pakai: Pilihan = Pilihan(), sisiKedua: Int = 1280, batal: () -> Boolean = { false }, lapor: (Bacaan, Double) -> Unit = { _, _ -> }): Bacaan {
-        val tahap = ukuran.size + 1 + if (pakai.kedua) 2 else 0; var s = ArrayList<Kotak>(); var pasti = Bacaan(emptyList())
-        fun kabar(l: List<Kotak>, maju: Double) { pasti = Bacaan(pilih(l.filter { it.yakin >= .3 })); lapor(pasti, minOf(.99, maju / tahap)) }
+    fun foto(im: Citra, ukuran: List<Int> = listOf(800, 1600), pakai: Pilihan = Pilihan(), sudah: List<Kotak> = emptyList(), batal: () -> Boolean = { false }, lapor: (Bacaan, Double) -> Unit = { _, _ -> }): Bacaan {
+        class Kelompok(val q: FloatArray, val k: List<Kotak>) { val u = k.flatMap { it.u }; val mutu = mutu(u); val yakin = yakin(u) }
+        /** Kotak bertumpuk: kotak besar menang hanya kalau lebih baik daripada gabungan kotak kecil di dalamnya. */
+        fun pilih(s: List<Kelompok>): Bacaan {
+            val a = s.filter { it.yakin >= TERENDAH }.sortedByDescending { Geometri.luas(it.q) }.toMutableList(); val o = ArrayList<Kelompok>()
+            while (a.isNotEmpty()) {
+                val x = a.removeAt(0); val i = a.filter { Geometri.tumpuk(x.q, it.q) >= .5 }; val p = ArrayList<Kelompok>(); for (y in i.sortedByDescending { it.mutu }) if (p.all { Geometri.tumpuk(y.q, it.q) < .45 }) p.add(y)
+                if (i.isEmpty() || x.mutu >= p.sumOf { maxOf(0.0, it.mutu) } - .05) { o.add(x); a.removeAll(i.toSet()) }
+            }
+            return Bacaan(o.flatMap { it.k })
+        }
+        val s = ArrayList<Kelompok>(); var hasil = Bacaan(emptyList())
         for ((n, uk) in ukuran.withIndex()) {
-            val l = mesin.letak(im, uk); if (batal()) return pasti
-            // Yang sudah terbaca yakin di ukuran sebelumnya dengan letak yang sama tidak perlu dibaca lagi.
-            val perlu = l.filter { x -> s.none { it.yakin >= AMBANG && mirip(it.q, x.q) } }
-            for ((i, x) in perlu.withIndex()) {
-                if (batal()) return pasti
-                baca(im, x.q, false)?.let { s.add(it) }; if (i % 12 == 11) kabar(s, n + (i + 1.0) / perlu.size)
-            }
-            kabar(s, n + 1.0)
+            if (batal()) return hasil
+            val l = mesin.letak(im, uk).map { it.q }.filter { q -> s.none { Geometri.iou(q, it.q) > SAMA || it.yakin >= AMBANG && Geometri.tertutup(q, it.q) > .9 } && sudah.none { it.yakin >= AMBANG && Geometri.tertutup(q, it.q) > .7 } }
+            // Beberapa potongan dibaca bersamaan, tetapi hasilnya diambil urut supaya selalu sama.
+            val antre = l.map { q -> kolam.submit(java.util.concurrent.Callable { if (batal()) emptyList() else baca(im, q, pakai.kuno) }) }
+            try { for ((i, x) in antre.withIndex()) {
+                x.get().takeIf { it.isNotEmpty() }?.let { s.add(Kelompok(l[i], it)) }; if (batal()) return hasil
+                if (i % 4 == 3) { hasil = pilih(s); lapor(hasil, (n + (i + 1.0) / l.size) / ukuran.size) }
+            } } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e } finally { antre.forEach { it.cancel(false) } }
+            hasil = pilih(s); lapor(hasil, (n + 1.0) / ukuran.size)
         }
-        if (pakai.teliti) {
-            val ragu = s.withIndex().filter { it.value.yakin < AMBANG }.sortedByDescending { it.value.yakin }; val baru = ArrayList(s)
-            for ((n, r) in ragu.withIndex()) {
-                if (batal()) return pasti
-                telitikan(im, r.value)?.let { baru[r.index] = it }; if (n % 6 == 5) kabar(baru, ukuran.size + (n + 1.0) / ragu.size)
-            }
-            s = baru; kabar(s, ukuran.size + 1.0)
-        }
-        if (!pakai.kedua && !pakai.kuno) { lapor(pasti, 1.0); return pasti }
-
-        val S = pasti.s.toMutableList(); val M = ArrayList<Kotak>(); val dasar = ukuran.size + 1.0
-        if (pakai.kedua) {
-            for (i in S.indices) { if (batal()) return pasti; S[i] = S[i].ganti(b = kedua(im, S[i])); if (i % 12 == 11) { pasti = Bacaan(S.toList()); lapor(pasti, (dasar + (i + 1.0) / S.size) / tahap) } }
-            val l = mesin.letakKedua(im, sisiKedua); pasti = Bacaan(S.toList()); if (batal()) return pasti
-            for ((i, x) in l.withIndex()) {
-                if (batal()) return pasti
-                // Kotak yang praktis sama dengan kotak pencari bawaan memakai bacaan yang sudah ada.
-                val r = Rupa.Bentuk(x.q, 0); val luas = Geometri.luas(x.q); val sama = S.firstOrNull { it.rupa.bertemu(r) && luas / maxOf(1.0, Geometri.luas(it.q)) in .6..1.7 && Geometri.tumpuk(it.q, x.q) > .6 }
-                if (sama != null) { M.add(sama.ganti(q = x.q, baru = true)); continue }
-                val a = baca(im, x.q, false).let { k -> if (k != null && pakai.teliti && k.yakin < AMBANG) telitikan(im, k) ?: k else k }; val b = mesin.bacaKedua(im.potong(x.q))
-                if (a != null || b.isNotEmpty()) M.add(Kotak(x.q, a?.u?.map { it.ringkas() } ?: emptyList(), a?.arah ?: if (r.h > r.w) 1 else 0, a?.teliti ?: false, b, true))
-                if (i % 12 == 11) { pasti = Bacaan(S.toList(), M.toList()); lapor(pasti, (dasar + 1 + (i + 1.0) / l.size) / tahap) }
-            }
-        }
-        if (pakai.kuno) for (l in listOf(S, M)) for (i in l.indices) {
-            if (batal()) return pasti
-            // Naskah kuno: dipakai hanya kalau pembacanya lebih yakin daripada pembaca tulisan biasa.
-            val k = l[i]; val v = mesin.kuno(im.potong(k.q)); if (v.isNotEmpty() && yakin(v) > maxOf(k.yakin, yakin(k.b))) l[i] = Kotak(k.q, v, if (k.rupa.tegak) 1 else k.arah, true, v, k.baru)
-        }
-        pasti = Bacaan(S.toList(), M.toList()); lapor(pasti, 1.0); return pasti
+        return hasil
     }
 
     /** Baca sepotong foto dengan perbesaran, untuk tulisan kecil yang terlewat. Letak hasilnya sudah dalam satuan foto utuh. */
-    fun bagian(im: Citra, x: Int, y: Int, w: Int, h: Int, pakai: Pilihan = Pilihan(), batal: () -> Boolean = { false }): Bacaan {
+    fun bagian(im: Citra, x: Int, y: Int, w: Int, h: Int, pakai: Pilihan = Pilihan(), sudah: List<Kotak> = emptyList(), batal: () -> Boolean = { false }): Bacaan {
         val c = im.kotak(x, y, x + w, y + h); val x0 = x.coerceIn(0, im.w - 1); val y0 = y.coerceIn(0, im.h - 1); val sisi = minOf(1280, maxOf(640, maxOf(c.w, c.h) * 2)) / 32 * 32
         // Sisi potongan yang juga sisi fotonya tidak membelah apa pun.
         fun belah(k: Kotak): Boolean { val a = k.rupa.a; val b = k.rupa.b; val e = .12 * k.rupa.tipis; return a[0] < e && x0 > 0 || a[1] < e && y0 > 0 || b[0] > c.w - e && x0 + c.w < im.w || b[1] > c.h - e && y0 + c.h < im.h }
-        fun pindah(l: List<Kotak>) = l.map { k -> k.ganti(q = FloatArray(8) { i -> k.q[i] + if (i % 2 == 0) x0 else y0 }, belah = belah(k)) }
-        return foto(c, listOf(sisi), pakai, sisi, batal).let { Bacaan(pindah(it.s), pindah(it.m)) }
-    }
-
-    private fun telitikan(im: Citra, k: Kotak): Kotak? = baca(im, k.q, true)?.takeIf { it.mutu >= k.mutu - .1 * k.u.size }
-    private fun kedua(im: Citra, k: Kotak): List<Huruf> = im.potong(Geometri.lebarkan(k.q, maxOf(2.0, .04 * k.rupa.tipis))).let { mesin.bacaKedua(if (k.arah == 2) it.balik() else it) }
-
-    private fun mirip(a: FloatArray, b: FloatArray): Boolean { val i = Geometri.irisan(a, b); return i / (Geometri.luas(a) + Geometri.luas(b) - i) > .8 }
-
-    /** Kotak bertumpuk: kotak besar menang hanya kalau lebih baik daripada gabungan kotak kecil di dalamnya. */
-    fun pilih(s: List<Kotak>): List<Kotak> {
-        val a = s.sortedByDescending { Geometri.luas(it.q) }.toMutableList(); val o = ArrayList<Kotak>()
-        while (a.isNotEmpty()) {
-            val x = a.removeAt(0); val i = a.filter { Geometri.tumpuk(x.q, it.q) >= .5 }; if (i.isEmpty()) { o.add(x); continue }
-            val p = ArrayList<Kotak>(); for (y in i.sortedByDescending { it.mutu }) if (p.all { Geometri.tumpuk(y.q, it.q) < .45 }) p.add(y)
-            if (x.mutu >= p.sumOf { maxOf(0.0, it.mutu) } - .05) { o.add(x); a.removeAll(i.toSet()) }
-        }
-        return o
+        fun geser(k: Kotak, dx: Int, dy: Int) = FloatArray(8) { i -> k.q[i] + if (i % 2 == 0) dx else dy }
+        return Bacaan(foto(c, listOf(sisi), pakai, sudah.map { it.ganti(q = geser(it, -x0, -y0)) }, batal).s.map { k -> k.ganti(q = geser(k, x0, y0), belah = belah(k)) })
     }
 }
 
@@ -179,9 +129,9 @@ class PembacaKata(private val pemecah: Pemecah) {
 
     /** Huruf yang letaknya jauh dari huruf sebelumnya di kotak yang sama (dibandingkan jarak huruf lainnya), misalnya karena ada tulisan kecil di antaranya. */
     private fun renggang(g: Bagian): Set<Int> {
-        val o = HashSet<Int>(); if (g.ahli) return o; var n = 0
+        val o = HashSet<Int>(); var n = 0
         while (n < g.letak.size) {
-            val k = g.letak[n].k; val u = k.padu.orEmpty(); var z = n; while (z < g.letak.size && g.letak[z].k === k) z++
+            val k = g.letak[n].k; val u = k.u; var z = n; while (z < g.letak.size && g.letak[z].k === k) z++
             if (u.size == z - n && u.size >= 4) { val j = u.zipWithNext { p, q -> q.x - p.x }; val biasa = j.sorted()[j.size / 2]; for (i in j.indices) if (j[i] > 2.2 * biasa && Kana.jepang(g.teks[n + i]) && Kana.jepang(g.teks[n + i + 1])) o.add(n + i + 1) }
             n = z
         }

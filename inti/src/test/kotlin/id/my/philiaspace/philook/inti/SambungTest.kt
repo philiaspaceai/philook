@@ -7,7 +7,7 @@ import org.junit.Test
 class SambungTest {
     private fun mendatar(t: String, x: Float, y: Float, h: Float = 40f) = kotak(t, floatArrayOf(x, y, x + t.length * h, y, x + t.length * h, y + h, x, y + h), 0)
     private fun tegak(t: String, x: Float, y: Float, w: Float = 40f) = kotak(t, floatArrayOf(x, y, x + w, y, x + w, y + t.length * w, x, y + t.length * w), 1)
-    private fun kotak(t: String, q: FloatArray, arah: Int) = t.mapIndexed { i, c -> Bahan.huruf(c, (i + .5) / t.length) }.let { Kotak(q, it, arah, false, it) }
+    private fun kotak(t: String, q: FloatArray, arah: Int) = t.mapIndexed { i, c -> Bahan.huruf(c, (i + .5) / t.length) }.let { Kotak(q, it, arah) }
     private fun baca(vararg k: Kotak) = Bahan.pembacaKata.kata(Bahan.cerdas.rakit(Bacaan(k.toList())))
 
     @Test fun kataTerpotongGantiBaris() {

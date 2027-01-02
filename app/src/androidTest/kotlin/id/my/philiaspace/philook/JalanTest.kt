@@ -184,20 +184,19 @@ class JalanTest {
         alat.pressBack(); alat.wait(Until.gone(pemasang), 10_000); js(s, "document.querySelector('#kabar [data-baru=nanti]').click()")
     }
 
-    /** Pilihan Kustom di layar Tentang, sampai mengunduh model sungguhan. Kalau servernya sedang tidak bisa dihubungi, bagian itu dilewati. */
-    @Test fun pembacaKustom() {
+    /** Pembaca naskah kuno di layar Tentang: diunduh sungguhan, dipakai, lalu dihapus. Kalau servernya sedang tidak bisa dihubungi, bagian itu dilewati. */
+    @Test fun pembacaTambahan() {
         perluTampilan()
         ActivityScenario.launch<MainActivity>(Intent(paket, MainActivity::class.java)).use { s ->
-            tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();bukaTentang()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')"); assertEquals("0", js(s, "document.querySelectorAll('#pembaca .ahli li').length"))
-            js(s, "document.querySelector('[data-mode=kustom]').click()"); tunggu(s, "document.querySelectorAll('#pembaca .ahli li').length===6"); js(s, "document.querySelector('#pembaca').scrollIntoView()"); Thread.sleep(700); potret("16-kustom")
-            js(s, "document.querySelector('[data-pakai=teliti]').click()"); tunggu(s, "document.querySelector('[data-pakai=teliti][aria-checked=false]')"); js(s, "document.querySelector('[data-pakai=teliti]').click()"); tunggu(s, "document.querySelector('[data-pakai=teliti][aria-checked=true]')")
+            tunggu(s, "typeof info!=='undefined' && info.jumlah>0", 60); js(s, "lewatiKenal();pulang();bukaTentang()"); tunggu(s, "document.querySelectorAll('#pembaca .ahli li').length===2"); js(s, "document.querySelector('#pembaca').scrollIntoView()"); Thread.sleep(700); potret("16-pembaca")
             js(s, "document.querySelector('[data-unduh=kuno]').click()"); val batas = SystemClock.elapsedRealtime() + 120_000; tunggu(s, "'kuno' in turun")
             while (js(s, "!document.querySelector('[data-pakai=kuno]')") == "true" && js(s, "'kuno' in turun") == "true" && SystemClock.elapsedRealtime() < batas) Thread.sleep(300); Thread.sleep(700)
             if (js(s, "!!document.querySelector('[data-pakai=kuno][aria-checked=true]')") == "true") {
-                println("PHILOOK model tambahan terunduh"); js(s, "document.querySelector('[data-hapus=kuno]').scrollIntoView({block:'end'})"); potret("17-terunduh"); js(s, "tutupTentang();bukaFoto(true);tanya('hp/contoh')"); tunggu(s, "P.id && P.selesai", 240); assertTrue(js(s, "P.kata.some(x=>x.s==='焼き鳥')") == "true")
+                println("PHILOOK model tambahan terunduh"); js(s, "document.querySelector('[data-hapus=kuno]').scrollIntoView({block:'end'})"); potret("17-terunduh")
+                js(s, "document.querySelector('[data-pakai=kuno]').click()"); tunggu(s, "document.querySelector('[data-pakai=kuno][aria-checked=false]')"); js(s, "document.querySelector('[data-pakai=kuno]').click()"); tunggu(s, "document.querySelector('[data-pakai=kuno][aria-checked=true]')")
+                js(s, "tutupTentang();bukaFoto(true);tanya('hp/contoh')"); tunggu(s, "P.id && P.selesai", 240); assertTrue(js(s, "P.kata.some(x=>x.s==='焼き鳥')") == "true")
                 js(s, "tutupFoto();bukaTentang()"); tunggu(s, "document.querySelector('[data-hapus=kuno]')"); js(s, "document.querySelector('[data-hapus=kuno]').click()"); tunggu(s, "document.querySelector('[data-unduh=kuno]')")
             } else println("PHILOOK model tambahan dilewati: " + js(s, "document.querySelector('#pesan').textContent"))
-            js(s, "document.querySelector('[data-mode=otomatis]').click()"); tunggu(s, "document.querySelector('[data-mode=otomatis][aria-pressed=true]')")
         }
     }
 

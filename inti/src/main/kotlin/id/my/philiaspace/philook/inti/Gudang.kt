@@ -14,6 +14,9 @@ class Gudang(private val folder: File, private val daftar: List<Barang> = DAFTAR
     /** [alamat] dicoba berurutan. Alamatnya selalu menunjuk versi tertentu, bukan "yang terbaru". */
     class Barang(val id: String, val ukuran: Long, val sidik: String, val alamat: List<String>)
 
+    /** Model yang tidak dipakai lagi (misalnya dari versi aplikasi sebelumnya) dihapus supaya tidak memenuhi HP. */
+    init { val sah = daftar.flatMap { listOf(berkas(it).name, sebagian(it).name) }.toSet(); folder.listFiles()?.forEach { if (it.isFile && it.name !in sah) it.delete() } }
+
     private fun barang(id: String) = daftar.first { it.id == id }
     // Sidik jarinya ikut di nama berkas: kalau modelnya diperbarui, berkas lama otomatis tidak dianggap lagi.
     private fun berkas(b: Barang) = File(folder, "${b.id}-${b.sidik.take(12)}.onnx")
@@ -36,10 +39,6 @@ class Gudang(private val folder: File, private val daftar: List<Barang> = DAFTAR
 
     companion object {
         val DAFTAR = listOf(
-            Barang("balon-presisi", 49_452_686, "89cd5b46c519749e9413de33ae666d7137e228228fc09f309154a8f8b2f47076", listOf(
-                "https://huggingface.co/muscgab/manga-ocr-charspot/resolve/2727722459d7878ea17440ca8e47612179ba47cc/base/model_q8.onnx",
-                "https://raw.githubusercontent.com/philiaspaceai/philook/main/unduhan/balon-presisi.onnx",
-            )),
             Barang("kuno", 42_442_247, "fd75b2c435d053fab9f9e563393ee5b6654a41434b2358b50fb63498a2c85b79", listOf(
                 "https://raw.githubusercontent.com/ndl-lab/ndlkotenocr-lite/ede4283845cdc0ba2bda8b7ebfc3dc80b33c92c8/src/model/parseq-ndl-32x384-tiny-10.onnx",
                 "https://huggingface.co/nakamura196/ndlkotenocr-lite-onnx/resolve/2c73efa062991c557137a55153d393c21d78caea/2026-03/parseq-ndl-32x384-tiny-10.onnx",

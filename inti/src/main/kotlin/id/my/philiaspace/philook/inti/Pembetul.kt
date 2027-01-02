@@ -35,14 +35,14 @@ class Pembetul(berkas: Berkas, private val huruf: Abjad) {
     fun benahi(U: List<Huruf>): List<String> = susun(U.map { calon(it) }, .614, false)
 
     /**
-     * Kamus sebagai wasit: huruf yang disepakati dua pembaca tidak disentuh, simbol tidak pernah menjadi huruf, angka tetap angka,
+     * Kamus sebagai wasit: huruf yang lebih yakin dari [kunci] tidak disentuh, simbol tidak pernah menjadi huruf, angka tetap angka,
      * dan huruf yang diragukan hanya boleh berubah di dalam kata yang panjangnya dua huruf atau lebih.
      */
-    fun wasit(U: List<Huruf>, a: Double = .8): List<String> {
+    fun wasit(U: List<Huruf>, kunci: Float, a: Double = .8): List<String> {
         val atas = U.map { huruf[it.atas].let { s -> if (s.length == 1) s[0] else '〓' } }
         return susun(U.mapIndexed { i, q ->
             val m = q.puncak; val angka = Rupa.angka(atas[i])
-            if (q.gembok || Rupa.simbol(atas[i]) && m >= .3f || angka && (m >= .9f || m >= .6f && (i > 0 && Rupa.angka(atas[i - 1]) || i + 1 < U.size && Rupa.angka(atas[i + 1])))) linkedMapOf(baku(q.atas) to 0.0) else calon(q)
+            if (m >= kunci || Rupa.simbol(atas[i]) && m >= .3f || angka && (m >= .9f || m >= .6f && (i > 0 && Rupa.angka(atas[i - 1]) || i + 1 < U.size && Rupa.angka(atas[i + 1])))) linkedMapOf(baku(q.atas) to 0.0) else calon(q)
         }, a, true)
     }
 

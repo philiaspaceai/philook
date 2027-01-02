@@ -1,4 +1,5 @@
-1.10.0
-Arti yang paling cocok dengan kalimatnya sekarang ditaruh paling atas. Sentuh kata di kalimat atau foto, dan arti yang dipakai di situ langsung terlihat. Arti lainnya tetap ada di bawahnya.
-Kata yang punya beberapa bacaan juga lebih sering dibaca dengan benar.
-Semuanya tetap jalan tanpa internet.
+1.11.0
+Pembaca foto baru: Phigan, buatan Philia Space sendiri. Papan, struk, tulisan tangan, buku lama, dan manga lebih sering terbaca benar.
+Kotak kata muncul bertahap sejak detik-detik pertama.
+Aplikasinya sekitar 95 MB lebih kecil.
+Foto yang penuh tulisan bisa perlu waktu sedikit lebih lama, terutama di HP lama.

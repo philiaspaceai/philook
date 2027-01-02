@@ -6,86 +6,82 @@ import ai.onnxruntime.OrtSession
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.text.Normalizer
 
-/**
- * Satu huruf yang terbaca: kandidat beserta peluangnya, dan letaknya (0..1) sepanjang arah baca.
- * Setelah dua pembaca dipadukan: [gembok] = keduanya sepakat, [bobot] = seberapa berat pembaca yang menang.
- */
-class Huruf(val k: LinkedHashMap<Int, Float>, var x: Double, val gembok: Boolean = false, val bobot: Double = .5) {
-    val puncak get() = k.values.maxOrNull() ?: 0f
+/** Satu huruf yang terbaca: calon beserta peluangnya, dan letaknya (0..1) sepanjang arah baca. */
+class Huruf(val k: LinkedHashMap<Int, Float>, val x: Double) {
+    val puncak = k.values.maxOrNull() ?: 0f
     /** Nomor huruf dengan peluang tertinggi. */
     val atas = k.entries.maxByOrNull { it.value }?.key ?: 0
-    fun di(x: Double) = Huruf(k, x, gembok, bobot)
-    /** Enam kandidat teratas saja. */
-    fun ringkas(): Huruf { val b = k.entries.sortedByDescending { it.value }.take(6); val s = b.filter { it.value > .004f }.ifEmpty { b.take(1) }; return Huruf(LinkedHashMap<Int, Float>().apply { for ((i, v) in s) put(i, v) }, x, gembok, bobot) }
+    fun di(x: Double) = Huruf(k, x)
 }
 
-/** Daftar semua huruf yang dikenal para pembaca. Huruf baru dari pembaca lain ditambahkan di belakang. */
+/** Daftar huruf Phigan. Huruf lain (dari pembaca naskah kuno atau kamus) ditambahkan di belakang. */
 class Abjad(awal: List<String>) {
     private val isi = ArrayList(awal); private val nomor = HashMap<String, Int>().apply { awal.forEachIndexed { i, s -> putIfAbsent(s, i) } }
     @Synchronized operator fun get(i: Int): String = isi[i]
     @Synchronized fun nomor(s: String): Int = nomor.getOrPut(s) { isi.add(s); isi.size - 1 }
 }
 
-/** Penghubung ke model-model pembaca foto. Tiap model baru dimuat saat pertama dipakai. */
-class Mesin(private val berkas: Berkas, private val utas: Int = 4, private val gudang: Gudang? = null) {
+/** Penghubung ke model-model pembaca foto: pencari letak, Phigan, dan pembaca naskah kuno. Tiap model baru dimuat saat pertama dipakai. */
+class Mesin(private val berkas: Berkas, val utas: Int = minOf(4, Runtime.getRuntime().availableProcessors()), private val gudang: Gudang? = null) {
     private val env = OrtEnvironment.getEnvironment()
-    val huruf: Abjad
-    /** Pengganti tiap huruf: dirinya sendiri, huruf Jepang padanannya, atau -1 kalau dibuang. */
-    private val peta: IntArray
-    private val peta2 by lazy { val l = teks("huruf-kedua").split('\n'); IntArray(l.size) { i -> l[i].let { if (it == "x") -1 else if (it.startsWith("+")) huruf.nomor(it.substring(1)) else it.toInt() } } }
-
-    init {
-        val l = teks("huruf").split('\n'); huruf = Abjad(l.map { it.substringBefore('\t') })
-        peta = IntArray(l.size) { i -> l[i].substringAfter('\t').let { if (it.isEmpty()) i else if (it == "x") -1 else it.toInt() } }
-    }
     private fun teks(nama: String): String { val b = berkas.buka("model/$nama.txt"); val s = ByteArray(b.remaining()); b.get(s); return String(s, Charsets.UTF_8) }
+    private val phigan = Phigan(env, teks("phigan-huruf")) { sesi(it, 1) } // Phigan hampir tidak jadi lebih cepat kalau satu potongan dikeroyok, jadi beberapa potongan dibaca bersamaan
+    val huruf = Abjad(phigan.daftar)
 
-    private fun sesi(nama: String): OrtSession = OrtSession.SessionOptions().use { o ->
+    private fun sesi(nama: String, utas: Int = this.utas): OrtSession = OrtSession.SessionOptions().use { o ->
         o.setIntraOpNumThreads(utas); o.setInterOpNumThreads(1); o.addConfigEntry("session.intra_op.allow_spinning", "0")
         // Tanpa ini tiap model menyimpan ruang kerja terbesarnya masing-masing: memori puncaknya hampir dua kali lipat, padahal tidak lebih cepat.
         o.setCPUArenaAllocator(false); o.setMemoryPatternOptimization(false)
+        // Bobot 4 dan 8 bit dibuka sekali saat dimuat. Tanpa ini dibuka ulang di tiap bacaan, dan bacanya dua kali lebih lama.
+        o.addConfigEntry("session.disable_quant_qdq", "1")
         env.createSession(gudang?.buka(nama) ?: berkas.buka("model/$nama.onnx"), o)
     }
     private val pencari by lazy { sesi("cari") }
-    private val pencari2 by lazy { sesi("cari-kedua") }
-    private val cepat by lazy { sesi("baca") }
-    private val teliti by lazy { sesi("baca-teliti") }
-    private val kedua by lazy { sesi("baca-kedua") }
     /** Muat model yang pasti dipakai lebih awal supaya foto pertama tidak menunggu. */
-    fun panaskan(denganKedua: Boolean = false) { pencari; cepat; if (denganKedua) { kedua; pencari2; peta2 } }
+    fun panaskan() { pencari; phigan.panaskan() }
 
     /** Model tambahan yang bisa diunduh dan dihapus, jadi bisa dilepas lagi dari ingatan. */
     private val tambahan = HashMap<String, OrtSession>()
     @Synchronized private fun tambahan(nama: String) = tambahan.getOrPut(nama) { sesi(nama) }
     @Synchronized fun lepas(nama: String) { tambahan.remove(nama)?.close() }
 
-    @Volatile var hitungBaca = 0; private set
-    @Volatile var hitungTeliti = 0; private set
+    private val hitung = java.util.concurrent.atomic.AtomicInteger(); val hitungBaca get() = hitung.get()
 
     private fun ruang(n: Int): FloatBuffer = ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
 
     class Letak(val q: FloatArray, val nilai: Float)
 
-    /** Pencari kedua: dilatih dengan halaman komik, jadi lebih jeli untuk tulisan tegak, kecil, dan bergaya. */
-    fun letakKedua(im: Citra, sisi: Int = 1280) = letak(im, sisi, ambang = .15f, batas = .25f, mekar = 1.5, lebar = .0, s = pencari2)
-
     /** Cari letak tulisan. `sisi` = ukuran sisi terpanjang yang dilihat model. */
-    fun letak(im: Citra, sisi: Int, naik: Double = 2.0, ambang: Float = .2f, batas: Float = .45f, mekar: Double = 1.4, lebar: Double = .2, s: OrtSession = pencari): List<Letak> {
-        val r = minOf(naik, sisi.toDouble() / maxOf(im.h, im.w)); val H = maxOf(32, Math.rint(im.h * r / 32).toInt() * 32); val W = maxOf(32, Math.rint(im.w * r / 32).toInt() * 32)
-        val k = im.ubah(W, H, if (r < 1) Citra.Cara.LUAS else Citra.Cara.KUBIK); val n = W * H; val x = ruang(3 * n); val a = FloatArray(n)
-        for (c in 0..2) { val t = FloatArray(256) { (it / 255f - RATA[c]) / SIMPANG[c] }; var i = c; for (j in 0 until n) { a[j] = t[k.d[i].toInt() and 255]; i += 3 }; x.put(a) }
-        (x as java.nio.Buffer).rewind()
-        val p = FloatArray(n)
-        OnnxTensor.createTensor(env, x, longArrayOf(1, 3, H.toLong(), W.toLong())).use { t -> s.run(mapOf(s.inputNames.first() to t)).use { (it[0] as OnnxTensor).floatBuffer.get(p) } }
-        return gumpalan(p, W, H, ambang).mapNotNull { titik ->
+    fun letak(im: Citra, sisi: Int): List<Letak> {
+        val r = minOf(2.0, sisi.toDouble() / maxOf(im.h, im.w)); val H = maxOf(32, Math.rint(im.h * r / 32).toInt() * 32); val W = maxOf(32, Math.rint(im.w * r / 32).toInt() * 32)
+        val p = peluang(im.ubah(W, H, if (r < 1) Citra.Cara.LUAS else Citra.Cara.KUBIK))
+        return gumpalan(p, W, H, AMBANG).mapNotNull { titik ->
             val m = Geometri.terkecil(titik); if (minOf(m.a, m.b) < 3) return@mapNotNull null
-            val nilai = rata(p, W, H, m); if (nilai < batas) return@mapNotNull null
-            val e = m.a * m.b * mekar / (2 * (m.a + m.b)); val f = lebar * (minOf(m.a, m.b) + 2 * e)
+            val nilai = rata(p, W, H, m); if (nilai < BATAS) return@mapNotNull null
+            val e = m.a * m.b * MEKAR / (2 * (m.a + m.b)); val f = LEBAR * (minOf(m.a, m.b) + 2 * e)
             val q = m.sudut(m.a + 2 * e + (if (m.a >= m.b) f else 0.0), m.b + 2 * e + (if (m.b > m.a) f else 0.0))
             for (i in 0 until 4) { q[i * 2] *= im.w.toFloat() / W; q[i * 2 + 1] *= im.h.toFloat() / H }
             Letak(urut(q), nilai)
         }
+    }
+
+    /**
+     * Peluang tiap piksel berisi tulisan. Gambar besar dihitung per potongan yang bertumpuk di sepanjang sisi panjangnya:
+     * hasilnya praktis sama, tetapi memorinya jauh lebih kecil.
+     */
+    private fun peluang(k: Citra): FloatArray {
+        val W = k.w; val H = k.h; val p = FloatArray(W * H); val tegak = H >= W; val L = maxOf(W, H); val n = (L * minOf(W, H) + PETAK - 1) / PETAK
+        for (i in 0 until n) {
+            val c = L * i / n; val e = L * (i + 1) / n; val a = if (i == 0) 0 else (c - TUMPANG) / 32 * 32; val z = if (i == n - 1) L else minOf(L, (e + TUMPANG + 31) / 32 * 32)
+            val g = if (n == 1) k else if (tegak) k.kotak(0, a, W, z) else k.kotak(a, 0, z, H); val m = g.w * g.h; val x = ruang(3 * m); val b = FloatArray(m)
+            for (s in 0..2) { val t = FloatArray(256) { (it / 255f - RATA[s]) / SIMPANG[s] }; var j = s; for (v in 0 until m) { b[v] = t[g.d[j].toInt() and 255]; j += 3 }; x.put(b) }
+            (x as java.nio.Buffer).rewind()
+            OnnxTensor.createTensor(env, x, longArrayOf(1, 3, g.h.toLong(), g.w.toLong())).use { t -> pencari.run(mapOf(pencari.inputNames.first() to t)).use { (it[0] as OnnxTensor).floatBuffer.get(b) } }
+            if (tegak) System.arraycopy(b, (c - a) * W, p, c * W, (e - c) * W) else for (y in 0 until H) System.arraycopy(b, y * g.w + c - a, p, y * W + c, e - c)
+        }
+        return p
     }
 
     /** Gumpalan piksel yang menyambung (8 arah), diwakili ujung kiri dan kanan tiap baris: cukup untuk selubung cembungnya. */
@@ -128,65 +124,26 @@ class Mesin(private val berkas: Berkas, private val utas: Int = 4, private val g
         val o = FloatArray(8); listOf(k[0], n[0], n[1], k[1]).forEachIndexed { i, j -> o[i * 2] = q[j * 2]; o[i * 2 + 1] = q[j * 2 + 1] }; return o
     }
 
-    /** Baca satu potongan mendatar. */
-    fun baca(g: Citra, telitiSekali: Boolean): List<Huruf> {
-        hitungBaca++; if (telitiSekali) hitungTeliti++
-        val w = minOf(3200, maxOf(8, Math.ceil(48.0 * g.w / g.h).toInt())); return baca(g, w, maxOf(320, (w + 7) / 8 * 8), if (telitiSekali) teliti else cepat, peta)
-    }
-    /** Pembaca kedua. Potongan tegak diputar dulu, karena begitulah model ini dilatih. */
-    fun bacaKedua(c: Citra): List<Huruf> {
-        val g = if (c.h > c.w) c.putar() else c; val w = Math.rint(48.0 * g.w / g.h).toInt().coerceIn(16, 3200); return baca(g, w, w, kedua, peta2).map { it.ringkas() }
-    }
+    /** Satu baris tulisan hasil Phigan: huruf-hurufnya, arahnya, dan kotaknya di dalam potongan (kiri, atas, kanan, bawah). */
+    class Baris(val u: List<Huruf>, val tegak: Boolean, val kotak: FloatArray)
 
-    private fun baca(g: Citra, w: Int, mw: Int, s: OrtSession, peta: IntArray): List<Huruf> {
-        val k = g.ubah(w, 48, if (g.h > 48) Citra.Cara.LUAS else Citra.Cara.KUBIK); val x = ruang(3 * 48 * mw); val a = FloatArray(mw)
-        for (c in 0..2) for (y in 0 until 48) { var i = y * w * 3 + c; for (j in 0 until w) { a[j] = ((k.d[i].toInt() and 255) / 255f - .5f) / .5f; i += 3 }; java.util.Arrays.fill(a, w, mw, 0f); x.put(a) }
-        (x as java.nio.Buffer).rewind()
-        return OnnxTensor.createTensor(env, x, longArrayOf(1, 3, 48, mw.toLong())).use { t -> s.run(mapOf(s.inputNames.first() to t)).use { r ->
-            val o = r[0] as OnnxTensor; val T = o.info.shape[1].toInt(); val C = o.info.shape[2].toInt(); val f = o.floatBuffer; val b = FloatArray(C)
-            urai(maxOf(1, minOf(T, Math.ceil(T.toDouble() * w / mw).toInt() + 1)), peta) { (f as java.nio.Buffer).position(it * C); f.get(b); b }
-        } }
-    }
-
-    /** Kelompokkan langkah waktu menjadi huruf; tiap huruf menyimpan semua kandidat Jepangnya. */
-    private fun urai(T: Int, peta: IntArray, langkah: (Int) -> FloatArray): List<Huruf> {
-        class Kumpul(val t0: Int, var t1: Int, val k: LinkedHashMap<Int, Float>)
-        val o = ArrayList<Kumpul>(); var lalu = 0; val ti = IntArray(12); val tp = FloatArray(12)
-        for (t in 0 until T) {
-            val p = langkah(t); java.util.Arrays.fill(tp, -1f); var kecil = -1f
-            for (i in p.indices) { val v = p[i]; if (v > kecil) { var j = 11; while (j > 0 && tp[j - 1] < v) { tp[j] = tp[j - 1]; ti[j] = ti[j - 1]; j-- }; tp[j] = v; ti[j] = i; kecil = tp[11] } }
-            var d = LinkedHashMap<Int, Float>()
-            for (j in 0 until 12) { if (tp[j] < 0) break; val m = peta[ti[j]]; if (m >= 0) d[m] = (d[m] ?: 0f) + tp[j] }
-            fun puncak() = d.entries.maxByOrNull { it.value }?.key ?: 0
-            if (ti[0] != 0 && puncak() == 0) { // huruf asing tanpa padanan: ambil tebakan Jepang terbaik
-                val e = LinkedHashMap(d.filterKeys { it != 0 }); d = if (e.isEmpty()) linkedMapOf(0 to 1f) else e
+    /** Baca satu potongan. Isinya boleh lebih dari satu baris. */
+    fun baca(c: Citra): List<Baris> {
+        hitung.incrementAndGet(); val h = phigan.baca(c)
+        return h.tegak.indices.mapNotNull { no ->
+            val l = h.huruf.filter { it.baris == no }; if (l.isEmpty()) return@mapNotNull null; val tegak = h.tegak[no]; val s = if (tegak) 1 else 0
+            val a = l.minOf { it.kotak[s] }; val z = maxOf(a + 1, l.maxOf { it.kotak[s + 2] }); val u = ArrayList<Huruf>()
+            for (q in l) {
+                fun di(f: Double) = (q.kotak[s] + (q.kotak[s + 2] - q.kotak[s]) * f - a) / (z - a)
+                val atas = phigan.daftar[q.calon[0].first]; val calon = LinkedHashMap<Int, Float>()
+                // Tanda ゛ atau ゜ yang terbaca sendiri disatukan dengan kana di depannya kalau ada bentuk gabungannya (ｶﾞ di struk).
+                if (atas == "゛" || atas == "゜") { val x = u.lastOrNull(); val g = x?.let { Normalizer.normalize(huruf[it.atas] + if (atas == "゛") "\u3099" else "\u309a", Normalizer.Form.NFC) }; if (g != null && g.length == 1) { u[u.size - 1] = Huruf(linkedMapOf(huruf.nomor(g) to minOf(x.puncak, q.calon[0].second)), x.x); continue } }
+                if (atas.length > 1 && !Character.isSurrogate(atas[0])) { for ((i, v) in atas.withIndex()) u.add(Huruf(linkedMapOf(huruf.nomor(v.toString()) to q.calon[0].second), di((i + .5) / atas.length))); continue } // !? = dua huruf
+                for ((i, v) in q.calon) if (phigan.daftar[i].let { it.length == 1 || it.isNotEmpty() && Character.isSurrogate(it[0]) } && (v > .004f || calon.isEmpty())) calon[i] = v
+                u.add(Huruf(calon, di(.5))); if (q.tanda >= 0) u.add(Huruf(linkedMapOf(q.tanda to q.calon[0].second), di(.9)))
             }
-            val b = puncak(); if (b == 0) { lalu = 0; continue }
-            val q = if (b == lalu) o.last().also { it.t1 = t } else Kumpul(t, t, LinkedHashMap()).also { o.add(it) }
-            for ((i, v) in d) if (i != 0) q.k[i] = maxOf(v, q.k[i] ?: 0f)
-            lalu = b
+            Baris(u, tegak, floatArrayOf(l.minOf { it.kotak[0] }, l.minOf { it.kotak[1] }, l.maxOf { it.kotak[2] }, l.maxOf { it.kotak[3] }))
         }
-        return o.map { Huruf(it.k, ((it.t0 + it.t1) / 2.0 + .5) / T) }
-    }
-
-    /** Satu huruf dari pembaca balon: letaknya (0..1) di dalam potongan: kiri, atas, kanan, bawah. */
-    class HurufBalon(val c: String, val yakin: Double, val kotak: DoubleArray)
-    private val hurufBalon by lazy { val v = teks("huruf-balon").split('\n'); v + List(6818 - v.size) { "" } + listOf('!', '?').let { l -> l.flatMap { a -> l.map { b -> "$a$b" } } + l.flatMap { a -> l.flatMap { b -> l.map { c -> "$a$b$c" } } } } }
-
-    /** Baca satu balon atau paragraf utuh sekaligus, hurufnya sudah urut baca. [nama]: balon atau balon-presisi. */
-    fun balon(im: Citra, nama: String): List<HurufBalon> {
-        var lo = 1e-4; var hi = 1000.0; fun petak(n: Int, k: Double) = Math.ceil(n * k / 14).toInt()
-        repeat(50) { val k = (lo + hi) / 2; if (petak(im.h, k).toLong() * petak(im.w, k) <= 256) lo = k else hi = k }
-        val r = lo * 16 / 14; val W = petak(im.w, lo) * 16; val H = petak(im.h, lo) * 16; val w = Math.rint(im.w * r).toInt().coerceIn(1, W); val h = Math.rint(im.h * r).toInt().coerceIn(1, H); val k = im.ubah(w, h, Citra.Cara.HALUS)
-        // Sisa ruangnya diisi warna tepi yang paling sering, supaya tidak terlihat seperti garis balon.
-        val latar = FloatArray(3) { c -> val v = IntArray(2 * (w + h)); var n = 0; for (x in 0 until w) { v[n++] = k.d[x * 3 + c].toInt() and 255; v[n++] = k.d[((h - 1) * w + x) * 3 + c].toInt() and 255 }; for (y in 0 until h) { v[n++] = k.d[y * w * 3 + c].toInt() and 255; v[n++] = k.d[(y * w + w - 1) * 3 + c].toInt() and 255 }; v.sort(); ((v[(n - 1) / 2] + v[n / 2]) / 2).toFloat() }
-        val x = ruang(3 * H * W); val a = FloatArray(W)
-        for (c in 2 downTo 0) for (y in 0 until H) { java.util.Arrays.fill(a, latar[c]); if (y < h) { var i = y * w * 3 + c; for (j in 0 until w) { a[j] = (k.d[i].toInt() and 255).toFloat(); i += 3 } }; x.put(a) }
-        (x as java.nio.Buffer).rewind(); val s = tambahan(nama)
-        return OnnxTensor.createTensor(env, x, longArrayOf(1, 3, H.toLong(), W.toLong())).use { t -> s.run(mapOf(s.inputNames.first() to t)).use { o ->
-            val b = (o["boxes"].get() as OnnxTensor).floatBuffer; val p = (o["scores"].get() as OnnxTensor).floatBuffer; val id = (o["ids"].get() as OnnxTensor).longBuffer; val u = (o["order"].get() as OnnxTensor).longBuffer
-            List(u.remaining()) { n -> val j = u[n].toInt(); HurufBalon(hurufBalon.getOrElse(id[j].toInt()) { "" }, p[j].toDouble(), DoubleArray(4) { (b[j * 4 + it] / (if (it % 2 == 0) w else h)).toDouble() }) }
-        } }
     }
 
     private val hurufKuno by lazy { teks("huruf-kuno").let { t -> IntArray(t.length) { huruf.nomor(t[it].toString()) } } }
@@ -205,5 +162,9 @@ class Mesin(private val berkas: Berkas, private val utas: Int = 4, private val g
     companion object {
         private val RATA = floatArrayOf(.485f, .456f, .406f)
         private val SIMPANG = floatArrayOf(.229f, .224f, .225f)
+        /** Ambang piksel, ambang kotak, pemekaran kotak, dan tambahan di kedua ujungnya. Sama dengan di Phigan. */
+        private const val AMBANG = .2f; private const val BATAS = .45f; private const val MEKAR = 1.4; private const val LEBAR = .2
+        /** Luas potongan terbesar untuk pencari, dan tumpang tindihnya, dalam piksel. */
+        private const val PETAK = 1_000_000; private const val TUMPANG = 96
     }
 }

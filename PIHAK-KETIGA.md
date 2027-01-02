@@ -15,9 +15,8 @@
 | [JIDict](https://github.com/philiaspaceai/jidict-frequency-yomitan) oleh Philia Space | Level JLPT | |
 | [Hoshi Reader Android](https://github.com/HuangAntimony/hoshi-reader-android) | Cara mengambil suara, `EdgeTtsToken.kt` | GPLv3 |
 | [hoshidicts](https://github.com/Manhhao/hoshidicts) | Mesin kamus | GPLv3 |
-| [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) | Model pembaca tulisan di foto | Apache 2.0 |
-| [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) oleh Kellenok, dilatih ulang dari PP-OCRv6 antara lain dengan [Manga109-s](http://www.manga109.org/) | Pencari dan pembaca kedua | Apache 2.0 |
-| [CharSpot](https://huggingface.co/muscgab/manga-ocr-charspot) oleh muscgab | Pembaca balon manga (versi kecil bawaan, versi presisi lewat unduhan) | Apache 2.0 |
+| [Phigan 1.0](https://github.com/philiaspaceai/phigan) oleh Philia Space, dilatih lagi dari [CharSpot v2-base](https://huggingface.co/muscgab/manga-ocr-charspot-v2-base) buatan muscgab. [Bahan latihnya](https://github.com/philiaspaceai/phigan/blob/main/CREDITS.md) antara lain [Manga109-s](http://www.manga109.org/), JaWildText, dan KanjiVG | Pembaca tulisan di foto (`phigan-*.onnx`) | Apache 2.0 |
+| [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_det_onnx) oleh PaddlePaddle, disimpan dalam 8 bit | Pencari letak tulisan (`cari.onnx`) | Apache 2.0 |
 | [NDL Koten OCR-Lite](https://github.com/ndl-lab/ndlkotenocr-lite) oleh National Diet Library Jepang, versi `ede4283` | Pembaca naskah kuno (lewat unduhan) | CC BY 4.0 |
 | [Yomiwake](https://github.com/philiaspaceai/yomiwake) oleh Philia Space, versi 3. [Bahan latihnya](https://github.com/philiaspaceai/yomiwake/blob/main/PIHAK-KETIGA.md) antara lain Tatoeba (CC BY 2.0 FR), UD Japanese-GSD, Wikipedia Annotated Corpus, dan RealPersonaChat (CC BY-SA 4.0), serta korpus furigana National Diet Library Jepang (CC BY 4.0) | Memotong kalimat, memilih bacaan dan arti | GPLv3 |
 | [ModernBERT-Ja-30M](https://huggingface.co/sbintuitions/modernbert-ja-30m) oleh SB Intuitions, dilatih lagi untuk Yomiwake 3 | Dasar `otak.onnx` dan potongan huruf di `otak.bin` | MIT |
@@ -27,6 +26,6 @@
 | [OkHttp](https://square.github.io/okhttp/), [jsoup](https://jsoup.org), AndroidX | Jaringan dan komponen Android | Apache 2.0, MIT |
 | Zen Kaku Gothic New, Zen Old Mincho, Klee One, Onest | Huruf | SIL OFL 1.1 |
 
-Semua model dipakai tanpa diubah isinya. Hanya nama berkasnya yang diganti.
+Selain yang disebut di atas, model dipakai tanpa diubah isinya. Hanya nama berkasnya yang diganti.
 
 Sumber dan lisensi foto di halaman kata tertulis di bawah tiap gambar.

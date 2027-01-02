@@ -100,15 +100,19 @@ Untuk memasang versi baru: ganti `yomiwake.bin`, `otak.onnx`, dan `otak.bin`, sa
 
 **Baca foto**, urut dari `Inti.bacaFoto`:
 
-1. `Mesin.kt`: semua model ONNX. Dua pencari letak, beberapa pembaca.
-2. `Pembaca.kt`: menghasilkan `Bacaan` berisi kotak dari pencari bawaan (`s`) dan pencari kedua (`m`). Tiap `Kotak` menyimpan bacaan dua pembaca (`u` dan `b`).
-3. `Cerdas.kt`: memilih kotak, memadukan kedua bacaan per huruf, menyambung baris, dan memberi tanda "kurang yakin". Kosakatanya diperiksa `Pembetul.kt`.
-4. `Balon.kt`: membaca ulang bagian yang masih diperdebatkan. Di halaman manga semua balon, di foto lain hanya tulisan tegak, dan di sana hasilnya ditolak kalau bedanya lebih dari satu-dua huruf (di luar manga ia sering menebak).
+1. `Mesin.kt`: semua model ONNX. `letak` mencari tulisan dengan PP-OCRv6; gambar besar dihitung per potongan yang bertumpuk (`peluang`), karena sekaligus memorinya hampir 1 GB.
+2. `Phigan.kt`: pembacanya, salinan `recognizer.py` dari [repo Phigan](https://github.com/philiaspaceai/phigan). Hasilnya harus sama persis dengan aslinya; `FotoTest.samaDenganAslinya` menjaganya.
+3. `Pembaca.kt`: menghasilkan `Bacaan` berisi satu `Kotak` per baris. Fotonya dicari di dua ukuran, yang sudah terbaca yakin tidak dibaca lagi, dan beberapa potongan dibaca bersamaan. Satu potongan yang dikeroyok beberapa utas hampir tidak lebih cepat.
+4. `Cerdas.kt`: menyambung baris dan memberi tanda "kurang yakin". Huruf yang ragu diperiksa kosakatanya oleh `Pembetul.kt`.
 5. `PembacaKata`: mengubah hasilnya menjadi kata yang bisa disentuh, dikirim sebagai peristiwa `foto-kata`.
+
+Tombol Manga hanya menentukan apakah semua baris dalam satu balon dianggap bersambung; bacaannya sama.
+
+Untuk memasang Phigan baru: salin berkas dari `src/phigan/models` di sana (`detector` = `cari`, `encoder` = `phigan-badan`, `chars` = `phigan-huruf`, `lines` = `phigan-baris`, `classifier` = `phigan-kelas`), tulis ulang `phigan-huruf.txt` dari `characters` di `vocab.json` (satu kelas per baris), samakan `Phigan.kt`, lalu buat ulang `inti/src/test/resources/phigan/jawaban.tsv` (nama gambar, teks, rata-rata keyakinan) dengan programnya.
 
 Hasil sementara dikirim beberapa kali sebelum `selesai`. Semua pekerjaan foto berjalan di satu utas (`kerjaFoto`). Lensa yang diam di bagian kosong memicu baca ulang (`bacaBagian`), dan `Cerdas.sisipkan` menjaga supaya kata yang sudah yakin tidak ditimpa. Potongan yang dibaca ulang membelah tulisan di tepinya, jadi kotak di tepi ditandai `belah` dan hanya boleh menambah, tidak pernah menggantikan.
 
-Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan Otomatis/Kustom oleh `Keahlian.kt`.
+Model tambahan yang diunduh (naskah kuno) diatur `Gudang.kt` (alamat dan SHA-256) dan dinyalakan lewat `Keahlian.kt`. `Gudang` menghapus berkas model yang tidak dikenalnya lagi.
 
 **Dua bentuk rilis.** APK di GitHub memuat semuanya. Dengan `-Pphilook.toko=true`, `bahan/aset` pindah ke paket aset `:paket` karena batas 200 MB Play Store, dan `BuildConfig.TOKO` mematikan suara Edge serta pembaruan aplikasi (izin pasang APK hanya ada di `app/src/github`). Keduanya diuji terpisah di CI.
 
@@ -123,8 +127,8 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 - Kamus dan model dipetakan ke memori langsung dari dalam APK. Jenis berkas baru di `bahan/aset` harus masuk `noCompress` di `app/build.gradle.kts`, kalau tidak `openFd` gagal di HP.
 - Ciri di `yomiwake/Pemilih.kt`, jenis huruf di `Huruf.kt`, dan golongan di `Kosakata.kt` harus sama persis dengan pelatihnya. Sedikit saja berbeda, hasilnya rusak tanpa pesan apa pun; `YomiwakeTest.samaDenganAslinya` menjaganya. Uji itu membolehkan 1% berbeda karena data kamus berubah tiap hari, dan `kamus.yml` ikut menjalankannya.
 - `mesin/cari.cpp` adalah salinan `lookup.cpp` dari hoshidicts yang ditambah cara mencari semua panjang. Periksa lagi waktu submodulnya diperbarui.
-- `bahan/aset/model/otak.txt` tidak ada hubungannya dengan `otak.onnx` dan `otak.bin`. Isinya bobot pembaca foto yang urutannya harus sama dengan urutan ciri di `Cerdas.kt`.
-- Nomor huruf di `Abjad` bertambah saat pembaca kedua dimuat. Panggil `mesin.panaskan(true)` dulu kalau memakai nomor huruf tanpa membaca foto.
+- `bahan/aset/model/sambung.txt` berisi bobot untuk memutuskan dua baris bersambung atau tidak. Urutannya harus sama dengan urutan ciri di `Cerdas.sambung`. `otak.onnx` dan `otak.bin` milik Yomiwake, bukan pembaca foto.
+- Model Phigan menyimpan bobot 4 dan 8 bit. Opsi `session.disable_quant_qdq` di `Mesin.sesi` membukanya sekali saat dimuat; tanpa itu bacanya dua kali lebih lama.
 - Nama paketnya `id.my.philiaspace.philook` dan tidak bisa diganti lagi setelah terdaftar di Play Store. Sampai 1.3.0 namanya `id.kamusjepang.philook`, yang bagi Android adalah aplikasi lain: tidak bisa ditimpa, dan Koleksinya tidak ikut pindah.
 - Repo ini berdiri sendiri. Jangan mengambil kode, data, atau kunci dari repo Philia Space lain. Yang dipakai dari luar hanya rilis publik `jitendex-jp-id`, `jmnedict-jp-id`, `kanjidic-jp-id`, dan `jidict-frequency-yomitan`, dicari lewat `index.json` masing-masing seperti di Yomitan.
 - `bahan/aset/kamus`, `bahan/aset/gambar`, dan `bahan/aset/nama` dibuat oleh `alat/kamus-baru.sh`: `nama.mjs` menyusun kamus nama, `rakit.mjs` mengunduh rilis Jitendex JP-ID dan JLPT dan merakit `kamus.db`, `data.mjs` mengubahnya menjadi berkas untuk aplikasi, lalu `kanji.mjs` menambahkan data kanji dari hasil itu. Jangan disunting langsung.
@@ -133,7 +137,7 @@ Model tambahan yang diunduh diatur `Gudang.kt` (alamat dan SHA-256), dan pilihan
 - Rilis baru JMnedict JP-ID dan KANJIDIC JP-ID tidak memicu pembaruan sendiri. Isinya ikut diperbarui saat Jitendex JP-ID atau JLPT punya rilis baru.
 - Kalau susunan `bahan/aset/kamus` atau `bahan/aset/nama` berubah sampai aplikasi lama tidak bisa membacanya, naikkan `FORMAT` di `Pembaruan.kt`. Aplikasi lama tetap membaca catatan dengan nomor lamanya, jadi berkas untuk format lama di rilis `kamus` jangan dihapus.
 - Rilis `kamus` tidak boleh dihapus atau dijadikan rilis terbaru: aplikasi yang terpasang mengunduh dari sana, dan `versi.txt` diambil dari rilis terbaru.
-- Berkas di `unduhan/` tidak boleh dipindah atau dihapus: aplikasi yang sudah terpasang mengunduh dari alamat itu.
+- Berkas di `unduhan/` (model untuk versi sampai 1.10.0) tidak boleh dipindah atau dihapus: aplikasi yang sudah terpasang mengunduh dari alamat itu.
 - Kalau data yang keluar dari HP berubah, `PRIVASI.md` dan `toko/formulir.md` harus ikut diperiksa.
 
 ## CI dan rilis

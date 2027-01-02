@@ -55,6 +55,8 @@ object Geometri {
     }
     /** Bagian yang tertutup, dibanding kotak yang lebih kecil. */
     fun tumpuk(a: FloatArray, b: FloatArray) = irisan(a, b) / maxOf(1.0, minOf(luas(a), luas(b)))
+    /** Irisan dibanding gabungan: 1 kalau kotaknya sama persis. */
+    fun iou(a: FloatArray, b: FloatArray): Double { val i = irisan(a, b); return i / maxOf(1.0, luas(a) + luas(b) - i) }
     /** Bagian dari a yang tertutup b. */
     fun tertutup(a: FloatArray, b: FloatArray) = irisan(a, b) / maxOf(1.0, luas(a))
     /** Kotak yang sama dengan tepi dilebarkan [d] piksel ke segala arah. */

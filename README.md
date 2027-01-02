@@ -6,7 +6,7 @@ Kamus Jepang–Indonesia untuk Android dari komunitas [Philia Space](https://phi
 - 10 ribu kanji dengan arti, bacaan, dan jumlah goresannya, dibuka dengan menyentuh kanji di sebuah kata.
 - Kalimat dibaca oleh Yomiwake, model kecil yang memotong kata serta memilih bacaan dan artinya dari kata di sekitarnya: 辛い dibaca からい di depan カレー, つらい di 別れが辛い. Arti yang paling cocok dengan kalimatnya ditaruh paling atas.
 - Foto menu, papan, atau buku, lalu sentuh katanya. Bagian yang terlewat dibaca ulang begitu lensa diam di atasnya.
-- Papan, struk, tulisan tangan, dan manga dibaca oleh beberapa model yang saling memeriksa. Huruf yang masih meragukan ditandai.
+- Papan, struk, tulisan tangan, buku, dan manga dibaca oleh Phigan, model buatan Philia Space sendiri. Huruf yang masih meragukan ditandai.
 - Suara dari JapanesePod101, LanguagePod101, Jisho, lalu Edge. Tanpa internet memakai suara buatan HP.
 - Kata yang disimpan jadi stiker di Koleksi.
 - Kamus baru ditawarkan di beranda dan dipasang dari dalam aplikasi.
@@ -33,13 +33,12 @@ Unduh `.apk` terbaru dari [Releases](https://github.com/philiaspaceai/philook/re
 
 ## Cara membaca foto
 
-1. Dua pencari menandai letak tulisan: PP-OCRv6 untuk tulisan umum, dan versinya yang dilatih dengan halaman manga (`Mesin.kt`).
-2. Tiap baris dibaca dua kali oleh dua pembaca. Yang masih ragu dibaca ulang oleh pembaca yang lebih teliti (`Pembaca.kt`).
-3. Huruf yang bacaannya berbeda diputuskan dengan menimbang kedua pembaca, lalu diperiksa dengan kamus (`Cerdas.kt`, `Pembetul.kt`).
+1. Pencari PP-OCRv6 menandai letak tulisan. Foto yang besar dicari per bagian supaya hemat memori (`Mesin.kt`).
+2. [Phigan](https://github.com/philiaspaceai/phigan), model buatan Philia Space, membaca tiap bagian yang ditandai dengan dua cara: huruf satu per satu, dan sebaris sekaligus. Peluang keduanya digabung (`Phigan.kt`). Beberapa bagian dibaca bersamaan (`Pembaca.kt`).
+3. Huruf yang masih ragu diperiksa dengan kamus dan diberi tanda (`Cerdas.kt`, `Pembetul.kt`).
 4. Tiap pasang baris diputuskan bersambung atau tidak, supaya kata yang terpotong ganti baris tetap utuh.
-5. Balon manga dan tulisan tegak lain yang masih diperdebatkan dibaca utuh oleh CharSpot (`Balon.kt`).
 
-Angka penimbangnya ada di `bahan/aset/model/otak.txt`. Untuk menilai hasilnya di folder foto sendiri, jalankan `Nilai` di `meja/`.
+Untuk menilai hasilnya di folder foto sendiri, jalankan `Nilai` di `meja/`.
 
 ## Membangun
 

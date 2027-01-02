@@ -4,126 +4,41 @@ import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.ln1p
 
-/** Hasil mentah sebuah foto: kotak dari pencari bawaan ([s]) dan dari pencari kedua ([m]). */
-class Bacaan(val s: List<Kotak>, val m: List<Kotak> = emptyList())
-
 /** Letak satu huruf di hasil akhir: bagian a..b (0..1) sebuah kotak sepanjang arah bacanya. */
 class Letak(val k: Kotak, val a: Double, val b: Double, val yakin: Double, val ragu: Boolean = false)
 
 /** Satu bagian tulisan yang utuh: sebaris, sebalon, atau separagraf. [batas]: jumlah huruf tiap barisnya. */
-class Bagian(val teks: String, val letak: List<Letak>, val batas: List<Int>, val tegak: Boolean, val kotak: List<Kotak>, val kecil: Boolean = false, val ahli: Boolean = false) {
-    /** Semua hurufnya disepakati dua pembaca. */
-    val sepakat get() = kotak.all { k -> k.padu.orEmpty().all { it.gembok } }
-}
+class Bagian(val teks: String, val letak: List<Letak>, val batas: List<Int>, val tegak: Boolean, val kotak: List<Kotak>, val kecil: Boolean = false)
 
-/** Bobot hasil latihan (89 angka). Tiap baris berkasnya: nama, geseran, lalu bobot tiap ciri, urut seperti di kode yang memakainya. */
-private class Otak(berkas: Berkas) {
-    private class Baris(val geser: Double, val bobot: DoubleArray)
-    private val isi: Map<String, Baris>
-    init {
-        val b = berkas.buka("model/otak.txt"); val s = ByteArray(b.remaining()); b.get(s)
-        isi = String(s, Charsets.UTF_8).trim().split('\n').associate { l -> val f = l.split('\t'); f[0] to Baris(f[1].toDouble(), f[2].trim().split(' ').map { it.toDouble() }.toDoubleArray()) }
-    }
-    /** Peluang (0..1) menurut regresi logistik. */
-    fun peluang(nama: String, x: DoubleArray): Double { val b = isi.getValue(nama); require(b.bobot.size == x.size); var z = b.geser; for (i in x.indices) z += b.bobot[i] * x[i]; return 1 / (1 + Math.exp(-z)) }
+/** Peluang dua baris bersambung, menurut regresi logistik. Berkasnya: geseran, tab, lalu bobot tiap ciri, urut seperti di [Cerdas.sambung]. */
+private class Penyambung(berkas: Berkas) {
+    private val geser: Double; private val bobot: DoubleArray
+    init { val b = berkas.buka("model/sambung.txt"); val s = ByteArray(b.remaining()); b.get(s); val f = String(s, Charsets.UTF_8).trim().split('\t'); geser = f[0].toDouble(); bobot = f[1].split(' ').map { it.toDouble() }.toDoubleArray() }
+    fun peluang(x: DoubleArray): Double { require(bobot.size == x.size); var z = geser; for (i in x.indices) z += bobot[i] * x[i]; return 1 / (1 + Math.exp(-z)) }
 }
 
 /**
- * Sistem cerdas: memadukan dua pencari dan dua pembaca menjadi bagian-bagian tulisan yang siap disentuh, tanpa perlu tahu jenis fotonya.
- * 1. Di tempat dua pencari menemukan kotak yang berbeda, dipakai yang bacaannya lebih meyakinkan.
- * 2. Huruf yang dibaca berbeda ditimbang; yang sama digembok.
- * 3. Kamus menjadi wasit untuk huruf yang belum digembok.
- * 4. Tiap pasang baris berurutan diputuskan: bersambung atau tidak.
+ * Sistem cerdas: menyusun baris-baris yang terbaca menjadi bagian tulisan yang siap disentuh, tanpa perlu tahu jenis fotonya.
+ * 1. Kotak yang berdekatan dikelompokkan menjadi balon atau paragraf, dan furigana dipisahkan.
+ * 2. Tiap pasang baris berurutan diputuskan: bersambung atau tidak.
+ * 3. Huruf yang kurang yakin diperiksa dengan kamus, lalu diberi tanda.
  */
-class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembetul) {
-    private companion object {
-        /** Peluang benar yang di bawahnya sebuah huruf diberi tanda "kurang yakin". */
-        const val RAGU = .9
-        /** Dua pembaca hanya beda dakuten: yang bertitik benar kira-kira tiga dari empat kali di foto uji. */
-        const val TITIK = 1.1
+class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembetul, private val kunci: Float = KUNCI) {
+    companion object {
+        /** Huruf yang peluangnya di bawah ini diberi tanda "kurang yakin". Di foto uji, kira-kira tiga dari empat masih benar; yang di atasnya lebih dari 99%. */
+        const val RAGU = .95
+        /** Huruf yang lebih yakin dari ini tidak boleh diubah kamus. */
+        const val KUNCI = .95f
         /** Dua kotak dianggap tulisan yang sama kalau bertumpuk lebih dari SENTUH. Kotak lama boleh diganti kalau lebih dari TUTUP bagiannya tercakup. */
-        const val SENTUH = .3; const val TUTUP = .7
+        private const val SENTUH = .3; private const val TUTUP = .7
     }
-    private val otak = Otak(berkas)
+    private val penyambung = Penyambung(berkas)
     private fun d(b: Boolean) = if (b) 1.0 else 0.0
     private fun c(q: Huruf): Char = huruf[q.atas].let { if (it.length == 1) it[0] else '〓' }
 
-    // ---------- 1 dan 2: dua bacaan dipadukan huruf demi huruf
+    // ---------- baca ulang
 
-    private fun sejajar(A: List<Huruf>, B: List<Huruf>): List<Pair<Int, Int>> {
-        val n = A.size; val m = B.size; val D = Array(n + 1) { DoubleArray(m + 1) }
-        for (i in 0..n) D[i][0] = i.toDouble(); for (j in 0..m) D[0][j] = j.toDouble()
-        val C = Array(n) { i -> DoubleArray(m) { j -> val a = A[i]; val b = B[j]; (if (a.atas == b.atas) 0.0 else if (a.atas in b.k || b.atas in a.k) .55 else 1.0) + minOf(.6, abs(a.x - b.x) * 3) } }
-        for (i in 1..n) for (j in 1..m) D[i][j] = minOf(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + C[i - 1][j - 1])
-        val o = ArrayList<Pair<Int, Int>>(); var i = n; var j = m
-        while (i > 0 || j > 0) {
-            if (i > 0 && j > 0 && abs(D[i][j] - D[i - 1][j - 1] - C[i - 1][j - 1]) < 1e-9) { i--; j--; o.add(i to j) }
-            else if (i > 0 && abs(D[i][j] - D[i - 1][j] - 1) < 1e-9) { i--; o.add(i to -1) } else { j--; o.add(-1 to j) }
-        }
-        o.reverse(); return o
-    }
-
-    private fun lt(p: Double): Double { val x = p.coerceIn(.005, .995); return ln(x / (1 - x)) }
-    /** Geser sebuah peluang sejauh [d] satuan logit. */
-    private fun geser(p: Double, d: Double) = 1 / (1 + Math.exp(-(lt(p) + d)))
-    private fun kedua(q: Huruf): Double { var a = 0f; var b = 0f; for (v in q.k.values) if (v > a) { b = a; a = v } else if (v > b) b = v; return b.toDouble() }
-    private fun jenis(c: Char) = doubleArrayOf(d(Rupa.simbol(c)), d(Rupa.kanji(c)), d(Rupa.hira(c)), d(Rupa.kata(c) || c == 'ー'), d(Rupa.angka(c)))
-
-    /** Padukan dua bacaan sebuah kotak. Hasilnya disimpan di kotaknya, jadi cukup dihitung sekali. */
-    fun padu(k: Kotak): List<Huruf> = k.padu ?: hitungPadu(k).also { k.padu = it }
-    private fun hitungPadu(x: Kotak): List<Huruf> {
-        val A = x.u; val B = x.b; if (A.isEmpty() || B.isEmpty()) { x.sama = 0; return B.ifEmpty { A } }
-        val J = sejajar(A, B); val tebal = ln(maxOf(4.0, x.rupa.tipis)) - 3.5; val tegak = d(x.rupa.tegak); val ya = lt(Pembaca.yakin(A)); val yb = lt(Pembaca.yakin(B)); val n = ln1p(maxOf(A.size, B.size).toDouble())
-        val sama = J.count { (i, j) -> i >= 0 && j >= 0 && A[i].atas == B[j].atas }; x.sama = sama; val sepakat = sama.toDouble() / J.size; val baru = d(x.baru); val o = ArrayList<Huruf>(J.size)
-        for ((z, p) in J.withIndex()) {
-            val (i, j) = p
-            if (i < 0 || j < 0) {
-                val q = if (i >= 0) A[i] else B[j]; val dariB = i < 0
-                val w = otak.peluang("satu", doubleArrayOf(lt(q.puncak.toDouble()), d(dariB), tegak, if (dariB) yb else ya, if (dariB) ya else yb, n, tebal, *jenis(c(q)), sepakat, d(z == 0 || z == J.size - 1), baru))
-                if (w >= .5) o.add(Huruf(q.k, q.x, false, w)); continue
-            }
-            val a = A[i]; val b = B[j]; val k = LinkedHashMap<Int, Float>(); val letak = (a.x + b.x) / 2
-            if (a.atas == b.atas) { for (q in listOf(a, b)) for ((h, v) in q.k) k[h] = (k[h] ?: 0f) + v / 2; o.add(Huruf(k, letak, true, .5)); continue }
-            val pa = a.puncak.toDouble(); val pb = b.puncak.toDouble(); val ta = jenis(c(a)); val tb = jenis(c(b)); val ciri = DoubleArray(23)
-            doubleArrayOf(lt(pa), lt(pb), pa - kedua(a), pb - kedua(b), (b.k[a.atas] ?: 0f).toDouble(), (a.k[b.atas] ?: 0f).toDouble(), tegak, ya, yb, n, tebal).copyInto(ciri)
-            for (t in 0..4) { ciri[11 + 2 * t] = ta[t]; ciri[12 + 2 * t] = tb[t] }; ciri[21] = sepakat; ciri[22] = baru
-            // Kalau bedanya hanya dakuten (か dan が), titiknya lebih sering terlewat daripada terlihat padahal tidak ada.
-            val w = otak.peluang("beda", ciri).let { p -> when (Kana.bertitik(c(b)) to Kana.bertitik(c(a))) { c(a) to null -> geser(p, TITIK); null to c(b) -> geser(p, -TITIK); else -> p } }
-            for ((q, u) in listOf(a to 1 - w, b to w)) { val m = q.puncak; for ((h, v) in q.k) k[h] = (k[h] ?: 0f) + (u * v / m * .98).toFloat() }
-            o.add(Huruf(k, letak, false, maxOf(w, 1 - w)))
-        }
-        return o
-    }
-
-    // ---------- 1: pencari mana yang dipercaya di tiap tempat
-
-    private val simpanBahasa = object : LinkedHashMap<String, Double>(256, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Double>?) = size > 4000 }
-    /** Seberapa masuk akal sebuah bacaan menurut kamus: huruf yang jatuh di dalam kata panjang dihitung, huruf lepas mengurangi. */
-    private fun bahasa(u: List<Huruf>): Double {
-        if (u.isEmpty()) return 0.0
-        return simpanBahasa.getOrPut(u.joinToString("") { huruf[it.atas] }) { kamus.wasit(u.map { Huruf(linkedMapOf(it.atas to 1f), it.x, true) }, .614).sumOf { w -> if (w.length > 1) (if (Rupa.jepang(w[0])) w.length.toDouble() else 0.0) else if (Rupa.jepang(w[0]) && w[0] !in Pemecah.PARTIKEL) -.7 else 0.0 } }
-    }
-    private fun nilai(x: Kotak): Double = x.nilai ?: hitungNilai(x).also { x.nilai = it }
-    private fun hitungNilai(x: Kotak): Double { padu(x); return (listOf(x.u, x.b).sumOf { u -> u.sumOf { it.puncak - .45 } + .5 * bahasa(u) }) / 2 + .5 * x.sama }
-
-    /** Buang kotak yang sebagian besar sudah tertutup kotak lebih besar. */
-    private fun saring(l: List<Kotak>): List<Kotak> { val o = ArrayList<Kotak>(); for (x in l.sortedByDescending { Geometri.luas(it.q) }) if (o.all { Geometri.tertutup(x.q, it.q) < .6 }) o.add(x); return o }
-
-    private fun pilih(b: Bacaan): List<Kotak> {
-        val s = b.s.filter { it.u.isNotEmpty() || it.b.isNotEmpty() }; val m = b.m.filter { it.u.isNotEmpty() || it.b.isNotEmpty() }; if (m.isEmpty()) return s
-        val semua = s + m; val n = s.size; val ortu = IntArray(semua.size) { it }; fun akar(i: Int): Int { var x = i; while (ortu[x] != x) { ortu[x] = ortu[ortu[x]]; x = ortu[x] }; return x }
-        for (i in 0 until n) for (j in n until semua.size) if (semua[i].rupa.bertemu(semua[j].rupa) && Geometri.tumpuk(semua[i].q, semua[j].q) > .4) ortu[akar(i)] = akar(j)
-        val o = ArrayList<Kotak>()
-        for (g in semua.indices.groupBy { akar(it) }.values) {
-            val a = g.filter { it < n }.map { semua[it] }; val c = g.filter { it >= n }.map { semua[it] }
-            if (a.isEmpty()) o.addAll(c.filter { y -> Pembaca.yakin(y.b) >= .7 && y.b.any { Rupa.jepang(c(it)) } })
-            else if (c.isEmpty()) o.addAll(a) else { val r = saring(c); o.addAll(if (r.sumOf { nilai(it) } > a.sumOf { nilai(it) } + .3) r else a) }
-        }
-        return o
-    }
-
-    /** Ada hurufnya yang diberi tanda "kurang yakin". */
-    private fun meragukan(k: Kotak) = if (k.b.isEmpty()) k.yakin < Pembaca.AMBANG else yakinHuruf(k).any { it < RAGU }
+    private fun meragukan(k: Kotak) = k.u.any { it.puncak < RAGU }
 
     /**
      * Masukkan hasil baca ulang sepotong foto ke bacaan yang sudah ada. Tulisan yang terlewat ditambahkan. Bacaan lama hanya diganti
@@ -132,22 +47,22 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
      * harus tetap ada di bacaan barunya, dengan urutan yang sama.
      */
     fun sisipkan(lama: Bacaan, baru: Bacaan): Bacaan {
-        val o = pilih(lama).filter { padu(it).isNotEmpty() }; val yakin = o.filter { !meragukan(it) }; val sisa = o.filter { meragukan(it) }
-        val n = pilih(baru).filter { y -> padu(y).isNotEmpty() && yakin.none { Geometri.tumpuk(it.q, y.q) > SENTUH } }; val semua = sisa + n
+        val o = lama.s; val yakin = o.filter { !meragukan(it) }; val sisa = o.filter { meragukan(it) }
+        val n = baru.s.filter { y -> yakin.none { Geometri.tumpuk(it.q, y.q) > SENTUH } }; val semua = sisa + n
         val ortu = IntArray(semua.size) { it }; fun akar(i: Int): Int { var x = i; while (ortu[x] != x) x = ortu[x]; return x }
         for (i in sisa.indices) for (j in sisa.size until semua.size) if (Geometri.tumpuk(semua[i].q, semua[j].q) > SENTUH) ortu[akar(i)] = akar(j)
         val buang = HashSet<Kotak>(); val tambah = ArrayList<Kotak>()
         for (g in semua.indices.groupBy { akar(it) }.values) {
             val a = g.filter { it < sisa.size }.map { semua[it] }; val c = g.filter { it >= sisa.size }.map { semua[it] }; if (c.isEmpty()) continue
-            fun huruf(l: List<Kotak>) = l.sumOf { padu(it).size }
+            fun huruf(l: List<Kotak>) = l.sumOf { it.u.size }
             fun urut(l: List<Kotak>) = l.sortedBy { x -> if (x.rupa.tegak) -x.rupa.c[0] * 4 + x.rupa.c[1] else x.rupa.c[1] * 4 + x.rupa.c[0] }
-            fun terjaga(): Boolean { var i = 0; val t = urut(c).flatMap { padu(it) }.map { it.atas }; return urut(a).flatMap { x -> val y = yakinHuruf(x); padu(x).filterIndexed { j, _ -> y[j] >= RAGU } }.all { h -> while (i < t.size && t[i] != h.atas) i++; i++ < t.size } }
+            fun terjaga(): Boolean { var i = 0; val t = urut(c).flatMap { it.u }.map { it.atas }; return urut(a).flatMap { x -> x.u.filter { it.puncak >= RAGU } }.all { h -> while (i < t.size && t[i] != h.atas) i++; i++ < t.size } }
             if (a.isEmpty() || a.all { x -> c.sumOf { Geometri.tertutup(x.q, it.q) } > TUTUP } && huruf(c) >= huruf(a) && c.none { meragukan(it) || it.belah } && terjaga()) { buang.addAll(a); tambah.addAll(c) }
         }
         return Bacaan(o.filter { it !in buang } + tambah)
     }
 
-    // ---------- 4: baris yang bersambung
+    // ---------- baris yang bersambung
 
     private class Blok(val i: List<Int>, val tegak: Boolean, val a: DoubleArray, val b: DoubleArray) { val furi = ArrayList<Int>() }
 
@@ -179,7 +94,7 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
     private fun lajur(S: List<Kotak>, tegak: Boolean): List<Lajur> {
         val s = if (tegak) 0 else 1; val L = ArrayList<Lajur>()
         for (x in S) {
-            val r = x.rupa; val u = padu(x); val l = L.lastOrNull(); if (u.isEmpty()) continue
+            val r = x.rupa; val u = x.u; val l = L.lastOrNull(); if (u.isEmpty()) continue
             if (l != null && abs(r.c[s] - l.c) < .5 * r.tipis) { l.u = l.u + u; l.kotak.add(x); for (z in 0..1) { l.a[z] = minOf(l.a[z], r.a[z]); l.b[z] = maxOf(l.b[z], r.b[z]) } }
             else L.add(Lajur(arrayListOf(x), u, r.a.copyOf(), r.b.copyOf(), r.c[s], r.tipis))
         }
@@ -201,7 +116,7 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
             val l = L[i]; val m = L[i + 1]; val u = T[i]; val v = T[i + 1]; val th = (l.t + m.t) / 2; val k = minOf(8, l.u.size); var n = 0; var lintas = false
             for (w in kamus.benahi(l.u.takeLast(8) + m.u.take(8))) { if (n < k && k < n + w.length && w.length > 1) lintas = true; n += w.length }
             val penuh = (l.b[t] - A) / pj
-            otak.peluang("sambung", doubleArrayOf(
+            penyambung.peluang(doubleArrayOf(
                 d(tegak), minOf(1.5, abs(ln(l.t / m.t))), (jarak(l, m) / th).coerceIn(-1.0, 3.0), minOf(3.0, abs(l.a[t] - m.a[t]) / th), penuh, (m.b[t] - A) / pj, ln1p(u.length.toDouble()), ln1p(v.length.toDouble()), porsi(u, Rupa::hira), porsi(v, Rupa::hira),
                 d(Rupa.hira(u.last())), d(Rupa.hira(v[0])), d(u.last() in "。！？!?♪」』)）"), d(v[0] in "・●○◆◇■□※★☆①②③④⑤⑥◎▶▲-－"), porsi(u, Rupa::latin), porsi(v, Rupa::latin), d(lintas), ln1p(L.size.toDouble()), ln1p(rataN), hiraBlok,
                 porsi(u, ::nomor), porsi(v, ::nomor), ragamTebal, d(Rupa.kanji(u.last()) && Rupa.kanji(v[0])), if (L.size > 2) rataUjung else 0.0, rataAwal, ragamSpasi, if (penuh > .85) minOf(1.0, u.length / 9.0) else 0.0, d(maxOf(u.length, v.length) <= 4), yakin))
@@ -209,39 +124,27 @@ class Cerdas(berkas: Berkas, private val huruf: Abjad, private val kamus: Pembet
         val r = p.average(); return DoubleArray(p.size) { .5 * p[it] + .5 * r }
     }
 
-    // ---------- tanda "kurang yakin"
-
-    /** Peluang tiap huruf sebuah kotak benar. */
-    private fun yakinHuruf(x: Kotak): DoubleArray = x.tanda ?: run {
-        val U = padu(x); val W = kamus.wasit(U); val n = U.size; val t = W.joinToString(""); val panjang = W.flatMap { w -> List(w.length) { w.length } }; val P = U.map { it.puncak.toDouble() }; val g = U.map { d(it.gembok) }; val r = x.rupa; val ya = Pembaca.yakin(x.u); val yb = Pembaca.yakin(x.b); val gr = g.average(); val pr = P.average(); val tebal = ln(maxOf(4.0, r.tipis)) - 3.5
-        DoubleArray(n) { i ->
-            val q = U[i]; val c = t[i].toString(); val a = maxOf(0, i - 1); val z = minOf(n, i + 2)
-            otak.peluang("tanda", doubleArrayOf(g[i], if (q.gembok) 1.0 else q.bobot, P[i], P[i] - kedua(q), q.k.entries.filter { kamus.baku(it.key) == c }.maxOfOrNull { it.value.toDouble() } ?: 0.0, d(c != kamus.baku(q.atas)), d(panjang[i] > 1), minOf(panjang[i], 5) / 5.0, 0.0, gr, pr, P.subList(a, z).min(), minOf(n, 12) / 12.0, tebal,
-                d(Rupa.kanji(c[0])), d(Rupa.hira(c[0])), d(Rupa.kata(c[0])), d(r.tegak), g.subList(a, z).average(), ya, yb))
-        }
-    }.also { x.tanda = it }
-
     // ---------- perakitan
 
-    private fun letak(k: Kotak, denganTanda: Boolean): List<Letak> {
-        val u = padu(k); val x = u.map { it.x }; val n = x.size; val j = if (n > 1) (x.last() - x[0]) / (n - 1) else 1.0; val y = if (denganTanda && k.b.isNotEmpty()) yakinHuruf(k) else null
-        return List(n) { i -> Letak(k, if (i == 0) (if (n > 1) maxOf(0.0, x[0] - j * .6) else 0.0) else (x[i - 1] + x[i]) / 2, if (i == n - 1) (if (n > 1) minOf(1.0, x[i] + j * .6) else 1.0) else (x[i] + x[i + 1]) / 2, u[i].puncak.toDouble(), y != null && y[i] < RAGU) }
+    private fun letak(k: Kotak): List<Letak> {
+        val u = k.u; val x = u.map { it.x }; val n = x.size; val j = if (n > 1) (x.last() - x[0]) / (n - 1) else 1.0
+        return List(n) { i -> Letak(k, if (i == 0) (if (n > 1) maxOf(0.0, x[0] - j * .6) else 0.0) else (x[i - 1] + x[i]) / 2, if (i == n - 1) (if (n > 1) minOf(1.0, x[i] + j * .6) else 1.0) else (x[i] + x[i + 1]) / 2, u[i].puncak.toDouble(), u[i].puncak < RAGU) }
     }
 
-    /**
-     * Rakit bacaan menjadi bagian-bagian tulisan. [manga]: semua baris dalam satu balon dianggap bersambung.
-     * [selesai]: hitung juga tanda kurang yakin (tidak perlu untuk hasil sementara).
-     */
-    fun rakit(b: Bacaan, manga: Boolean = false, selesai: Boolean = true): List<Bagian> {
-        val S = pilih(b).filter { padu(it).isNotEmpty() }; val o = ArrayList<Bagian>()
-        fun teks(u: List<Huruf>) = Rupa.kembaran(kamus.wasit(u).joinToString(""))
+    /** Rakit bacaan menjadi bagian-bagian tulisan. [manga]: semua baris dalam satu balon dianggap bersambung. */
+    fun rakit(b: Bacaan, manga: Boolean = false): List<Bagian> {
+        val S = b.s.filter { it.u.isNotEmpty() }; val o = ArrayList<Bagian>()
+        fun teks(u: List<Huruf>) = Rupa.kembaran(kamus.wasit(u, kunci).joinToString(""))
         for (g in blok(S)) {
             val L = lajur(g.i.map { S[it] }, g.tegak); val p = sambung(L, g.tegak); val r = ArrayList<ArrayList<Lajur>>()
             for ((i, l) in L.withIndex()) if (i > 0 && (manga || p[i - 1] > .5)) r.last().add(l) else r.add(arrayListOf(l))
-            for (l in r) o.add(Bagian(l.joinToString("") { teks(it.u) }, l.flatMap { it.kotak.flatMap { k -> letak(k, selesai) } }, l.map { it.u.size }, g.tegak, l.flatMap { it.kotak }))
+            for (l in r) o.add(Bagian(l.joinToString("") { teks(it.u) }, l.flatMap { it.kotak.flatMap { k -> letak(k) } }, l.map { it.u.size }, g.tegak, l.flatMap { it.kotak }))
             // Furigana biasanya kana semua. Yang berkanji lebih mungkin tulisan kecil biasa.
-            for (i in g.furi) { val t = teks(padu(S[i])); o.add(Bagian(t, letak(S[i], selesai), listOf(t.length), g.tegak, listOf(S[i]), kecil = t.none { Rupa.kanji(it) })) }
+            for (i in g.furi) { val t = teks(S[i].u); o.add(Bagian(t, letak(S[i]), listOf(t.length), g.tegak, listOf(S[i]), kecil = t.none { Rupa.kanji(it) })) }
         }
         return o
     }
+
+    /** Sebagian besar hurufnya berada di tulisan tegak yang barisnya bersambung: hampir pasti halaman komik atau novel. */
+    fun halamanManga(l: List<Bagian>): Boolean { val x = l.filter { !it.kecil }; return x.filter { it.tegak && it.batas.size > 1 }.sumOf { it.teks.length } > .5 * maxOf(1, x.sumOf { it.teks.length }) }
 }

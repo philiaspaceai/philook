@@ -15,9 +15,8 @@ const SUMBER = [
   ['JPDB', 'Peringkat frekuensi v2.2, disusun Kuuube.', 'https://jpdb.io'],
   ['JIDict', 'Level JLPT oleh Philia Space.', 'https://github.com/philiaspaceai/jidict-frequency-yomitan'],
   ['Hoshi Reader Android', 'Cara mengambil suara, dan mesin kamus hoshidicts. GPLv3.', 'https://github.com/HuangAntimony/hoshi-reader-android'],
-  ['PaddleOCR PP-OCRv6', 'Model pembaca tulisan di foto. Apache 2.0.', 'https://github.com/PaddlePaddle/PaddleOCR'],
-  ['PP-OCRv6 manga', 'Pembaca kedua untuk manga, tulisan tangan, dan huruf bergaya, dilatih ulang oleh Kellenok antara lain dengan Manga109-s. Apache 2.0.', 'https://huggingface.co/Kellenok/PP-OCRv6_manga'],
-  ['CharSpot', 'Pembaca balon manga oleh muscgab. Apache 2.0.', 'https://huggingface.co/muscgab/manga-ocr-charspot'],
+  ['Phigan 1.0', 'Pembaca tulisan di foto, dilatih Philia Space dari CharSpot v2-base buatan muscgab, antara lain dengan Manga109-s. Apache 2.0.', 'https://github.com/philiaspaceai/phigan'],
+  ['PaddleOCR PP-OCRv6', 'Pencari letak tulisan di foto. Apache 2.0.', 'https://github.com/PaddlePaddle/PaddleOCR'],
   ['NDL Koten OCR-Lite', 'Pembaca naskah kuno (unduhan tambahan) oleh National Diet Library Jepang. CC BY 4.0.', 'https://github.com/ndl-lab/ndlkotenocr-lite'],
   ['ONNX Runtime', 'Menjalankan modelnya di HP. MIT.', 'https://onnxruntime.ai'],
   ['BudouX', 'Batas baris bahasa Jepang. Apache 2.0.', 'https://github.com/google/budoux'],
@@ -37,23 +36,18 @@ function bukaTentang(x = 60, y = 40) {
 
 /* ---------- pembaca foto ---------- */
 const AHLI = {
-  cetak: ['Tulisan cetak', 'Papan, buku, dan layar. Selalu aktif.'],
-  teliti: ['Tulisan susah', 'Membaca ulang yang kecil, buram, atau miring.'],
-  kedua: ['Tulisan tangan dan bergaya', 'Membaca dengan cara lain, lalu hasilnya dicocokkan.'],
-  balon: ['Balon manga', 'Membaca satu balon utuh sekaligus.'],
-  'balon-presisi': ['Manga presisi', 'Menggantikan Balon manga. Lebih teliti, tapi lebih lama.'],
+  phigan: ['Phigan', 'Papan, struk, tulisan tangan, buku, dan manga. Selalu aktif.'],
   kuno: ['Naskah kuno', 'Tulisan kuas dan cetakan kayu dari zaman Edo atau sebelumnya.'],
 };
 let pembaca = null; const turun = {}; // turun = kemajuan unduhan yang sedang berjalan
 const MB = (n) => Math.round(n / 1e6) + '\u00a0MB';
 function gambarPembaca() {
-  const s = $('#pembaca'); if (!s || !pembaca) return; const kustom = pembaca.mode === 'kustom', turunkan = (x) => x.id in turun || pembaca.unduh.includes(x.id);
-  s.innerHTML = `<h2>Pembaca foto</h2><div class="pilihan dua">${[['otomatis', 'Otomatis'], ['kustom', 'Kustom']].map(([i, n]) => `<button data-mode="${i}" aria-pressed="${i === pembaca.mode}">${n}</button>`).join('')}</div>
-<p>${kustom ? 'Nyalakan keahlian yang mau dipakai. Makin banyak yang nyala, makin lama bacanya.' : 'PhiLook memilih sendiri keahlian bawaan yang cocok buat tiap tulisan di fotomu.'}</p>${kustom ? `<ul class="ahli">${pembaca.daftar.map((x) => {
+  const s = $('#pembaca'); if (!s || !pembaca) return; const turunkan = (x) => x.id in turun || pembaca.unduh.includes(x.id);
+  s.innerHTML = `<h2>Pembaca foto</h2><ul class="ahli">${pembaca.daftar.map((x) => {
     const [n, t] = AHLI[x.id], jalan = turunkan(x), maju = turun[x.id] ?? x.maju ?? 0;
-    const urus = jalan ? `<button class="pil garis" data-batal="${x.id}">Berhenti</button>` : x.ada ? `<button class="saklar" role="switch" data-pakai="${x.id}" aria-checked="${x.pakai}" aria-label="${n}" ${x.wajib ? 'disabled' : ''}></button>${x.unduhan ? `<button class="hapus" data-hapus="${x.id}" aria-label="Hapus ${n}">Hapus</button>` : ''}` : `<button class="pil" data-unduh="${x.id}">${maju > 0 ? 'Lanjutkan' : 'Unduh'}</button>`;
+    const urus = !x.unduhan ? '' : jalan ? `<button class="pil garis" data-batal="${x.id}">Berhenti</button>` : x.ada ? `<button class="saklar" role="switch" data-pakai="${x.id}" aria-checked="${x.pakai}" aria-label="${n}"></button><button class="hapus" data-hapus="${x.id}" aria-label="Hapus ${n}">Hapus</button>` : `<button class="pil" data-unduh="${x.id}">${maju > 0 ? 'Lanjutkan' : 'Unduh'}</button>`;
     return `<li><div><b>${n}</b><span>${t}</span><small data-ukuran="${x.id}">${jalan ? kabarTurun(x, maju) : MB(x.ukuran) + (x.unduhan ? x.ada ? ', sudah diunduh' : maju > 0 ? `, baru masuk ${Math.floor(maju * 100)}%` : ', belum diunduh' : ', bawaan')}</small></div><div class="urus">${urus}</div>${jalan ? `<div class="maju"><i data-maju="${x.id}" style="width:${Math.max(3, maju * 100)}%"></i></div>` : ''}</li>`;
-  }).join('')}</ul>` : ''}`;
+  }).join('')}</ul>`;
 }
 const kabarTurun = (x, maju) => `${MB(maju * x.ukuran)} dari ${MB(x.ukuran)}`;
 const muatPembaca = async (q) => { pembaca = await tanya('pembaca', q); gambarPembaca(); };
@@ -64,7 +58,7 @@ saat('unduhan', ({ id, maju, selesai, gagal }) => {
 });
 function ketukPembaca(b) {
   const d = b.dataset;
-  if (d.mode) muatPembaca({ mode: d.mode }); else if (d.pakai) muatPembaca({ pakai: d.pakai, on: b.getAttribute('aria-checked') === 'true' ? 0 : 1 });
+  if (d.pakai) muatPembaca({ pakai: d.pakai, on: b.getAttribute('aria-checked') === 'true' ? 0 : 1 });
   else if (d.unduh) { turun[d.unduh] = pembaca.daftar.find((x) => x.id === d.unduh).maju || 0; muatPembaca({ unduh: d.unduh }); } else if (d.batal) tanya('pembaca', { batal: d.batal }); else if (d.hapus) muatPembaca({ hapus: d.hapus }); else return false;
   return true;
 }
