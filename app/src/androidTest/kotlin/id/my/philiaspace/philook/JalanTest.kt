@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.Debug
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -94,6 +96,9 @@ class JalanTest {
             val info = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }; println("PHILOOK mesin ${if (android.os.Process.is64Bit()) 64 else 32}-bit, foto $n: ${(SystemClock.elapsedRealtime() - t) / 1000.0} dtk, memori ${info.totalPss / 1024} MB")
             for (k in listOf("焼き鳥", "唐揚げ", "味噌汁", "餃子")) assertTrue("$k tidak terbaca", k in akhir)
         }
+        // Pembagian waktunya: pencari di dua ukuran, lalu satu potongan pendek.
+        val citra = Citra(m.width, m.height, bgr); fun waktu(f: () -> Unit): Long { val t = SystemClock.elapsedRealtime(); f(); return SystemClock.elapsedRealtime() - t }
+        val q = inti.mesin.letak(citra, 800)[0].q; println("PHILOOK waktu: cari 800 ${waktu { inti.mesin.letak(citra, 800) }} ms, cari 1600 ${waktu { inti.mesin.letak(citra, 1600) }} ms, perkecil foto ${waktu { citra.ubah(1216, 1600, Citra.Cara.LUAS) }} ms, potong ${waktu { citra.potong(q) }} ms, baca ${waktu { inti.mesin.baca(citra.potong(q), true) }} ms, ${inti.mesin.utas} utas, debug ${BuildConfig.DEBUG}")
     }
 
     @Test fun jalanLengkap() {
@@ -215,11 +220,18 @@ class JalanTest {
         }
     }
 
+    /** Geseran selama 0,4 detik, seperti jari. UiDevice.swipe di sebagian HP (Xiaomi) mengirim semuanya dalam 26 ms, lebih cepat dari satu gambar layar. */
+    private fun geser(x0: Double, y0: Double, x1: Double, y1: Double) {
+        val u = InstrumentationRegistry.getInstrumentation().uiAutomation; val mulai = SystemClock.uptimeMillis()
+        fun kirim(aksi: Int, t: Double) { val e = MotionEvent.obtain(mulai, SystemClock.uptimeMillis(), aksi, (x0 + (x1 - x0) * t).toFloat(), (y0 + (y1 - y0) * t).toFloat(), 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }; u.injectInputEvent(e, true); e.recycle() }
+        kirim(MotionEvent.ACTION_DOWN, 0.0); for (i in 1..20) { Thread.sleep(20); kirim(MotionEvent.ACTION_MOVE, i / 20.0) }; Thread.sleep(40); kirim(MotionEvent.ACTION_UP, 1.0)
+    }
+
     /** Tarik lensa dengan sentuhan sungguhan sampai tepat di atas 唐揚げ. Lensanya selalu 70 piksel di atas jari. */
     private fun geserLensa(s: ActivityScenario<MainActivity>, kapan: String) {
         fun angka(k: String) = js(s, k).toDouble()
         js(s, "tuju=tengah(P.kata.find(x=>x.s==='唐揚げ').q[0])"); val d = angka("devicePixelRatio"); val x = angka("P.x+tuju[0]*P.s"); val y = angka("P.y+tuju[1]*P.s")
-        alat.swipe((angka("L.x") * d).toInt(), ((angka("L.y") + 40) * d).toInt(), (x * d).toInt(), ((y + 70) * d).toInt(), 40); Thread.sleep(900)
+        geser(angka("L.x") * d, (angka("L.y") + 40) * d, x * d, (y + 70) * d); Thread.sleep(900)
         val kena = js(s, "P.kata[P.aktif]?.s"); println("PHILOOK lensa digeser ($kapan) $kena"); assertEquals("lensa tidak ikut jari setelah $kapan", "\"唐揚げ\"", kena)
     }
 
